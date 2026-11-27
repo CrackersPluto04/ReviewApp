@@ -3,7 +3,7 @@ import { HomePage } from './pages/HomePage';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PageContainer } from './components/PageContainer';
 import { useMemo, useState } from 'preact/hooks';
-import { ReactNode } from 'preact/compat';
+import { lazy, ReactNode, Suspense } from 'preact/compat';
 import { createTheme, CssBaseline, ThemeProvider } from '@mui/material';
 import { SearchPage } from './pages/SearchPage';
 import { MediaReviewPage } from './pages/MediaReviewPage';
@@ -23,6 +23,14 @@ import { PremiumPage } from './pages/PremiumPage';
 import { SubscriptionReturnPage } from './pages/SubscriptionReturnPage';
 import { PremiumUpsellProvider } from './context/PremiumUpsellContext';
 import { RecognitionPage } from './pages/RecognitionPage';
+
+/**
+ * The theme preview page, loaded on demand in development only: `import.meta.env.DEV` is a build-time constant,
+ * so a production build drops the import and the page with it.
+ */
+const ThemePreviewPage = import.meta.env.DEV
+	? lazy(() => import('./pages/dev/ThemePreviewPage').then(m => ({ default: m.ThemePreviewPage })))
+	: null;
 
 export type ThemeMode = "light" | "dark";
 
@@ -178,6 +186,13 @@ export function AppRoutes({ mode, toggleTheme }: ThemeProps) {
 					<SubscriptionReturnPage />
 				</PageContainer>
 			} />
+
+			{/* The theme preview exists only in development builds (see ThemePreviewPage) */}
+			{ThemePreviewPage && <Route path="/dev/theme" element={
+				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+					<Suspense fallback={null}><ThemePreviewPage /></Suspense>
+				</PageContainer>
+			} />}
 
 			<Route path="*" element={<Navigate to="/home" replace />} />
 		</Routes>

@@ -1,4 +1,4 @@
-import { Card, CardMedia, CardContent, Typography, Box, IconButton, Divider, CircularProgress, Tooltip, Menu, MenuItem, Alert, Snackbar, Chip, Skeleton } from '@mui/material';
+import { Card, CardMedia, CardContent, Typography, Box, IconButton, Divider, CircularProgress, Tooltip, Menu, MenuItem, Alert, Snackbar, Chip } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
@@ -165,10 +165,9 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge, varia
                         sx={{ aspectRatio: media.mediaType === 2 ? '1 / 1' : '2 / 3', objectFit: 'cover', width: '100%' }}
                     />
 
+                    {/* The score appears once loaded; a placeholder on top of the artwork would only look like a glitch */}
                     <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
-                        {loading ? (
-                            <Skeleton variant="rounded" width={44} height={24} aria-label="Loading score" />
-                        ) : !errorMessage && (
+                        {!loading && !errorMessage && (
                             <Chip
                                 size="small"
                                 label={stats.reviewCount > 0 ? stats.averageScore : '--'}

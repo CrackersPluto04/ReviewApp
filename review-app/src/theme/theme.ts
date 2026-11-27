@@ -1,0 +1,254 @@
+import { alpha, createTheme, Shadows, Theme } from '@mui/material/styles';
+import { DARK, FONT_BODY, FONT_DISPLAY, LIGHT, ModePalette, RADIUS, SurfaceTones } from './palette';
+
+declare module '@mui/material/styles' {
+    interface Palette {
+        /** The surface tones of the current mode (`palette.ts`), beyond MUI's `background.default` / `paper`. */
+        surface: SurfaceTones;
+        /** Premium gold: `main` for fills and icons, `dark` (light mode) / `light` (dark mode) readable as text. */
+        premium: Palette['primary'];
+    }
+
+    interface PaletteOptions {
+        surface?: SurfaceTones;
+        premium?: PaletteOptions['primary'];
+    }
+}
+
+declare module '@mui/material/Button' {
+    interface ButtonPropsColorOverrides {
+        premium: true;
+    }
+}
+
+declare module '@mui/material/Chip' {
+    interface ChipPropsColorOverrides {
+        premium: true;
+    }
+}
+
+/**
+ * Soft shadows tinted with the mode's shadow color: two layers (a wide ambient one and a tight contact one)
+ * that grow with the elevation. MUI expects exactly 25 entries, the first being none.
+ */
+function softShadows(rgb: string, strength: number): Shadows {
+    const shadows = Array.from({ length: 25 }, (_, n) => n === 0
+        ? 'none'
+        : `0 ${Math.round(n * 0.8)}px ${Math.round(n * 2.4)}px rgba(${rgb}, ${(0.05 + n * 0.006) * strength}), 0 1px ${Math.max(2, Math.round(n * 0.6))}px rgba(${rgb}, ${0.06 * strength})`);
+    return shadows as Shadows;
+}
+
+/**
+ * Builds the app's MUI theme for one mode from the named values of `palette.ts`: the palette (with the extra
+ * `surface` and `premium` entries), the fonts and type scale, the corner radii, warm shadows and the default
+ * look of every MUI component the app uses, so pages don't style colors or shapes themselves.
+ * @param mode Light or dark.
+ * @param tones The palette to build from; defaults to the mode's own. The theme preview passes a variant.
+ * @returns The theme for `ThemeProvider`.
+ */
+export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode === 'dark' ? DARK : LIGHT): Theme {
+    const { surface, text } = tones;
+    const dark = mode === 'dark';
+
+    return createTheme({
+        palette: {
+            mode,
+            primary: tones.primary,
+            secondary: tones.secondary,
+            success: tones.success,
+            warning: tones.warning,
+            error: tones.error,
+            info: tones.info,
+            premium: tones.premium,
+            surface,
+            background: { default: surface.page, paper: surface.paper },
+            text,
+            divider: dark ? 'rgba(237, 232, 225, 0.10)' : 'rgba(74, 52, 30, 0.12)',
+            action: {
+                hover: alpha(text.primary, dark ? 0.07 : 0.05),
+                selected: alpha(tones.primary.main, dark ? 0.18 : 0.12),
+                focus: alpha(tones.primary.main, 0.2),
+                disabled: text.disabled,
+                disabledBackground: alpha(text.primary, 0.08),
+            },
+        },
+        // The `sx` multiplier: `borderRadius: 2` = 12 px. Components get their exact radii below.
+        shape: { borderRadius: 6 },
+        shadows: softShadows(tones.shadowRgb, dark ? 4 : 1),
+        typography: {
+            fontFamily: FONT_BODY,
+            h1: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.02em' },
+            h2: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.02em' },
+            h3: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.015em' },
+            h4: { fontWeight: 700, letterSpacing: '-0.01em' },
+            h5: { fontWeight: 700, letterSpacing: '-0.005em' },
+            h6: { fontWeight: 700 },
+            subtitle1: { fontWeight: 600 },
+            subtitle2: { fontWeight: 600 },
+            button: { fontWeight: 600, textTransform: 'none', letterSpacing: '0.01em' },
+            overline: { fontWeight: 700, letterSpacing: '0.12em' },
+        },
+        components: {
+            MuiCssBaseline: {
+                styleOverrides: `
+                    body { background-color: ${surface.page}; color: ${text.primary}; -webkit-font-smoothing: antialiased; }
+                    ::selection { background-color: ${alpha(tones.primary.main, 0.25)}; }
+                    :focus-visible { outline: 2px solid ${tones.primary.main}; outline-offset: 2px; }
+                    * { scrollbar-color: ${surface.sand} transparent; }
+                    @media (prefers-reduced-motion: reduce) {
+                        *, *::before, *::after {
+                            animation-duration: 0.01ms !important;
+                            animation-iteration-count: 1 !important;
+                            transition-duration: 0.01ms !important;
+                            scroll-behavior: auto !important;
+                        }
+                    }
+                `,
+            },
+            MuiPaper: {
+                styleOverrides: {
+                    // MUI lightens dark surfaces with a white overlay per elevation; the surface tones do that job
+                    root: { backgroundImage: 'none' },
+                    rounded: { borderRadius: RADIUS.md },
+                    outlined: { borderColor: surface.border },
+                },
+            },
+            MuiCard: {
+                defaultProps: { elevation: 0 },
+                styleOverrides: {
+                    root: ({ theme }) => ({
+                        borderRadius: RADIUS.md,
+                        border: `1px solid ${surface.border}`,
+                        boxShadow: theme.shadows[1],
+                    }),
+                },
+            },
+            MuiAppBar: {
+                defaultProps: { elevation: 0, color: 'inherit' },
+                styleOverrides: {
+                    root: {
+                        backgroundColor: alpha(surface.paper, 0.85),
+                        backdropFilter: 'blur(12px)',
+                        borderBottom: `1px solid ${surface.border}`,
+                    },
+                },
+            },
+            MuiButton: {
+                defaultProps: { disableElevation: true },
+                styleOverrides: {
+                    root: { borderRadius: RADIUS.pill, paddingInline: 18 },
+                    sizeSmall: { paddingInline: 12 },
+                    sizeLarge: { paddingInline: 26, paddingBlock: 10 },
+                    outlined: { borderWidth: 1.5, '&:hover': { borderWidth: 1.5 } },
+                },
+            },
+            MuiIconButton: {
+                styleOverrides: {
+                    root: { transition: 'background-color 150ms ease, transform 150ms ease', '&:active': { transform: 'scale(0.94)' } },
+                },
+            },
+            MuiChip: {
+                styleOverrides: {
+                    root: { borderRadius: RADIUS.pill, fontWeight: 600 },
+                },
+            },
+            MuiOutlinedInput: {
+                styleOverrides: {
+                    root: {
+                        borderRadius: RADIUS.sm + 2,
+                        backgroundColor: surface.paper,
+                        '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: text.secondary },
+                    },
+                    notchedOutline: { borderColor: surface.border, borderWidth: 1.5 },
+                },
+            },
+            MuiDialog: {
+                styleOverrides: {
+                    paper: { borderRadius: RADIUS.lg, backgroundColor: surface.raised, border: `1px solid ${surface.border}` },
+                    paperFullScreen: { borderRadius: 0 },
+                },
+            },
+            MuiPopover: {
+                styleOverrides: {
+                    paper: { borderRadius: RADIUS.md - 2, backgroundColor: surface.raised, border: `1px solid ${surface.border}` },
+                },
+            },
+            MuiMenu: {
+                styleOverrides: {
+                    paper: { borderRadius: RADIUS.md - 2, backgroundColor: surface.raised, border: `1px solid ${surface.border}` },
+                },
+            },
+            MuiMenuItem: {
+                styleOverrides: {
+                    root: { borderRadius: RADIUS.sm, marginInline: 6 },
+                },
+            },
+            MuiTooltip: {
+                styleOverrides: {
+                    tooltip: { backgroundColor: text.primary, color: surface.paper, borderRadius: RADIUS.sm, fontSize: '0.75rem', fontWeight: 500 },
+                },
+            },
+            MuiAlert: {
+                styleOverrides: {
+                    root: { borderRadius: RADIUS.md - 2 },
+                },
+            },
+            MuiSnackbarContent: {
+                styleOverrides: {
+                    root: { borderRadius: RADIUS.md - 2 },
+                },
+            },
+            MuiTabs: {
+                styleOverrides: {
+                    indicator: { height: 3, borderRadius: 3 },
+                },
+            },
+            MuiTab: {
+                styleOverrides: {
+                    root: { textTransform: 'none', fontWeight: 600, fontSize: '0.95rem' },
+                },
+            },
+            MuiToggleButton: {
+                styleOverrides: {
+                    root: { textTransform: 'none', fontWeight: 600, borderColor: surface.border },
+                },
+            },
+            MuiToggleButtonGroup: {
+                styleOverrides: {
+                    root: { borderRadius: RADIUS.pill },
+                },
+            },
+            MuiPaginationItem: {
+                styleOverrides: {
+                    root: { borderRadius: RADIUS.sm, fontWeight: 600 },
+                },
+            },
+            MuiSkeleton: {
+                styleOverrides: {
+                    root: { backgroundColor: alpha(dark ? surface.sand : '#C9B99D', dark ? 0.7 : 0.35) },
+                },
+            },
+            MuiLink: {
+                defaultProps: { underline: 'hover' },
+                styleOverrides: {
+                    root: { fontWeight: 600 },
+                },
+            },
+            MuiAvatar: {
+                styleOverrides: {
+                    colorDefault: { backgroundColor: surface.sand, color: text.secondary },
+                },
+            },
+            MuiDivider: {
+                styleOverrides: {
+                    root: { borderColor: dark ? 'rgba(237, 232, 225, 0.10)' : 'rgba(74, 52, 30, 0.12)' },
+                },
+            },
+            MuiBadge: {
+                styleOverrides: {
+                    badge: { fontWeight: 700 },
+                },
+            },
+        },
+    });
+}
