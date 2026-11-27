@@ -86,11 +86,11 @@ export function ReviewFilter({ filters, handleApply, handleClear, disabled }: Re
             />
 
             <Box sx={{ display: 'flex', gap: 2 }}>
-                <Button variant="contained" color="success" fullWidth onClick={handleApplyClick} disabled={disabled}>
+                <Button variant="contained" fullWidth onClick={handleApplyClick} disabled={disabled}>
                     Apply
                 </Button>
 
-                <Button variant="outlined" color="error" fullWidth onClick={handleClearClick} disabled={disabled}>
+                <Button variant="outlined" fullWidth onClick={handleClearClick} disabled={disabled}>
                     Clear
                 </Button>
             </Box>

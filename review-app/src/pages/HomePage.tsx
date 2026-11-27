@@ -147,7 +147,7 @@ export function HomePage() {
     const reviews = useSection<FeedReviewDto>(() => reviewService.getRecentReviews(RECENT_REVIEW_COUNT));
 
     return <Stack spacing={6}>
-        <Box component="section" sx={{ textAlign: 'center', py: { xs: 3, md: 6 }, px: 2, borderRadius: 5, bgcolor: 'action.hover' }}>
+        <Box component="section" sx={{ textAlign: 'center', py: { xs: 3, md: 6 }, px: 2, borderRadius: 5, bgcolor: 'surface.sunken', border: 1, borderColor: 'surface.border' }}>
             <Typography variant="h3" component="h1" fontWeight="bold" gutterBottom>
                 Welcome to THE Review App!
             </Typography>

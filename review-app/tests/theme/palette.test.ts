@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getContrastRatio } from '@mui/material/styles';
-import { DARK, LIGHT, LIGHT_BUTTER, ModePalette } from '../../src/theme/palette';
+import { DARK, LIGHT, ModePalette } from '../../src/theme/palette';
 import { createAppTheme } from '../../src/theme/theme';
 
 /** WCAG AA for normal text. */
@@ -10,7 +10,6 @@ const ACCENTS = ['primary', 'secondary', 'success', 'warning', 'error', 'info'] 
 
 describe.each([
     ['light', LIGHT],
-    ['light (butter)', LIGHT_BUTTER],
     ['dark', DARK],
 ] as [string, ModePalette][])('the %s palette', (_, tones) => {
     const { surface, text } = tones;
@@ -56,7 +55,7 @@ describe('createAppTheme', () => {
         expect(dark.palette.premium.main).toBe(DARK.premium.main);
     });
 
-    it('builds a variant palette on request', () => {
-        expect(createAppTheme('light', LIGHT_BUTTER).palette.background.default).toBe(LIGHT_BUTTER.surface.page);
+    it('builds from another palette on request', () => {
+        expect(createAppTheme('light', DARK).palette.background.default).toBe(DARK.surface.page);
     });
 });

@@ -1,4 +1,5 @@
-import { Box, Card, CardMedia, CircularProgress, Divider, Grid, Typography } from "@mui/material";
+import { Box, Card, CircularProgress, Divider, Grid, Typography } from "@mui/material";
+import { Poster } from "./Poster";
 import { MediaDto, ReviewFilterParams } from "../types/types";
 import { useState, useEffect } from "preact/hooks";
 import { reviewService } from "../services/ReviewService";
@@ -115,12 +116,7 @@ export function MediaDetails({ media }: MediaDetailsProps) {
         <Grid container spacing={4} sx={{ mb: 6 }}>
             <Grid size={{ xs: 12, md: 3 }}>
                 <Card elevation={4} sx={{ borderRadius: 3 }}>
-                    <CardMedia
-                        component="img"
-                        image={media.posterUrl || 'https://placehold.co/300x450?text=No+Poster'}
-                        alt={media.title}
-                        sx={{ width: '100%', height: 'auto', aspectRatio: '2/3', objectFit: 'cover' }}
-                    />
+                    <Poster src={media.posterUrl} alt={media.title} mediaType={media.mediaType} sx={{ width: '100%', aspectRatio: media.mediaType === 2 ? '1 / 1' : '2 / 3' }} />
                 </Card>
             </Grid>
 

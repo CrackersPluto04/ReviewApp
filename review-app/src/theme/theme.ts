@@ -28,6 +28,16 @@ declare module '@mui/material/Chip' {
 }
 
 /**
+ * The Premium gold to use for text: the plain gold (`premium.main`) is too light to read on the cream surfaces,
+ * so light mode uses its dark shade and dark mode its light one.
+ * @param theme The current theme.
+ * @returns A color readable as text on the theme's surfaces.
+ */
+export function premiumText(theme: Theme): string {
+    return theme.palette.mode === 'dark' ? theme.palette.premium.light : theme.palette.premium.dark;
+}
+
+/**
  * Soft shadows tinted with the mode's shadow color: two layers (a wide ambient one and a tight contact one)
  * that grow with the elevation. MUI expects exactly 25 entries, the first being none.
  */
@@ -43,7 +53,7 @@ function softShadows(rgb: string, strength: number): Shadows {
  * `surface` and `premium` entries), the fonts and type scale, the corner radii, warm shadows and the default
  * look of every MUI component the app uses, so pages don't style colors or shapes themselves.
  * @param mode Light or dark.
- * @param tones The palette to build from; defaults to the mode's own. The theme preview passes a variant.
+ * @param tones The palette to build from; defaults to the mode's own.
  * @returns The theme for `ThemeProvider`.
  */
 export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode === 'dark' ? DARK : LIGHT): Theme {

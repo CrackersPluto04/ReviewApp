@@ -9,17 +9,16 @@ import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import MilitaryTechIcon from '@mui/icons-material/MilitaryTech';
 import { useMemo, useState } from 'preact/hooks';
 import { createAppTheme } from '../../theme/theme';
-import { DARK, LIGHT, LIGHT_BUTTER, ModePalette, TIER_COLORS } from '../../theme/palette';
+import { DARK, LIGHT, ModePalette, TIER_COLORS } from '../../theme/palette';
 import { MediaCard } from '../../components/MediaCard';
 import { FeedReviewCard } from '../../components/FeedReviewCard';
 import { HomePage } from '../HomePage';
 import { SCORE_TIER_LABELS, scoreColor, scoreTier } from '../../utils/score';
 
-/** The palettes compared side by side: the two light candidates and the dark theme. */
+/** The two themes, shown side by side. */
 const VARIANTS: { key: string; label: string; mode: 'light' | 'dark'; tones: ModePalette }[] = [
-    { key: 'cream', label: 'Light: cream', mode: 'light', tones: LIGHT },
-    { key: 'butter', label: 'Light: butter', mode: 'light', tones: LIGHT_BUTTER },
-    { key: 'dark', label: 'Dark: warm charcoal', mode: 'dark', tones: DARK },
+    { key: 'light', label: 'Light', mode: 'light', tones: LIGHT },
+    { key: 'dark', label: 'Dark', mode: 'dark', tones: DARK },
 ];
 
 /** A real poster and a review, so the sample cards look like the app (the poster card loads its real score). */
@@ -171,24 +170,24 @@ function PreviewColumn({ label, tones }: { label: string; tones: ModePalette }) 
 }
 
 /**
- * The theme preview (`/dev/theme`, development builds only): every color, the type scale and the main
- * components in each palette side by side, plus the real home page in the chosen palette. Used to agree on the
- * look before it is applied to the app; each column has its own `ThemeProvider`, so it doesn't depend on the
- * app's current theme.
+ * The style guide (`/dev/theme`, development builds only): every color, the type scale and the main components
+ * of the light and the dark theme side by side, plus the real home page in either. Each column has its own
+ * `ThemeProvider`, so it doesn't depend on the app's current theme; use it to check a palette or component
+ * change in both modes at once.
  */
 export function ThemePreviewPage() {
     const themes = useMemo(() => Object.fromEntries(VARIANTS.map(v => [v.key, createAppTheme(v.mode, v.tones)])), []);
-    const [homeVariant, setHomeVariant] = useState('cream');
+    const [homeVariant, setHomeVariant] = useState('light');
 
     return <Stack spacing={4}>
         <Box>
             <Typography variant="h4" component="h1" fontWeight="bold">Theme preview</Typography>
             <Typography color="text.secondary">
-                The new palette, type and component styles in each candidate. Nothing here is applied to the app yet.
+                The palette, type and component styles of both themes (development builds only).
             </Typography>
         </Box>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 3 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 3 }}>
             {VARIANTS.map(v => (
                 <ThemeProvider key={v.key} theme={themes[v.key]}>
                     <Box sx={{ color: 'text.primary', typography: 'body1', minWidth: 0 }}>

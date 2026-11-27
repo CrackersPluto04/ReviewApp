@@ -64,7 +64,7 @@ describe('ReviewCard', () => {
         it('opens the media from its poster', async () => {
             const { user } = renderWithApp(<ReviewCard rev={profileReview({ title: 'Arrival', posterUrl: null, externalApiID: 'x' })} mode="profile" />);
 
-            expect(screen.getByRole('img', { name: 'Arrival' }).getAttribute('src')).toContain('placehold.co');
+            expect(screen.getByRole('img', { name: 'Arrival' })).not.toHaveAttribute('src');
             await user.click(screen.getByRole('img', { name: 'Arrival' }));
             expect(currentLocation()).toBe('/media/0/x?tab=details');
         });

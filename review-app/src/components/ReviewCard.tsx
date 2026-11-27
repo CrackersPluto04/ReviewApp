@@ -1,4 +1,4 @@
-import { Card, Box, Avatar, Typography, CardContent, Grid, Stack, IconButton, Chip, CardMedia, Tooltip } from "@mui/material";
+import { Card, Box, Avatar, Typography, CardContent, Grid, Stack, IconButton, Chip, Tooltip } from "@mui/material";
 import LockIcon from "@mui/icons-material/Lock"
 import PublicIcon from "@mui/icons-material/Public"
 import GroupIcon from "@mui/icons-material/Group"
@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "preact/hooks";
 import { ReplyFocus, ReplyThread } from "./ReplyThread";
 import { SCORE_TIER_LABELS, scoreColor, scoreTier } from "../utils/score";
+import { Poster } from "./Poster";
 
 type ReviewCardProps = {
     /** The review as the API returns it in lists (author or media fields included, depending on the list). */
@@ -79,13 +80,7 @@ export function ReviewCard({ rev, mode = 'media', onDelete, replyFocus }: Review
                 </Box>
             ) : (
                 <Box sx={{ width: 140, minWidth: 140, borderRight: '1px solid', borderColor: 'divider' }}>
-                    <CardMedia
-                        component="img"
-                        onClick={handleMediaClick}
-                        sx={{ height: '100%', objectFit: 'cover', cursor: 'pointer' }}
-                        image={rev.posterUrl || 'https://placehold.co/140x200?text=No+Poster'}
-                        alt={rev.title}
-                    />
+                    <Poster src={rev.posterUrl} alt={rev.title} mediaType={rev.mediaType} onClick={handleMediaClick} sx={{ width: '100%', height: '100%', minHeight: 200 }} />
                 </Box>
             )}
 
@@ -153,7 +148,7 @@ export function ReviewCard({ rev, mode = 'media', onDelete, replyFocus }: Review
 
                         <Grid size={{ xs: mode === 'profile' ? 9 : 12, sm: mode === 'profile' ? 10 : 12 }}>
                             <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap' }}>
-                                {rev.reviewText || <span style={{ fontStyle: 'italic', color: 'gray' }}>No written review.</span>}
+                                {rev.reviewText || <Box component="span" sx={{ fontStyle: 'italic', color: 'text.secondary' }}>No written review.</Box>}
                             </Typography>
 
                             <Grid container spacing={2} mt={1}>

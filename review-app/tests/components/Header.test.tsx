@@ -1,43 +1,58 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/preact';
 import { Header } from '../../src/components/Header';
 import { server } from '../support/server';
 import { capture, deferred, ok } from '../support/api';
 import { authUser, premiumAuthUser } from '../support/builders';
 import { currentLocation, currentLocationState, renderWithApp } from '../support/render';
-import { stubLocation } from '../support/browser';
+import { stubLocation, stubMatchMedia } from '../support/browser';
 import { HttpResponse } from 'msw';
 
-function renderHeader(options: Parameters<typeof renderWithApp>[1] = {}, mode: 'light' | 'dark' = 'light') {
-    const toggleTheme = vi.fn();
-    const result = renderWithApp(<Header mode={mode} toggleTheme={toggleTheme} />, options);
-    return { ...result, toggleTheme };
+function renderHeader(options: Parameters<typeof renderWithApp>[1] = {}) {
+    return renderWithApp(<Header />, options);
 }
 
 describe('Header', () => {
     it('navigates with the main links', async () => {
         const { user } = renderHeader({ user: null });
 
-        await user.click(screen.getByRole('button', { name: 'Movies' }));
+        await user.click(screen.getByRole('link', { name: 'Movies' }));
         expect(currentLocation()).toBe('/discover?type=movie');
 
-        await user.click(screen.getByRole('button', { name: 'Series' }));
+        await user.click(screen.getByRole('link', { name: 'Series' }));
         expect(currentLocation()).toBe('/discover?type=series');
 
-        await user.click(screen.getByRole('button', { name: 'Music' }));
+        await user.click(screen.getByRole('link', { name: 'Music' }));
         expect(currentLocation()).toBe('/discover/music');
 
-        await user.click(screen.getByRole('button', { name: 'Premium' }));
+        await user.click(screen.getByRole('link', { name: 'Premium' }));
         expect(currentLocation()).toBe('/premium');
 
-        await user.click(screen.getByText('THE Review App'));
-        expect(currentLocation()).toBe('/');
+        await user.click(screen.getByRole('link', { name: 'Home' }));
+        expect(currentLocation()).toBe('/home');
+
+        await user.click(screen.getByRole('link', { name: 'THE Review App, home' }));
+        expect(currentLocation()).toBe('/home');
+    });
+
+    it.each([
+        ['/home', 'Home'],
+        ['/discover?type=movie', 'Movies'],
+        ['/discover', 'Movies'],
+        ['/discover?type=series', 'Series'],
+        ['/discover/music', 'Music'],
+        ['/premium', 'Premium'],
+    ])('marks the link of %s as the current page', (route, name) => {
+        renderHeader({ user: null, route });
+
+        expect(screen.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+        expect(screen.getAllByRole('link').filter(link => link.getAttribute('aria-current') === 'page')).toHaveLength(1);
     });
 
     it('links logged-in users to camera recognition', async () => {
         const { user } = renderHeader({ user: authUser() });
 
-        await user.click(await screen.findByRole('button', { name: 'Recognize' }));
+        await user.click(await screen.findByRole('link', { name: 'Recognize' }));
 
         expect(currentLocation()).toBe('/recognize');
     });
@@ -45,7 +60,7 @@ describe('Header', () => {
     it('has no camera recognition link for visitors', () => {
         renderHeader({ user: null });
 
-        expect(screen.queryByRole('button', { name: 'Recognize' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Recognize' })).not.toBeInTheDocument();
     });
 
     it('shows a spinner while the session is being checked', async () => {
@@ -70,19 +85,47 @@ describe('Header', () => {
         expect(screen.queryByRole('button', { name: /notifications/i })).not.toBeInTheDocument();
     });
 
-    it('toggles the theme', async () => {
-        const { user, toggleTheme } = renderHeader({ user: null }, 'dark');
-        await screen.findByRole('button', { name: 'Login' });
+    describe('theme menu', () => {
+        it('follows the system by default and remembers a chosen mode', async () => {
+            const { user } = renderHeader({ user: null });
 
-        // The theme button is the only unlabelled icon button
-        await user.click(screen.getByTestId('Brightness7Icon').closest('button')!);
+            await user.click(screen.getByRole('button', { name: 'Theme' }));
+            expect(screen.getByRole('menuitemradio', { name: 'System' })).toHaveAttribute('aria-checked', 'true');
 
-        expect(toggleTheme).toHaveBeenCalledTimes(1);
-    });
+            await user.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
 
-    it('shows the light / dark icon of the current mode', async () => {
-        renderHeader({ user: null }, 'light');
-        expect(await screen.findByTestId('Brightness4Icon')).toBeInTheDocument();
+            expect(localStorage.getItem('theme')).toBe('dark');
+            expect(screen.getByTestId('DarkModeOutlinedIcon')).toBeInTheDocument();
+            await user.click(screen.getByRole('button', { name: 'Theme' }));
+            expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
+        });
+
+        it('starts from a mode stored by an earlier version', async () => {
+            localStorage.setItem('theme', 'light');
+            const { user } = renderHeader({ user: null });
+
+            expect(screen.getByTestId('LightModeOutlinedIcon')).toBeInTheDocument();
+            await user.click(screen.getByRole('button', { name: 'Theme' }));
+            expect(screen.getByRole('menuitemradio', { name: 'Light' })).toHaveAttribute('aria-checked', 'true');
+        });
+
+        it('treats an unknown stored value as System', async () => {
+            localStorage.setItem('theme', 'purple');
+            const { user } = renderHeader({ user: null });
+
+            await user.click(screen.getByRole('button', { name: 'Theme' }));
+
+            expect(screen.getByRole('menuitemradio', { name: 'System' })).toHaveAttribute('aria-checked', 'true');
+        });
+
+        it('uses dark mode when the system asks for it', () => {
+            stubMatchMedia(query => query.includes('prefers-color-scheme: dark'));
+            renderHeader({ user: null });
+
+            // The System icon stays; the page itself is dark
+            expect(screen.getByTestId('SettingsBrightnessOutlinedIcon')).toBeInTheDocument();
+            expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(29, 27, 25)');
+        });
     });
 
     describe('logged in', () => {

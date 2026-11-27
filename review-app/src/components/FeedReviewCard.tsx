@@ -3,6 +3,7 @@ import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { FeedReviewDto } from '../types/types';
 import { SCORE_TIER_LABELS, scoreColor, scoreTier } from '../utils/score';
+import { Poster } from './Poster';
 
 type FeedReviewCardProps = {
     review: FeedReviewDto;
@@ -47,12 +48,7 @@ export function FeedReviewCard({ review }: FeedReviewCardProps) {
     >
         {/* The title is the same link, so the poster is skipped by the keyboard and screen readers */}
         <Box component={RouterLink} to={mediaPath} onClick={stop} tabIndex={-1} aria-hidden sx={{ flexShrink: 0, display: 'block', lineHeight: 0 }}>
-            <Box
-                component="img"
-                src={review.posterUrl || 'https://placehold.co/120x180?text=No+Poster'}
-                alt={review.title}
-                sx={{ width: 72, height: review.mediaType === 2 ? 72 : 108, objectFit: 'cover', borderRadius: 2 }}
-            />
+            <Poster src={review.posterUrl} alt={review.title} mediaType={review.mediaType} sx={{ width: 72, height: review.mediaType === 2 ? 72 : 108, borderRadius: 2 }} />
         </Box>
 
         <Stack sx={{ minWidth: 0, flexGrow: 1 }} spacing={0.75}>

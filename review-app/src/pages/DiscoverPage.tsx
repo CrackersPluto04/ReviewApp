@@ -190,11 +190,11 @@ export function DiscoverPage() {
                 sx={{ width: 100 }}
             />
 
-            <Button variant="contained" color="success" onClick={handleApply}>
+            <Button variant="contained" onClick={handleApply}>
                 Apply
             </Button>
 
-            <Button variant="contained" color="error" onClick={handleClear}>
+            <Button variant="outlined" onClick={handleClear}>
                 Clear
             </Button>
         </Box>

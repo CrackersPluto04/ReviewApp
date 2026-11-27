@@ -130,7 +130,7 @@ export function CameraCapture({ onCapture, onUnavailable }: CameraCaptureProps) 
         </Stack>;
 
     return <Stack spacing={2} alignItems="center">
-        <Box sx={{ position: 'relative', width: '100%', maxWidth: 720, aspectRatio: '4 / 3', bgcolor: 'black', borderRadius: 2, overflow: 'hidden' }}>
+        <Box sx={{ position: 'relative', width: '100%', maxWidth: 720, aspectRatio: '4 / 3', bgcolor: 'common.black', borderRadius: 2, overflow: 'hidden' }}>
             <video ref={videoRef} autoPlay playsInline muted aria-label="Camera preview"
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             {!ready && <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

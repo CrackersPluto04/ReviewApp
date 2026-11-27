@@ -1,11 +1,8 @@
 import { AchievementDto, AchievementTierDto, AchievementTierName } from "../types/types";
+import { TIER_COLORS as PALETTE_TIER_COLORS } from "../theme/palette";
 
-/** Medal colors per tier. */
-export const TIER_COLORS: Record<AchievementTierName, string> = {
-    Bronze: '#CD7F32',
-    Silver: '#7A90AE',
-    Gold: '#D4AF37'
-};
+/** Medal colors per tier, defined with the rest of the palette (`src/theme/palette.ts`). */
+export const TIER_COLORS: Record<AchievementTierName, string> = PALETTE_TIER_COLORS;
 
 /** A status filter of the achievements tab. The statuses overlap, see `matchesStatus`. */
 export type AchievementStatus = 'unlocked' | 'locked' | 'in-progress';

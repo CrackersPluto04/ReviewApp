@@ -2,9 +2,8 @@ import { LoginPage } from './pages/LoginPage';
 import { HomePage } from './pages/HomePage';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PageContainer } from './components/PageContainer';
-import { useMemo, useState } from 'preact/hooks';
 import { lazy, ReactNode, Suspense } from 'preact/compat';
-import { createTheme, CssBaseline, ThemeProvider } from '@mui/material';
+import { ThemeModeProvider } from './theme/ThemeModeContext';
 import { SearchPage } from './pages/SearchPage';
 import { MediaReviewPage } from './pages/MediaReviewPage';
 import { ScrollToTop } from './components/ScrollToTop';
@@ -32,51 +31,18 @@ const ThemePreviewPage = import.meta.env.DEV
 	? lazy(() => import('./pages/dev/ThemePreviewPage').then(m => ({ default: m.ThemePreviewPage })))
 	: null;
 
-export type ThemeMode = "light" | "dark";
-
-type ThemeProps = {
-	mode: ThemeMode;
-	toggleTheme: () => void;
-};
-
-/**
- * The light / dark mode, persisted to `localStorage` under `theme`; light on the first visit.
- * @returns The current mode and a function that switches it.
- */
-export function useThemeMode(): ThemeProps {
-	const [mode, setMode] = useState<ThemeMode>(() => {
-		return (localStorage.getItem("theme") as ThemeMode) || "light";
-	});
-
-	const toggleTheme = () => {
-		const newMode = mode === "light" ? "dark" : "light";
-		setMode(newMode);
-		localStorage.setItem("theme", newMode);
-	};
-
-	return { mode, toggleTheme };
-}
-
 type AppProvidersProps = {
-	mode: ThemeMode;
 	children: ReactNode;
 };
 
 /**
- * The global providers that need no router: the MUI theme, then auth, the notification count and the
- * achievement toasts. The order matters: the notification provider reads the auth state, so it sits inside
- * `AuthProvider`. Exported separately from `App` so tests can mount the app under their own router.
+ * The global providers that need no router: the theme (`ThemeModeProvider`: the System / Light / Dark preference
+ * and the MUI theme built from it), then auth, the notification count and the achievement toasts. The order
+ * matters: the notification provider reads the auth state, so it sits inside `AuthProvider`. Exported separately
+ * from `App` so tests can mount the app under their own router.
  */
-export function AppProviders({ mode, children }: AppProvidersProps) {
-	const theme = useMemo(() => createTheme({
-		palette: {
-			mode: mode,
-		},
-	}), [mode]);
-
-	return <ThemeProvider theme={theme}>
-		<CssBaseline />
-
+export function AppProviders({ children }: AppProvidersProps) {
+	return <ThemeModeProvider>
 		<AuthProvider>
 			<NotificationProvider>
 				<AchievementToastProvider>
@@ -84,7 +50,7 @@ export function AppProviders({ mode, children }: AppProvidersProps) {
 				</AchievementToastProvider>
 			</NotificationProvider>
 		</AuthProvider>
-	</ThemeProvider>
+	</ThemeModeProvider>
 }
 
 /**
@@ -93,68 +59,68 @@ export function AppProviders({ mode, children }: AppProvidersProps) {
  * route whose tabs render in `ProfileLayout`'s `Outlet`, and the overview tab is still a placeholder. Unknown
  * paths go to `/home`.
  */
-export function AppRoutes({ mode, toggleTheme }: ThemeProps) {
+export function AppRoutes() {
 	return <PremiumUpsellProvider>
 		<ScrollToTop />
 
 		<Routes>
 			<Route path="/login" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<LoginPage />
 				</PageContainer>
 			} />
 
 			<Route path="/home" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<HomePage />
 				</PageContainer>
 			} />
 
 			<Route path="/search" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<SearchPage />
 				</PageContainer>
 			} />
 
 			<Route path="/discover" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<DiscoverPage />
 				</PageContainer>
 			} />
 
 			<Route path="/discover/music" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<DiscoverMusicPage />
 				</PageContainer>
 			} />
 
 			<Route path="/media/:mediaType/:externalApiId" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<MediaReviewPage />
 				</PageContainer>
 			} />
 
 			<Route path="/review/:reviewId" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<ReviewPage />
 				</PageContainer>
 			} />
 
 			{/* Landing pages of the links in account emails */}
 			<Route path="/verify-email" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<EmailLinkPage mode="verify" />
 				</PageContainer>
 			} />
 
 			<Route path="/confirm-email-change" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<EmailLinkPage mode="change" />
 				</PageContainer>
 			} />
 
 			<Route path="/profile/:username" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<ProfileLayout />
 				</PageContainer>
 			}>
@@ -168,28 +134,28 @@ export function AppRoutes({ mode, toggleTheme }: ThemeProps) {
 			</Route>
 
 			<Route path="/premium" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<PremiumPage />
 				</PageContainer>
 			} />
 
 			{/* Camera recognition (Premium; the page shows the upsell to Free users) */}
 			<Route path="/recognize" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<RecognitionPage />
 				</PageContainer>
 			} />
 
 			{/* Where the payment provider sends the user back after checkout */}
 			<Route path="/subscription/return" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<SubscriptionReturnPage />
 				</PageContainer>
 			} />
 
 			{/* The theme preview exists only in development builds (see ThemePreviewPage) */}
 			{ThemePreviewPage && <Route path="/dev/theme" element={
-				<PageContainer mode={mode} toggleTheme={toggleTheme}>
+				<PageContainer>
 					<Suspense fallback={null}><ThemePreviewPage /></Suspense>
 				</PageContainer>
 			} />}
@@ -199,13 +165,11 @@ export function AppRoutes({ mode, toggleTheme }: ThemeProps) {
 	</PremiumUpsellProvider>
 }
 
-/** The application root: the theme state, the global providers and the browser router with the routes. */
+/** The application root: the global providers and the browser router with the routes. */
 export function App() {
-	const { mode, toggleTheme } = useThemeMode();
-
-	return <AppProviders mode={mode}>
+	return <AppProviders>
 		<BrowserRouter>
-			<AppRoutes mode={mode} toggleTheme={toggleTheme} />
+			<AppRoutes />
 		</BrowserRouter>
 	</AppProviders>
 }

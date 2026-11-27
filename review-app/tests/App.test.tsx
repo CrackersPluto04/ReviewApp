@@ -100,20 +100,24 @@ describe('App routes', () => {
 });
 
 describe('App', () => {
-    it('starts in light mode and remembers the toggled theme', async () => {
+    it('follows the system theme at first and remembers a chosen one', async () => {
         serveHome();
         const { user, unmount } = renderApp('/home');
         await screen.findByRole('heading', { name: /Welcome/ });
-        expect(screen.getByTestId('Brightness4Icon')).toBeInTheDocument();
+        // jsdom reports no dark preference, so System means the light cream page
+        expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(251, 246, 236)');
 
-        await user.click(screen.getByTestId('Brightness4Icon').closest('button')!);
+        await user.click(screen.getByRole('button', { name: 'Theme' }));
+        await user.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
 
-        expect(screen.getByTestId('Brightness7Icon')).toBeInTheDocument();
+        expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(29, 27, 25)');
         expect(localStorage.getItem('theme')).toBe('dark');
         unmount();
 
+        serveHome();
         renderApp('/home');
-        expect(await screen.findByTestId('Brightness7Icon')).toBeInTheDocument();
+        await screen.findByRole('heading', { name: /Welcome/ });
+        expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(29, 27, 25)');
     });
 
     it('renders with the browser router at the current URL', async () => {

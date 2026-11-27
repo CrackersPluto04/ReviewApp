@@ -1,4 +1,5 @@
-import { Alert, Box, Button, Card, CardMedia, CircularProgress, FormControl, Grid, InputLabel, MenuItem, Select, Slider, Snackbar, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Card, CircularProgress, FormControl, Grid, InputLabel, MenuItem, Select, Slider, Snackbar, TextField, Typography } from "@mui/material";
+import { Poster } from "./Poster";
 import { MediaDto } from "../types/types";
 import { useEffect, useState } from "preact/hooks";
 import { reviewService } from "../services/ReviewService";
@@ -182,12 +183,7 @@ export function WriteEditReview({ media }: WriteEditReviewProps) {
                         <Typography variant="body2" color="text.secondary">
                             {media.releaseDate ? media.releaseDate : 'Unknown Year'}
                         </Typography>
-                        <CardMedia
-                            component="img"
-                            image={media.posterUrl || 'https://placehold.co/300x450?text=No+Poster'}
-                            alt={media.title}
-                            sx={{ width: '100%', maxWidth: 250, height: 'auto', aspectRatio: '2/3', objectFit: 'cover', borderRadius: 2, mx: 'auto', mb: 2 }}
-                        />
+                        <Poster src={media.posterUrl} alt={media.title} mediaType={media.mediaType} sx={{ width: '100%', maxWidth: 250, aspectRatio: media.mediaType === 2 ? '1 / 1' : '2 / 3', borderRadius: 2, mx: 'auto', mb: 2 }} />
                     </Card>
                 </Box>
             </Grid>

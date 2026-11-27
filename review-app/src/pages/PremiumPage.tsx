@@ -123,7 +123,7 @@ export function PremiumPage() {
                     {checkoutError && <Alert severity="error" sx={{ mt: 1 }}>{checkoutError}</Alert>}
 
                     {isPremium
-                        ? <Chip label="Your current plan" sx={{ mt: 1, bgcolor: PREMIUM_COLOR, color: '#000' }} />
+                        ? <Chip label="Your current plan" color="premium" sx={{ mt: 1 }} />
                         : <Button variant="contained" size="large" fullWidth sx={{ mt: 1, borderRadius: 5, textTransform: 'none' }}
                             onClick={handleSubscribe} disabled={redirecting}
                         >

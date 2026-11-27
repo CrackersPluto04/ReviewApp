@@ -158,7 +158,7 @@ export function ProfileLayout() {
                         isOwner ? (
                             <IconButton
                                 size="small"
-                                sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: 'grey.200' } }}
+                                sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: 'surface.sand' } }}
                                 onClick={() => setEditAvatarDialogOpen(true)}
                             >
                                 <EditIcon fontSize="small" />

@@ -40,7 +40,8 @@ describe('MediaCard', () => {
 
         expect(screen.getByText('Unknown Year')).toBeInTheDocument();
         expect(screen.getByText('No overview available for this title.')).toBeInTheDocument();
-        expect(screen.getByRole('img', { name: 'Untitled' }).getAttribute('src')).toContain('placehold.co');
+        // A local placeholder (no external image) that keeps the title as its name
+        expect(screen.getByRole('img', { name: 'Untitled' })).not.toHaveAttribute('src');
         await screen.findByText('-- / 10');
     });
 

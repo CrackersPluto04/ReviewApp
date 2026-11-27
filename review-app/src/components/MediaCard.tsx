@@ -1,4 +1,4 @@
-import { Card, CardMedia, CardContent, Typography, Box, IconButton, Divider, CircularProgress, Tooltip, Menu, MenuItem, Alert, Snackbar, Chip } from '@mui/material';
+import { Card, CardContent, Typography, Box, IconButton, Divider, CircularProgress, Tooltip, Menu, MenuItem, Alert, Snackbar, Chip } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
@@ -11,6 +11,7 @@ import { collectionService } from '../services/CollectionService';
 import { useMediaStats } from '../hooks/useMediaStats';
 import { useInView } from '../hooks/useInView';
 import { scoreColor } from '../utils/score';
+import { Poster } from './Poster';
 
 type MediaCardProps = {
     media: MediaDto;
@@ -156,13 +157,12 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge, varia
             {/* A real link, so keyboard, middle click and "open in new tab" work */}
             <Box component={RouterLink} to={mediaPath} state={{ media }} sx={{ color: 'inherit', textDecoration: 'none', display: 'block' }}>
                 <Box sx={{ position: 'relative' }}>
-                    <CardMedia
-                        component="img"
-                        image={media.posterUrl || 'https://placehold.co/300x450?text=No+Poster'}
+                    {/* Music covers are square; movie and series posters are 2:3 */}
+                    <Poster
+                        src={media.posterUrl}
                         alt={media.title}
-                        draggable={false}
-                        // Music covers are square; movie and series posters are 2:3
-                        sx={{ aspectRatio: media.mediaType === 2 ? '1 / 1' : '2 / 3', objectFit: 'cover', width: '100%' }}
+                        mediaType={media.mediaType}
+                        sx={{ aspectRatio: media.mediaType === 2 ? '1 / 1' : '2 / 3', width: '100%' }}
                     />
 
                     {/* The score appears once loaded; a placeholder on top of the artwork would only look like a glitch */}
@@ -199,19 +199,19 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge, varia
             ref={cardRef}
             sx={{
                 display: 'flex', height: 200, mb: 2,
-                borderRadius: 5, border: '3px solid', borderColor: 'grey.300', boxShadow: 5,
+                borderRadius: 4,
                 transition: 'transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out',
                 '&:hover': {
                     transform: 'scale(1.02)',
                     boxShadow: 8,
                 }
             }}>
-            <CardMedia
-                component="img"
-                onClick={handleCardClick}
-                sx={{ width: 150, minWidth: 150, flexShrink: 0, objectFit: 'cover', cursor: 'pointer' }}
-                image={media.posterUrl || 'https://placehold.co/140x200?text=No+Poster'}
+            <Poster
+                src={media.posterUrl}
                 alt={media.title}
+                mediaType={media.mediaType}
+                onClick={handleCardClick}
+                sx={{ width: 150, minWidth: 150, flexShrink: 0 }}
             />
 
             <CardContent sx={{ m: 1, flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflow: 'hidden' }}>

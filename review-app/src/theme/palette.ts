@@ -81,22 +81,6 @@ export const LIGHT: ModePalette = {
     shadowRgb: '74, 52, 30',
 };
 
-/**
- * A more yellow ("butter") variant of the light surfaces, shown next to {@link LIGHT} in the theme preview so
- * the two can be compared. Only the surfaces differ.
- */
-export const LIGHT_BUTTER: ModePalette = {
-    ...LIGHT,
-    surface: {
-        page: '#FBF4DE',
-        paper: '#FFFAEB',
-        raised: '#FFFCF2',
-        sunken: '#F3E8C8',
-        sand: '#E9DAB0',
-        border: '#E0D0A6',
-    },
-};
-
 /** The dark theme: layered, slightly warm charcoal greys, an off-white text. */
 export const DARK: ModePalette = {
     surface: {
