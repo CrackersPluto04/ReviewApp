@@ -6,7 +6,6 @@ import { apiError, capture, deferred, ok } from '../support/api';
 import { album, authUser, collection, favourites, movie } from '../support/builders';
 import { currentLocation, currentLocationState, renderWithApp } from '../support/render';
 import { serveStats, serveUserCollections } from '../support/handlers';
-import { knownIssue } from '../support/known-issue';
 
 const arrival = movie({ externalApiID: 'tmdb-1', title: 'Arrival', releaseDate: '2016-11-11', overview: 'Aliens arrive.' });
 
@@ -148,7 +147,6 @@ describe('MediaCard', () => {
         });
 
         it('adds the media to the Favourites collection', async () => {
-            vi.spyOn(console, 'log').mockImplementation(() => {});
             serveStats();
             serveUserCollections([collection({ id: 2, name: 'Sci-fi' }), favourites({ id: 7 })]);
             const add = capture('post', 'Collection/7/media', ok({ message: 'Added' }));
@@ -172,7 +170,6 @@ describe('MediaCard', () => {
         });
 
         it('shows why adding to Favourites failed', async () => {
-            vi.spyOn(console, 'log').mockImplementation(() => {});
             serveStats();
             serveUserCollections([favourites({ id: 7 })]);
             server.use(capture('post', 'Collection/7/media', apiError(409, 'Already a favourite.')).handler);
@@ -183,7 +180,7 @@ describe('MediaCard', () => {
             expect(await screen.findByText('Already a favourite.')).toBeInTheDocument();
         });
 
-        knownIssue('W9', 'adding to Favourites leaves no debug output in the console', async () => {
+        it('adding to Favourites leaves no debug output in the console', async () => {
             const log = vi.spyOn(console, 'log').mockImplementation(() => {});
             serveStats();
             serveUserCollections([favourites({ id: 7 })]);

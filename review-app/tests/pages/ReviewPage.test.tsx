@@ -7,7 +7,6 @@ import { authUser, profileReview, reply } from '../support/builders';
 import { currentLocation, renderWithApp } from '../support/render';
 import { serveReplies } from '../support/handlers';
 import { stubAlert, stubConfirm } from '../support/browser';
-import { knownIssue } from '../support/known-issue';
 
 const PATH = '/review/:reviewId';
 
@@ -121,19 +120,18 @@ describe('ReviewPage', () => {
         });
     });
 
-    knownIssue('W12', 'opened without ?reply= it loads the review once', async () => {
+    it('opened without ?reply= it loads the review once', async () => {
         const single = serveReview(ok(profileReview({ id: 12, username: 'bob', isOwner: true })));
         const { user } = renderWithApp(<ReviewPage />, { path: PATH, route: '/review/12' });
         await screen.findByRole('heading', { name: "bob's review" });
 
-        // Any re-render (here a tooltip) runs the load effect again: its replyId dependency is NaN, and Preact compares with !==
+        // A re-render (here a tooltip) must not run the load effect again (W12: a NaN dependency, which Preact compares with !==)
         await user.hover(screen.getByRole('button', { name: 'Delete Review' }));
         await new Promise(resolve => setTimeout(resolve, 200));
 
         expect(single.calls).toHaveLength(1);
     });
 
-    // Opened at a reply (as from a notification): without ?reply= the page reloads itself on every render (W12)
     describe('deleting', () => {
         function serveGoneReply() {
             serveContext(34, apiError(404, 'Reply not found.'));

@@ -6,7 +6,7 @@ import { server } from './support/server';
 import { capture, ok } from './support/api';
 import { authUser, movie, paged, plan, premiumAuthUser, profileReview, recognitionAllowance, unlocked, userProfile } from './support/builders';
 import { currentLocation, renderApp } from './support/render';
-import { serveMediaReviews, serveStats } from './support/handlers';
+import { serveHome, serveMediaReviews, serveStats } from './support/handlers';
 
 /**
  * The route table of src/App.tsx: every URL renders its page inside the shared chrome.
@@ -23,6 +23,7 @@ describe('App routes', () => {
         ['/confirm-email-change', () => screen.findByRole('heading', { name: 'Confirm new email address' })],
     ])('%s', async (route, findPage) => {
         server.use(capture('get', 'Subscription/plan', ok(plan())).handler);
+        serveHome();
         renderApp(route);
 
         expect(await findPage()).toBeInTheDocument();
@@ -90,6 +91,7 @@ describe('App routes', () => {
     });
 
     it.each(['/', '/nope', '/profile'])('sends %s to /home', async route => {
+        serveHome();
         renderApp(route);
 
         expect(await screen.findByRole('heading', { name: /Welcome to THE Review App!/ })).toBeInTheDocument();
@@ -99,6 +101,7 @@ describe('App routes', () => {
 
 describe('App', () => {
     it('starts in light mode and remembers the toggled theme', async () => {
+        serveHome();
         const { user, unmount } = renderApp('/home');
         await screen.findByRole('heading', { name: /Welcome/ });
         expect(screen.getByTestId('Brightness4Icon')).toBeInTheDocument();

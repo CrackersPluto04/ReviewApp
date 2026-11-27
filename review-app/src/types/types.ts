@@ -49,6 +49,32 @@ export interface MediaDto {
     creator?: string;
 }
 
+/**
+ * A public review with its author and media, as `GET api/Review/recent` returns it (the home page feed). Only
+ * reviews with some written text (review text, pros or cons) are listed.
+ */
+export interface FeedReviewDto {
+    id: number;
+    username: string;
+    profilePictureUrl?: string | null;
+    /** The media's title. */
+    title: string;
+    posterUrl?: string | null;
+    /** 0 = Movie, 1 = Series, 2 = Music. */
+    mediaType: number;
+    externalApiID: string;
+    score: number;
+    reviewText?: string | null;
+    pros?: string | null;
+    cons?: string | null;
+    /** A `yyyy-MM-dd` date. */
+    createdAt: string;
+    /** A `yyyy-MM-dd` date. */
+    updatedAt: string;
+    /** Non-deleted replies on both layers. */
+    replyCount: number;
+}
+
 /** The user-written part of a review. */
 export interface ReviewDto {
     /** 1 to 10. */

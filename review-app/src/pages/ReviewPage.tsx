@@ -20,7 +20,8 @@ export function ReviewPage() {
     const navigate = useNavigate();
 
     const id = Number.parseInt(reviewId ?? '', 10);
-    const replyId = Number.parseInt(searchParams.get('reply') ?? '', 10);
+    const replyParam = searchParams.get('reply') ?? '';
+    const replyId = Number.parseInt(replyParam, 10);
 
     const [review, setReview] = useState<any>(null);
     const [replyFocus, setReplyFocus] = useState<ReplyFocus>();
@@ -68,7 +69,9 @@ export function ReviewPage() {
         };
 
         load();
-    }, [id, replyId]);
+        // The raw URL strings, not the parsed ids: a missing id parses to NaN, and Preact compares dependencies
+        // with !==, so a NaN dependency would rerun the load on every render (W12)
+    }, [reviewId, replyParam]);
 
     const handleDelete = async (deletedId: number) => {
         if (!globalThis.confirm("Are you sure you want to delete this review? This cannot be undone!")) return;

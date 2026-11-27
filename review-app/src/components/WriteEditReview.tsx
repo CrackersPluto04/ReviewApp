@@ -2,6 +2,7 @@ import { Alert, Box, Button, Card, CardMedia, CircularProgress, FormControl, Gri
 import { MediaDto } from "../types/types";
 import { useEffect, useState } from "preact/hooks";
 import { reviewService } from "../services/ReviewService";
+import { scoreColor } from "../utils/score";
 
 type WriteEditReviewProps = {
     media: MediaDto;
@@ -108,7 +109,7 @@ export function WriteEditReview({ media }: WriteEditReviewProps) {
                             value={score}
                             onChange={(_, val) => setScore(val)}
                             step={0.5} min={1} max={10} valueLabelDisplay="auto"
-                            color={score >= 7 ? 'success' : score >= 4 ? 'warning' : 'error'}
+                            color={scoreColor(score)}
                             sx={{ maxWidth: 400 }}
                         />
                     </Box>

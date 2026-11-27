@@ -13,13 +13,15 @@ IDs start with W (web) so they never clash with the backend's F1-F6 (`ReviewApp.
 
 ## Fixed
 
-None yet.
+| ID | Finding | Fixed by | Regression tests |
+| --- | --- | --- | --- |
+| W12 | `ReviewPage` without `?reply=` reloaded the review on every render: `replyId` was `NaN`, an effect dependency, and Preact compares dependencies with `!==` (`NaN !== NaN`). An endless request loop against `GET api/Review/{id}` while the page was open | The web redesign: the load effect depends on the raw URL strings (`reviewId`, the `reply` parameter) instead of the parsed ids | `ReviewPage.test.tsx` "opened without ?reply= it loads the review once" |
+| W9 | `MediaCard` left a `console.log` of the collection id and media in the Favourites handler | The web redesign (`feature/web-home-page-and-visual-redesign`), when the card moved its score loading to `useMediaStats` | `MediaCard.test.tsx` "adding to Favourites leaves no debug output in the console" |
 
 ## Open
 
 | ID | Finding | Impact | Skipped tests |
 | --- | --- | --- | --- |
-| W12 | `ReviewPage` without `?reply=` reloads the review on every render: `replyId` is `NaN`, it is an effect dependency, and Preact compares dependencies with `!==` (`NaN !== NaN`), unlike React's `Object.is`. A hover alone sent 30+ requests in the test | **High**: an endless request loop against `GET api/Review/{id}` while the page is open (reached from a notification that has a review but no reply, or a typed URL); the thread loses its state on each reload | `ReviewPage.test.tsx` "opened without ?reply= it loads the review once" |
 | W19 | The 2FA fields of `SecurityDialog` (mounted later, per step) get the same id from Preact's `useId` as the dialog title, so `<label for>` points at the `<h2>` | Medium (accessibility): the code / password field has no accessible name for screen readers, clicking the label doesn't focus it | `SecurityDialog.test.tsx` "the two-factor code field is labelled by its own label" |
 | W5 | `EmailVerificationBanner` passes both `action` and `onClose` to MUI's `Alert`, which renders no close button when there is an action | Medium: the "dismiss for this session" feature is unreachable until the user resends the email | `EmailVerificationBanner.test.tsx` "the reminder can be dismissed" |
 | W10 | `MediaReviewPage`: a media whose details request fails renders `MediaDetails` with `undefined` and crashes the page; when the URL changes to another media while the first one came in the router state, the old media stays (the fetch is skipped while `media` is set) | Medium: blank page on a bad link or an API outage | `MediaReviewPage.test.tsx` (2) |
@@ -37,7 +39,6 @@ None yet.
 | W17 | `EditAvatarDialog` initialises its draft from the prop once: a cancelled edit is still there when the dialog is opened again | Low | `EditAvatarDialog.test.tsx` "a cancelled draft is gone when the dialog is opened again" |
 | W18 | `FollowerListDialog` never clears its error: an old error stays above a list that loaded fine on the next open | Low | `FollowerListDialog.test.tsx` "an earlier error is gone when the list is opened again" |
 | W3 | `FollowerService`: the network messages read "Network error while reaching trying to follow." and every method logs "Follow error:" | Cosmetic | `FollowerService.test.ts` (2) |
-| W9 | `MediaCard` leaves a `console.log` of the collection id and media in the Favourites handler | Cosmetic | `MediaCard.test.tsx` "adding to Favourites leaves no debug output in the console" |
 
 ## Observations (no test)
 

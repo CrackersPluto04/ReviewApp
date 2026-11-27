@@ -7,6 +7,7 @@ import DeleteIcon from "@mui/icons-material/Delete"
 import { useNavigate } from "react-router-dom";
 import { useState } from "preact/hooks";
 import { ReplyFocus, ReplyThread } from "./ReplyThread";
+import { SCORE_TIER_LABELS, scoreColor, scoreTier } from "../utils/score";
 
 type ReviewCardProps = {
     /** The review as the API returns it in lists (author or media fields included, depending on the list). */
@@ -69,11 +70,11 @@ export function ReviewCard({ rev, mode = 'media', onDelete, replyFocus }: Review
                         Updated: {new Date(rev.updatedAt).toLocaleDateString()}
                     </Typography>
 
-                    <Typography variant="h6" color={rev.score >= 7 ? 'success' : rev.score >= 4 ? 'warning' : 'error'} fontWeight="bold" sx={{ mt: 1 }}>
+                    <Typography variant="h6" color={scoreColor(rev.score)} fontWeight="bold" sx={{ mt: 1 }}>
                         {rev.score}/10
                     </Typography>
-                    <Typography variant="body1" color={rev.score >= 7 ? 'success' : rev.score >= 4 ? 'warning' : 'error'} fontWeight="bold">
-                        {rev.score >= 7 ? 'Great' : rev.score >= 4 ? 'Mixed' : 'Poor'}
+                    <Typography variant="body1" color={scoreColor(rev.score)} fontWeight="bold">
+                        {SCORE_TIER_LABELS[scoreTier(rev.score)]}
                     </Typography>
                 </Box>
             ) : (
@@ -140,11 +141,11 @@ export function ReviewCard({ rev, mode = 'media', onDelete, replyFocus }: Review
                                     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                                     height: '100%', borderRight: '2px dashed', borderColor: 'divider', pr: 2
                                 }}>
-                                    <Typography variant="h6" color={rev.score >= 7 ? 'success' : rev.score >= 4 ? 'warning' : 'error'} fontWeight="bold">
+                                    <Typography variant="h6" color={scoreColor(rev.score)} fontWeight="bold">
                                         {rev.score}/10
                                     </Typography>
-                                    <Typography variant="body1" color={rev.score >= 7 ? 'success' : rev.score >= 4 ? 'warning' : 'error'} fontWeight="bold">
-                                        {rev.score >= 7 ? 'Great' : rev.score >= 4 ? 'Mixed' : 'Poor'}
+                                    <Typography variant="body1" color={scoreColor(rev.score)} fontWeight="bold">
+                                        {SCORE_TIER_LABELS[scoreTier(rev.score)]}
                                     </Typography>
                                 </Box>
                             </Grid>

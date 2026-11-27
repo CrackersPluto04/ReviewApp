@@ -1,6 +1,6 @@
 import type { AuthUser } from '../../src/context/AuthContext';
 import type {
-    AchievementDto, AchievementTierDto, CollectionDto, CollectionMediaDto, MediaDto, NotificationDto, PlanDto,
+    AchievementDto, AchievementTierDto, CollectionDto, CollectionMediaDto, FeedReviewDto, MediaDto, NotificationDto, PlanDto,
     RecognitionAllowanceDto, RecognitionResponseDto, RecognitionTier, RecognizedMediaDto,
     ReplyDto, SecurityStatusDto, SubscriptionStatusDto, UnlockedAchievementDto, UserCompactDto, UserProfileDto,
 } from '../../src/types/types';
@@ -115,6 +115,28 @@ export function profileReview(overrides: Record<string, any> = {}) {
         cons: null,
         visibilityLevel: PUBLIC,
         isOwner: false,
+        createdAt: '2026-03-10',
+        updatedAt: '2026-03-10',
+        replyCount: 0,
+        ...overrides,
+    };
+}
+
+// A review of the home page feed (GET api/Review/recent): public, with written text, author and media
+export function feedReview(overrides: Partial<FeedReviewDto> = {}): FeedReviewDto {
+    const n = id();
+    return {
+        id: n,
+        username: 'bob',
+        profilePictureUrl: null,
+        title: `Movie ${n}`,
+        posterUrl: `https://img.example/poster-${n}.jpg`,
+        mediaType: MOVIE,
+        externalApiID: `ext-${n}`,
+        score: 8,
+        reviewText: 'Really good.',
+        pros: null,
+        cons: null,
         createdAt: '2026-03-10',
         updatedAt: '2026-03-10',
         replyCount: 0,
