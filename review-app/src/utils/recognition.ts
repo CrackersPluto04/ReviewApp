@@ -1,4 +1,5 @@
 import { RecognitionOutcome, RecognitionTier, RecognizedMediaDto } from "../types/types";
+import { UI_LOCALE } from "./format";
 
 /** User-facing names of the relatedness tiers, closest first. */
 export const TIER_LABELS: Record<RecognitionTier, string> = {
@@ -76,11 +77,11 @@ export function allowanceText(remaining?: number | null, limit?: number | null):
 }
 
 /**
- * The local time the allowance resets, e.g. "01:00". The API gives a UTC instant (midnight UTC).
+ * The local time the allowance resets, e.g. "01:00 AM". The API gives a UTC instant (midnight UTC).
  * @param isoDate The ISO 8601 timestamp from the API.
- * @returns The time in the viewer's locale, or an empty string when there is none.
+ * @returns The time in English (`UI_LOCALE`), or an empty string when there is none.
  */
 export function formatResetTime(isoDate?: string | null): string {
     if (!isoDate) return '';
-    return new Date(isoDate).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    return new Date(isoDate).toLocaleTimeString(UI_LOCALE, { hour: '2-digit', minute: '2-digit' });
 }

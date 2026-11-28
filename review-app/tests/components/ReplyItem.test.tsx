@@ -26,7 +26,7 @@ describe('ReplyItem', () => {
         const { user } = renderItem({ reply: reply({ username: 'carol', createdAt: '2026-03-11', content: '<b>not bold</b>' }) });
 
         expect(screen.getByText('carol')).toBeInTheDocument();
-        expect(screen.getByText('2026-03-11')).toBeInTheDocument();
+        expect(screen.getByText('Mar 11, 2026')).toBeInTheDocument();
         expect(screen.getByText('<b>not bold</b>')).toBeInTheDocument();
 
         await user.click(screen.getByText('carol'));

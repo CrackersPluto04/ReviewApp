@@ -5,7 +5,8 @@ import { mediaService } from '../services/MediaService';
 import { PageHeader } from '../components/PageHeader';
 import { FilterPanel, NumberField, SelectField } from '../components/FilterPanel';
 import { DiscoverResults } from '../components/DiscoverResults';
-import { usePagedMedia } from '../hooks/usePagedMedia';
+import { MediaDto } from '../types/types';
+import { usePagedList } from '../hooks/usePagedList';
 import { DEFAULT_MARKET, DEFAULT_MUSIC_GENRE, marketName, SPOTIFY_GENRES, SPOTIFY_MARKETS } from '../utils/discoverOptions';
 
 type Drafts = { genre: string; fromYear: string; toYear: string; market: string };
@@ -45,7 +46,7 @@ export function DiscoverMusicPage() {
     // Back / forward navigation and Clear change the URL: the inputs follow it
     useEffect(() => setDrafts(applied), [genre, year, market]);
 
-    const results = usePagedMedia(
+    const results = usePagedList<MediaDto>(
         () => mediaService.discoverMusic({ page, genre, year, market }),
         `${page}|${genre}|${year}|${market}`,
     );

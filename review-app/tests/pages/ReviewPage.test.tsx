@@ -27,12 +27,12 @@ describe('ReviewPage', () => {
         const single = serveReview(ok(profileReview({ id: 12, username: 'bob', title: 'Arrival' })));
         const { user } = renderWithApp(<ReviewPage />, { path: PATH, route: '/review/12' });
 
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: 'Loading review' })).toBeInTheDocument();
         expect(await screen.findByRole('heading', { name: "bob's review" })).toBeInTheDocument();
         expect(screen.getByText('Arrival')).toBeInTheDocument();
         expect(single.last.url.pathname).toBe('/api/Review/12');
 
-        await user.click(screen.getByText('bob'));
+        await user.click(screen.getByRole('link', { name: 'bob' }));
         expect(currentLocation()).toBe('/profile/bob');
     });
 
@@ -126,7 +126,7 @@ describe('ReviewPage', () => {
         await screen.findByRole('heading', { name: "bob's review" });
 
         // A re-render (here a tooltip) must not run the load effect again (W12: a NaN dependency, which Preact compares with !==)
-        await user.hover(screen.getByRole('button', { name: 'Delete Review' }));
+        await user.hover(screen.getByRole('button', { name: 'Delete review' }));
         await new Promise(resolve => setTimeout(resolve, 200));
 
         expect(single.calls).toHaveLength(1);
@@ -145,7 +145,7 @@ describe('ReviewPage', () => {
             server.use(remove.handler);
             const { user } = renderWithApp(<ReviewPage />, { path: PATH, route: '/review/12?reply=34', user: authUser({ username: 'a b' }) });
 
-            await user.click(await screen.findByRole('button', { name: 'Delete Review' }));
+            await user.click(await screen.findByRole('button', { name: 'Delete review' }));
 
             await waitFor(() => expect(currentLocation()).toBe('/profile/a%20b/reviews'));
             expect(remove.calls).toHaveLength(1);
@@ -159,7 +159,7 @@ describe('ReviewPage', () => {
             server.use(remove.handler);
             const { user } = renderWithApp(<ReviewPage />, { path: PATH, route: '/review/12?reply=34' });
 
-            await user.click(await screen.findByRole('button', { name: 'Delete Review' }));
+            await user.click(await screen.findByRole('button', { name: 'Delete review' }));
 
             expect(currentLocation()).toBe('/review/12?reply=34');
             expect(remove.calls).toHaveLength(0);
@@ -174,7 +174,7 @@ describe('ReviewPage', () => {
             server.use(capture('delete', 'Review/12', apiError(500, 'Could not delete.')).handler);
             const { user } = renderWithApp(<ReviewPage />, { path: PATH, route: '/review/12?reply=34' });
 
-            await user.click(await screen.findByRole('button', { name: 'Delete Review' }));
+            await user.click(await screen.findByRole('button', { name: 'Delete review' }));
 
             await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not delete.'));
             expect(currentLocation()).toBe('/review/12?reply=34');

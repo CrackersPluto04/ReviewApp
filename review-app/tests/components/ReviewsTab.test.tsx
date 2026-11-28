@@ -55,11 +55,11 @@ describe('ReviewsTab', () => {
         const { user } = renderTab('?page=2&hasWrittenText=true');
         await screen.findByText('Really good.');
 
-        await user.click(screen.getByRole('combobox'));
-        await user.click(screen.getByRole('option', { name: 'Highest Score' }));
+        await user.click(screen.getByRole('combobox', { name: /^Sort by/ }));
+        await user.click(screen.getByRole('option', { name: 'Highest score' }));
         // The filter panel starts from the URL
-        expect(screen.getByRole('switch', { name: 'Only show written reviews' })).toBeChecked();
-        await user.click(screen.getByRole('switch', { name: 'Only show written reviews' }));
+        expect(screen.getByRole('switch', { name: 'Only written reviews' })).toBeChecked();
+        await user.click(screen.getByRole('switch', { name: 'Only written reviews' }));
         await user.click(screen.getByRole('button', { name: 'Apply' }));
 
         expect(currentLocation()).toBe('/profile/bob/reviews?page=1&sortBy=score_desc&minScore=1&maxScore=10');
@@ -96,7 +96,7 @@ describe('ReviewsTab', () => {
             const { user } = renderTab();
             await screen.findByText('Arrival');
 
-            await user.click(screen.getByRole('button', { name: 'Delete Review' }));
+            await user.click(screen.getByRole('button', { name: 'Delete review' }));
 
             await waitFor(() => expect(screen.queryByText('Arrival')).not.toBeInTheDocument());
             expect(screen.getByText('Contact')).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('ReviewsTab', () => {
             const { user } = renderTab();
             await screen.findByText('Arrival');
 
-            await user.click(screen.getByRole('button', { name: 'Delete Review' }));
+            await user.click(screen.getByRole('button', { name: 'Delete review' }));
 
             expect(screen.getByText('Arrival')).toBeInTheDocument();
             expect(remove.calls).toHaveLength(0);
@@ -127,7 +127,7 @@ describe('ReviewsTab', () => {
             const { user } = renderTab();
             await screen.findByText('Arrival');
 
-            await user.click(screen.getByRole('button', { name: 'Delete Review' }));
+            await user.click(screen.getByRole('button', { name: 'Delete review' }));
 
             await waitFor(() => expect(alert).toHaveBeenCalledWith('Not your review.'));
             expect(screen.getByText('Arrival')).toBeInTheDocument();

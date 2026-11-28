@@ -1,10 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
-import { Alert, Avatar, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Alert, Avatar, Box, Button, Link, Skeleton, Stack, Typography } from "@mui/material";
+import SearchOffIcon from "@mui/icons-material/SearchOff";
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { reviewService } from "../services/ReviewService";
 import { reviewReplyService } from "../services/ReviewReplyService";
 import { ReviewCard } from "../components/ReviewCard";
 import { ReplyFocus } from "../components/ReplyThread";
+import { EmptyState } from "../components/StatusStates";
 
 /**
  * A single review on its own URL (`/review/:reviewId`), the shareable link and the target of reply notifications.
@@ -83,22 +85,35 @@ export function ReviewPage() {
             alert(result.message || "Failed to delete review.");
     };
 
-    if (loading)
-        return <Box p={5} display="flex" justifyContent="center"><CircularProgress /></Box>;
+    if (loading) {
+        return <Box role="status" aria-busy="true" aria-label="Loading review" sx={{ maxWidth: 900, mx: 'auto' }}>
+            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 3 }}>
+                <Skeleton variant="circular" width={48} height={48} />
+                <Skeleton width={240} height={44} />
+            </Stack>
+            <Skeleton variant="rounded" height={220} sx={{ borderRadius: '14px' }} />
+        </Box>
+    }
 
-    if (errorMessage || !review)
-        return <Box sx={{ p: 5, textAlign: 'center', border: '1px dashed grey', borderRadius: 2 }}>
-            <Typography color="text.secondary" gutterBottom>{errorMessage}</Typography>
-            <Button onClick={() => navigate('/home')}>Go to the home page</Button>
-        </Box>;
+    if (errorMessage || !review) {
+        return <EmptyState
+            icon={SearchOffIcon}
+            title="Review not available"
+            description={errorMessage}
+            action={<Button variant="outlined" onClick={() => navigate('/home')}>Go to the home page</Button>}
+        />
+    }
+
+    const profilePath = `/profile/${encodeURIComponent(review.username)}`;
 
     return <Box sx={{ maxWidth: 900, mx: 'auto' }}>
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2, cursor: 'pointer', width: 'fit-content' }}
-            onClick={() => navigate(`/profile/${encodeURIComponent(review.username)}`)}
-        >
-            <Avatar src={review.profilePictureUrl} alt={review.username} />
-            <Typography variant="h6">
-                <Box component="span" fontWeight="bold">{review.username}</Box>'s review
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 3 }}>
+            {/* The name is the same link, so the avatar is skipped by the keyboard and screen readers */}
+            <Box component={RouterLink} to={profilePath} tabIndex={-1} aria-hidden sx={{ lineHeight: 0 }}>
+                <Avatar src={review.profilePictureUrl} alt="" sx={{ width: 48, height: 48 }} />
+            </Box>
+            <Typography variant="h4" component="h1">
+                <Link component={RouterLink} to={profilePath} color="inherit" underline="hover">{review.username}</Link>'s review
             </Typography>
         </Stack>
 

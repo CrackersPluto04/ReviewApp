@@ -8,15 +8,21 @@ type FilterPanelProps = {
     onApply: () => void;
     /** Resets the filters to their defaults. */
     onClear: () => void;
-    /** The fields, laid out in an even grid. */
+    /** The fields, laid out in an even grid, or one below the other with `stacked`. */
     children: ComponentChildren;
+    /** One field per row, for a panel in a narrow side column. */
+    stacked?: boolean;
+    /** The panel's heading and accessible name; "Filters" by default. */
+    title?: string;
+    /** Disables Apply and Clear. */
+    disabled?: boolean;
 };
 
 /**
- * The filter area of the discover pages: the fields in a grid on a recessed surface with Apply and Clear. It is a
- * form, so Enter in a field applies, like the Apply button.
+ * The filter area of the discover pages and review lists: the fields on a recessed surface with Apply and Clear.
+ * It is a form, so Enter in a field applies, like the Apply button.
  */
-export function FilterPanel({ onApply, onClear, children }: FilterPanelProps) {
+export function FilterPanel({ onApply, onClear, children, title = 'Filters', disabled = false, stacked = false }: FilterPanelProps) {
     const submit = (e: Event) => {
         e.preventDefault();
         onApply();
@@ -24,21 +30,21 @@ export function FilterPanel({ onApply, onClear, children }: FilterPanelProps) {
 
     return <Box
         component="form"
-        aria-label="Filters"
+        aria-label={title}
         onSubmit={submit}
         sx={{ p: { xs: 2, md: 2.5 }, mb: 3, borderRadius: 3, bgcolor: 'surface.sunken', border: 1, borderColor: 'surface.border' }}
     >
         <Typography variant="overline" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.5, lineHeight: 1 }}>
-            <TuneIcon fontSize="small" /> Filters
+            <TuneIcon fontSize="small" /> {title}
         </Typography>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 2, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: stacked ? '1fr' : 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 2, alignItems: 'start' }}>
             {children}
         </Box>
 
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 2 }}>
-            <Button variant="text" onClick={onClear}>Clear</Button>
-            <Button type="submit" variant="contained">Apply</Button>
+            <Button variant="text" onClick={onClear} disabled={disabled}>Clear</Button>
+            <Button type="submit" variant="contained" disabled={disabled}>Apply</Button>
         </Box>
     </Box>
 }

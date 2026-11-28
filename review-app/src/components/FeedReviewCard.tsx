@@ -2,8 +2,9 @@ import { Avatar, Box, Card, Link, Stack, Typography } from '@mui/material';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { FeedReviewDto } from '../types/types';
-import { SCORE_TIER_LABELS, scoreColor, scoreTier } from '../utils/score';
+import { formatDay } from '../utils/format';
 import { Poster } from './Poster';
+import { ScoreBadge } from './ScoreBadge';
 
 type FeedReviewCardProps = {
     review: FeedReviewDto;
@@ -31,9 +32,7 @@ export function FeedReviewCard({ review }: FeedReviewCardProps) {
     const reviewPath = `/review/${review.id}`;
     const mediaPath = `/media/${review.mediaType}/${review.externalApiID}`;
     const profilePath = `/profile/${encodeURIComponent(review.username)}`;
-    const color = scoreColor(review.score);
-    // `yyyy-MM-dd` parses as UTC midnight, so the date is formatted in UTC to stay the same day everywhere
-    const date = new Date(review.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const date = formatDay(review.createdAt);
 
     // A link inside the card navigates itself; letting its click reach the card would navigate a second time
     const stop = (e: MouseEvent) => e.stopPropagation();
@@ -57,14 +56,7 @@ export function FeedReviewCard({ review }: FeedReviewCardProps) {
                     {review.title}
                 </Link>
 
-                <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-                    <Typography variant="subtitle1" fontWeight="bold" color={`${color}.main`} lineHeight={1.2}>
-                        {review.score}/10
-                    </Typography>
-                    <Typography variant="caption" color={`${color}.main`}>
-                        {SCORE_TIER_LABELS[scoreTier(review.score)]}
-                    </Typography>
-                </Box>
+                <ScoreBadge score={review.score} />
             </Stack>
 
             <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>

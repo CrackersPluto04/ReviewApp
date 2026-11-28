@@ -3,10 +3,11 @@ import SearchOffIcon from '@mui/icons-material/SearchOff';
 import { MAX_PAGES, MyPagination } from './MyPagination';
 import { MediaGrid } from './MediaGrid';
 import { EmptyState, LoadError } from './StatusStates';
-import { usePagedMedia } from '../hooks/usePagedMedia';
+import { MediaDto } from '../types/types';
+import { usePagedList } from '../hooks/usePagedList';
 
 type DiscoverResultsProps = {
-    results: ReturnType<typeof usePagedMedia>;
+    results: ReturnType<typeof usePagedList<MediaDto>>;
     page: number;
     /** What is listed, e.g. "Movies"; names the grid. */
     label: string;

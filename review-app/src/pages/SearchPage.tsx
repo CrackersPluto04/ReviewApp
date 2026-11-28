@@ -9,7 +9,7 @@ import { PageHeader } from '../components/PageHeader';
 import { EmptyState, LoadError } from '../components/StatusStates';
 import { MAX_PAGES, MyPagination } from '../components/MyPagination';
 import { mediaService } from '../services/MediaService';
-import { usePagedMedia } from '../hooks/usePagedMedia';
+import { usePagedList } from '../hooks/usePagedList';
 import { MediaDto } from '../types/types';
 
 type SearchType = 'all' | 'movie' | 'series' | 'music';
@@ -39,7 +39,7 @@ function search(query: string, type: SearchType, page: number) {
  * The "All" search is the API's single page of up to 5 titles per type, shown grouped by type with a link to each
  * type's full results; it has no pager (the API ignores `page` there). The typed searches are paged grids. The
  * music tab shows no result count in its label, because its page count is an estimate (see
- * `MediaService.searchMusic`). Loading, failure and stale answers are handled by {@link usePagedMedia}.
+ * `MediaService.searchMusic`). Loading, failure and stale answers are handled by {@link usePagedList}.
  */
 export function SearchPage() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -49,7 +49,7 @@ export function SearchPage() {
     const type: SearchType = SEARCH_TYPES.includes(rawType) ? rawType : 'all';
     const page = type === 'all' ? 1 : Number.parseInt(searchParams.get('page') || '1', 10);
 
-    const results = usePagedMedia(() => search(query, type, page), `${query}|${type}|${page}`, query !== '');
+    const results = usePagedList<MediaDto>(() => search(query, type, page), `${query}|${type}|${page}`, query !== '');
 
     const go = (nextType: SearchType, nextPage = 1) =>
         setSearchParams({ q: query, type: nextType, page: nextPage.toString() });

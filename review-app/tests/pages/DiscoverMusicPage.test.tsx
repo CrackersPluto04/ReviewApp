@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/preact';
+import { screen, waitFor, within } from '@testing-library/preact';
 import { HttpResponse } from 'msw';
 import { DiscoverMusicPage } from '../../src/pages/DiscoverMusicPage';
 import { server } from '../support/server';
@@ -87,7 +87,8 @@ describe('DiscoverMusicPage', () => {
         await user.click(screen.getByRole('button', { name: 'Clear' }));
 
         expect(currentLocation()).toBe('/discover/music');
-        expect(select('Genre')).toHaveTextContent('Pop');
+        // The fields follow the URL in an effect
+        await waitFor(() => expect(select('Genre')).toHaveTextContent('Pop'));
         expect(screen.getByLabelText('From year')).toHaveValue(null);
     });
 

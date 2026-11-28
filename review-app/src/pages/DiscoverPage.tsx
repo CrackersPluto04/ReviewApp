@@ -6,7 +6,8 @@ import { TmdbParams } from '../types/types';
 import { PageHeader } from '../components/PageHeader';
 import { FilterPanel, NumberField, SelectField } from '../components/FilterPanel';
 import { DiscoverResults } from '../components/DiscoverResults';
-import { usePagedMedia } from '../hooks/usePagedMedia';
+import { MediaDto } from '../types/types';
+import { usePagedList } from '../hooks/usePagedList';
 import { DEFAULT_SORT, DiscoverType, genreOptions, sortOptions, switchDiscoverType } from '../utils/discoverOptions';
 
 type Drafts = { sortBy: string; year: string; withGenres: string; minRuntime: string; maxRuntime: string };
@@ -54,7 +55,7 @@ export function DiscoverPage() {
     // the type changed, which leaves the applied filters as they were but resets typed, unapplied ones)
     useEffect(() => setDrafts(applied), [type, appliedKey]);
 
-    const results = usePagedMedia(() => {
+    const results = usePagedList<MediaDto>(() => {
         const params: TmdbParams = { page, ...applied };
         return type === 'movie' ? mediaService.discoverMovies(params) : mediaService.discoverSeries(params);
     }, `${type}|${page}|${appliedKey}`);
