@@ -6,7 +6,6 @@ import { server } from '../support/server';
 import { apiError, capture, deferred, ok } from '../support/api';
 import { authUser } from '../support/builders';
 import { currentLocation, currentLocationState, renderWithApp, useFakeTimers } from '../support/render';
-import { knownIssue } from '../support/known-issue';
 
 const alice = authUser({ username: 'alice' });
 
@@ -32,7 +31,7 @@ describe('LoginPage', () => {
 
             await user.type(field(EMAIL), 'alice@example.com');
             await user.type(field(PASSWORD), 'hunter22');
-            await user.click(screen.getByRole('button', { name: 'Login' }));
+            await user.click(screen.getByRole('button', { name: 'Log in' }));
 
             await waitFor(() => expect(currentLocation()).toBe('/home'));
             expect(screen.getByTestId('who')).toHaveTextContent('alice');
@@ -70,7 +69,7 @@ describe('LoginPage', () => {
 
             await user.type(field(EMAIL), 'alice@example.com');
             await user.type(field(PASSWORD), 'x'.repeat(21));
-            await user.click(screen.getByRole('button', { name: 'Login' }));
+            await user.click(screen.getByRole('button', { name: 'Log in' }));
 
             expect(await screen.findByRole('alert')).toHaveTextContent('Password can be at most 20 characters long.');
             expect(login.calls).toHaveLength(0);
@@ -84,7 +83,7 @@ describe('LoginPage', () => {
             await user.type(field(EMAIL), 'alice@example.com');
             await user.type(field(PASSWORD), 'hunter22{Enter}');
 
-            await waitFor(() => expect(screen.getByRole('button', { name: 'Login' })).toBeDisabled());
+            await waitFor(() => expect(screen.getByRole('button', { name: 'Log in' })).toBeDisabled());
             response.release();
             await waitFor(() => expect(currentLocation()).toBe('/home'));
         });
@@ -100,12 +99,12 @@ describe('LoginPage', () => {
         it('switches to the register form and back', async () => {
             const { user } = await openRegister();
 
-            expect(screen.getByRole('heading', { name: 'Register Account' })).toBeInTheDocument();
+            expect(screen.getByRole('heading', { name: 'Create an account' })).toBeInTheDocument();
             expect(field(/^Username/)).toBeInTheDocument();
-            expect(field(/^Confirm Password/)).toBeInTheDocument();
+            expect(field(/^Confirm password/)).toBeInTheDocument();
 
-            await user.click(screen.getByRole('button', { name: 'Login here' }));
-            expect(screen.getByRole('heading', { name: 'Login to your account' })).toBeInTheDocument();
+            await user.click(screen.getByRole('button', { name: 'Log in here' }));
+            expect(screen.getByRole('heading', { name: 'Log in to your account' })).toBeInTheDocument();
             expect(screen.queryByLabelText(/^Username/)).not.toBeInTheDocument();
         });
 
@@ -117,7 +116,7 @@ describe('LoginPage', () => {
             await user.type(field(/^Username/), 'alice');
             await user.type(field(EMAIL), 'alice@example.com');
             await user.type(field(PASSWORD), 'hunter22');
-            await user.type(field(/^Confirm Password/), 'hunter22');
+            await user.type(field(/^Confirm password/), 'hunter22');
             await user.click(screen.getByRole('button', { name: 'Register' }));
 
             expect(await screen.findByRole('alert')).toHaveTextContent('Registered! Check your email.');
@@ -130,12 +129,12 @@ describe('LoginPage', () => {
             const { user } = await openRegister();
 
             await user.type(field(PASSWORD), 'hunter22');
-            await user.type(field(/^Confirm Password/), 'hunter2');
+            await user.type(field(/^Confirm password/), 'hunter2');
 
             expect(screen.getByText('Passwords do not match.')).toBeInTheDocument();
-            expect(field(/^Confirm Password/)).toHaveAttribute('aria-invalid', 'true');
+            expect(field(/^Confirm password/)).toHaveAttribute('aria-invalid', 'true');
 
-            await user.type(field(/^Confirm Password/), '2');
+            await user.type(field(/^Confirm password/), '2');
             expect(screen.queryByText('Passwords do not match.')).not.toBeInTheDocument();
         });
 
@@ -147,7 +146,7 @@ describe('LoginPage', () => {
             await user.type(field(/^Username/), 'al');
             await user.type(field(EMAIL), 'alice@example.com');
             await user.type(field(PASSWORD), 'hunter22');
-            await user.type(field(/^Confirm Password/), 'hunter22{Enter}');
+            await user.type(field(/^Confirm password/), 'hunter22{Enter}');
 
             expect(await screen.findByRole('alert')).toHaveTextContent('Username must be between 3 and 20 characters.');
             expect(registerCall.calls).toHaveLength(0);
@@ -159,17 +158,17 @@ describe('LoginPage', () => {
             await user.type(field(/^Username/), 'alice');
             await user.type(field(EMAIL), 'alice@example.com');
             await user.type(field(PASSWORD), 'hunter22');
-            await user.type(field(/^Confirm Password/), 'hunter22{Enter}');
+            await user.type(field(/^Confirm password/), 'hunter22{Enter}');
             await screen.findByRole('alert');
 
-            await user.click(screen.getByRole('button', { name: 'Login here' }));
+            await user.click(screen.getByRole('button', { name: 'Log in here' }));
             expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
             await user.click(screen.getByRole('button', { name: 'Register here' }));
-            expect(field(/^Confirm Password/)).toHaveValue('');
+            expect(field(/^Confirm password/)).toHaveValue('');
         });
 
-        knownIssue('W6', 'the register button is disabled while registering (no double submit)', async () => {
+        it('the register button is disabled while registering (no double submit)', async () => {
             const response = deferred(() => ok({ message: 'Registered!' }));
             const registerCall = capture('post', 'Auth/register', () => response.promise);
             server.use(registerCall.handler);
@@ -177,10 +176,10 @@ describe('LoginPage', () => {
             await user.type(field(/^Username/), 'alice');
             await user.type(field(EMAIL), 'alice@example.com');
             await user.type(field(PASSWORD), 'hunter22');
-            await user.type(field(/^Confirm Password/), 'hunter22');
+            await user.type(field(/^Confirm password/), 'hunter22');
 
             await user.click(screen.getByRole('button', { name: 'Register' }));
-            await user.click(screen.getByRole('button', { name: 'Register' }));
+            expect(screen.getByRole('button', { name: 'Register' })).toBeDisabled();
             response.release();
 
             await screen.findByRole('alert');
@@ -278,7 +277,7 @@ describe('LoginPage', () => {
 
             await user.click(screen.getByRole('button', { name: 'Back to login' }));
 
-            expect(screen.getByRole('heading', { name: 'Login to your account' })).toBeInTheDocument();
+            expect(screen.getByRole('heading', { name: 'Log in to your account' })).toBeInTheDocument();
             expect(field(EMAIL)).toHaveValue('alice@example.com');
             expect(field(PASSWORD)).toHaveValue('');
             expect(screen.queryByRole('alert')).not.toBeInTheDocument();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from "@mui/material";
 import MarkEmailReadOutlinedIcon from "@mui/icons-material/MarkEmailReadOutlined";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { securityService } from "../services/SecurityService";
@@ -64,8 +64,8 @@ export function EmailLinkPage({ mode }: EmailLinkPageProps) {
 
     const sessionEnded = mode === 'change' && state === 'success' && !isLoggedIn;
 
-    return <Stack spacing={2} alignItems="center" sx={{ maxWidth: 520, mx: 'auto', textAlign: 'center' }}>
-        <MarkEmailReadOutlinedIcon sx={{ fontSize: 56 }} color={state === 'error' ? 'disabled' : 'primary'} />
+    return <Paper variant="outlined" component={Stack} spacing={2} alignItems="center" sx={{ maxWidth: 560, mx: 'auto', mt: { md: 4 }, p: { xs: 3, md: 5 }, borderRadius: '20px', textAlign: 'center' }}>
+        <MarkEmailReadOutlinedIcon sx={{ fontSize: 64 }} color={state === 'error' ? 'disabled' : 'primary'} />
         <Typography variant="h4" component="h1">{title}</Typography>
 
         {state === 'loading' && (
@@ -100,5 +100,5 @@ export function EmailLinkPage({ mode }: EmailLinkPageProps) {
                 ? <Button variant="contained" onClick={() => navigate('/login')}>Log in</Button>
                 : <Button onClick={() => navigate('/home')}>Go to the home page</Button>
         )}
-    </Stack>
+    </Paper>
 }

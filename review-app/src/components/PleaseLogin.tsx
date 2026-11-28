@@ -1,4 +1,5 @@
 import { Box, Typography, Button } from '@mui/material';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 type PleaseLoginProps = {
@@ -18,22 +19,23 @@ export function PleaseLogin({ message = "You must be logged in to view this.", c
     }
 
     if (compact) {
-        return <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}>
+        return <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, py: 1 }}>
             <Typography variant="body2" color="text.secondary">
                 {message}
             </Typography>
             <Button size="small" onClick={handleLoginClick}>
-                Log In or Register
+                Log in or register
             </Button>
         </Box>
     }
 
-    return <Box sx={{ textAlign: 'center', py: 10 }}>
-        <Typography variant="h5" gutterBottom>
+    return <Box sx={{ textAlign: 'center', py: { xs: 6, md: 10 }, px: 2 }}>
+        <LockOutlinedIcon sx={{ fontSize: 56, color: 'text.disabled', mb: 1.5 }} />
+        <Typography variant="h5" component="h2">
             {message}
         </Typography>
-        <Button variant="contained" size="large" onClick={handleLoginClick} sx={{ mt: 2 }}>
-            Log In or Register
+        <Button variant="contained" size="large" onClick={handleLoginClick} sx={{ mt: 3 }}>
+            Log in or register
         </Button>
     </Box>
 }

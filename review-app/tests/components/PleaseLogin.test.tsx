@@ -8,7 +8,7 @@ describe('PleaseLogin', () => {
         const { user } = renderWithApp(<PleaseLogin />, { route: '/profile/bob/collections' });
 
         expect(screen.getByRole('heading', { name: 'You must be logged in to view this.' })).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Log In or Register' }));
+        await user.click(screen.getByRole('button', { name: 'Log in or register' }));
 
         expect(currentLocation()).toBe('/login');
         expect(currentLocationState().returnTo.pathname).toBe('/profile/bob/collections');
@@ -19,7 +19,7 @@ describe('PleaseLogin', () => {
 
         expect(screen.queryByRole('heading')).not.toBeInTheDocument();
         expect(screen.getByText('Log in to reply.')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Log In or Register' }));
+        await user.click(screen.getByRole('button', { name: 'Log in or register' }));
         expect(currentLocation()).toBe('/login');
     });
 });

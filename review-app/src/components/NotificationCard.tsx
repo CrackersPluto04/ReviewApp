@@ -1,4 +1,5 @@
-import { Avatar, Box, Button, Card, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Avatar, Box, Card, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import MarkEmailReadOutlinedIcon from "@mui/icons-material/MarkEmailReadOutlined";
@@ -39,13 +40,14 @@ function TypeIcon({ notification }: { notification: NotificationDto }) {
         System: <InfoOutlinedIcon />
     }[notification.type] ?? <InfoOutlinedIcon />;
 
-    return <Avatar sx={{ width: 40, height: 40, bgcolor: 'action.selected', color: 'text.primary' }}>{icon}</Avatar>;
+    return <Avatar sx={{ width: 40, height: 40, bgcolor: 'surface.sand', color: 'text.secondary' }}>{icon}</Avatar>;
 }
 
 /**
  * One notification in the list: the actor's avatar or a type icon, the title, type and date, the plain-text
- * message and the actions (take me there, mark seen / unseen, delete). Unseen ones stand out. It only reports the
- * actions; the dialog applies them.
+ * message and the actions (take me there, mark seen / unseen, delete). Unseen ones stand out with a dot, a bold
+ * title and an accent tint (not by color alone); seen ones are calmer. It only reports the actions; the dialog
+ * applies them.
  */
 export function NotificationCard({ notification, hasSource, onToggleSeen, onDelete, onOpen }: NotificationCardProps) {
     const unseen = !notification.isSeen;
@@ -54,24 +56,22 @@ export function NotificationCard({ notification, hasSource, onToggleSeen, onDele
         variant="outlined"
         component="li"
         aria-label={`${unseen ? 'Unseen' : 'Seen'} notification: ${notification.title}`}
-        sx={{
+        sx={theme => ({
             listStyle: 'none',
             p: 1.5,
-            borderRadius: 2,
             display: 'flex',
             gap: 1.5,
-            // Unseen ones stand out with an accent edge and a tinted background
-            borderLeft: '4px solid',
-            borderLeftColor: unseen ? 'primary.main' : 'divider',
-            bgcolor: unseen ? 'action.hover' : 'background.paper'
-        }}
+            boxShadow: 'none',
+            ...(unseen && { bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.1 : 0.06), borderColor: alpha(theme.palette.primary.main, 0.35) }),
+        })}
     >
         <TypeIcon notification={notification} />
 
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
             <Stack direction="row" alignItems="flex-start" spacing={1}>
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                    <Typography variant="subtitle2" fontWeight={unseen ? 'bold' : 'medium'} sx={{ wordBreak: 'break-word' }}>
+                    <Typography variant="subtitle2" fontWeight={unseen ? 800 : 500} sx={{ wordBreak: 'break-word', display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                        {unseen && <Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0 }} />}
                         {notification.title}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
@@ -100,7 +100,7 @@ export function NotificationCard({ notification, hasSource, onToggleSeen, onDele
             </Stack>
 
             {/* Plain text only, messages contain usernames and reply snippets */}
-            <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+            <Typography variant="body2" color={unseen ? 'text.primary' : 'text.secondary'} sx={{ mt: 0.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {notification.message}
             </Typography>
         </Box>

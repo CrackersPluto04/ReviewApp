@@ -83,7 +83,7 @@ describe('ReplyThread', () => {
         await user.click(await screen.findByRole('button', { name: 'Replies (2)' }));
 
         expect(await screen.findByText('Log in to join the conversation.')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Log In or Register' }));
+        await user.click(screen.getByRole('button', { name: 'Log in or register' }));
         expect(currentLocation()).toBe('/login');
     });
 

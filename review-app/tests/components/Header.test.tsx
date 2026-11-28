@@ -69,16 +69,16 @@ describe('Header', () => {
         renderHeader();
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Login' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument();
 
         response.release();
-        expect(await screen.findByRole('button', { name: 'Login' })).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
     });
 
     it('sends a visitor to login, remembering where they were', async () => {
         const { user } = renderHeader({ user: null, route: '/media/movie/42?tab=x' });
 
-        await user.click(await screen.findByRole('button', { name: 'Login' }));
+        await user.click(await screen.findByRole('button', { name: 'Log in' }));
 
         expect(currentLocation()).toBe('/login');
         expect(currentLocationState().returnTo).toMatchObject({ pathname: '/media/movie/42', search: '?tab=x' });
@@ -134,7 +134,7 @@ describe('Header', () => {
 
             expect(await screen.findByRole('button', { name: 'Account menu' })).toBeInTheDocument();
             expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
-            expect(screen.queryByRole('button', { name: 'Login' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument();
         });
 
         it('opens the profile tabs from the menu', async () => {

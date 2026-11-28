@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
     Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, IconButton, InputLabel,
-    MenuItem, Select, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, useTheme
+    MenuItem, Select, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, useTheme
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import DeleteSweepOutlinedIcon from "@mui/icons-material/DeleteSweepOutlined";
 import { useNavigate } from "react-router-dom";
@@ -13,6 +14,7 @@ import { useNotifications } from "../context/NotificationContext";
 import { useAuth } from "../context/AuthContext";
 import { getNotificationRoute } from "../utils/notifications";
 import { NotificationCard } from "./NotificationCard";
+import { EmptyState } from "./StatusStates";
 
 const PAGE_SIZE = 20;
 
@@ -236,11 +238,11 @@ export function NotificationsDialog({ open, onClose }: NotificationsDialogProps)
             {errorMessage && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErrorMessage('')}>{errorMessage}</Alert>}
 
             {isEmpty && (
-                <Box sx={{ p: 5, textAlign: 'center', color: 'text.secondary' }}>
-                    <Typography>
-                        {status === 'all' ? 'You have no notifications yet.' : `No ${status} notifications.`}
-                    </Typography>
-                </Box>
+                <EmptyState
+                    icon={NotificationsNoneIcon}
+                    title={status === 'all' ? 'You have no notifications yet.' : `No ${status} notifications.`}
+                    description={status === 'all' ? 'Replies, new followers and unlocked achievements show up here.' : undefined}
+                />
             )}
 
             <Stack component="ul" spacing={1.5} sx={{ p: 0, m: 0 }}>
@@ -256,7 +258,13 @@ export function NotificationsDialog({ open, onClose }: NotificationsDialogProps)
                 ))}
             </Stack>
 
-            {loading && <Box display="flex" justifyContent="center" py={2}><CircularProgress size={28} /></Box>}
+            {/* The first page gets placeholder cards, "load more" a small spinner under the list */}
+            {loading && items.length === 0 && (
+                <Stack role="status" aria-busy="true" aria-label="Loading notifications" spacing={1.5}>
+                    {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} variant="rounded" height={84} sx={{ borderRadius: '14px' }} />)}
+                </Stack>
+            )}
+            {loading && items.length > 0 && <Box display="flex" justifyContent="center" py={2}><CircularProgress size={28} aria-label="Loading more notifications" /></Box>}
 
             {hasMore && !loading && (
                 <Box display="flex" justifyContent="center" pt={2}>
@@ -266,7 +274,7 @@ export function NotificationsDialog({ open, onClose }: NotificationsDialogProps)
         </DialogContent>
 
         {fullScreen && (
-            <DialogActions>
+            <DialogActions sx={{ px: 3, pb: 2.5 }}>
                 <Button onClick={onClose}>Close</Button>
             </DialogActions>
         )}

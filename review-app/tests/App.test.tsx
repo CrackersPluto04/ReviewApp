@@ -14,7 +14,7 @@ import { serveHome, serveMediaReviews, serveStats } from './support/handlers';
  */
 describe('App routes', () => {
     it.each([
-        ['/login', () => screen.findByRole('heading', { name: 'Login to your account' })],
+        ['/login', () => screen.findByRole('heading', { name: 'Log in to your account' })],
         ['/home', () => screen.findByRole('heading', { name: /Welcome to THE Review App!/ })],
         ['/search', () => screen.findByText('Search movies, series and music')],
         ['/premium', () => screen.findByRole('heading', { name: 'THE Review App Premium' })],
@@ -157,7 +157,7 @@ describe('App', () => {
 
         await user.click(await screen.findByRole('button', { name: /Subscribe for/ }));
 
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument());
         expect(screen.queryByRole('button', { name: 'Recognize' })).not.toBeInTheDocument();
     });
 });

@@ -183,7 +183,7 @@ export function Header() {
                         </>
                     ) : (
                         <Button variant="contained" sx={{ ml: 1 }} onClick={handleLogin}>
-                            Login
+                            Log in
                         </Button>
                     )}
                 </Box>
