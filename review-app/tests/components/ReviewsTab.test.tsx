@@ -6,7 +6,7 @@ import { server } from '../support/server';
 import { apiError, capture, noContent } from '../support/api';
 import { paged, profileReview } from '../support/builders';
 import { currentLocation, renderWithApp } from '../support/render';
-import { stubAlert, stubConfirm } from '../support/browser';
+import { stubConfirm } from '../support/browser';
 
 const PATH = '/profile/:username/reviews';
 
@@ -38,7 +38,7 @@ describe('ReviewsTab', () => {
         serveReviews(() => list([]));
         renderTab('?minScore=9');
 
-        expect(await screen.findByText('No reviews found matching these filters.')).toBeInTheDocument();
+        expect(await screen.findByText('No reviews match these filters')).toBeInTheDocument();
         // The filter stays usable, so the user can widen it again
         expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
     });
@@ -62,7 +62,7 @@ describe('ReviewsTab', () => {
         await user.click(screen.getByRole('switch', { name: 'Only written reviews' }));
         await user.click(screen.getByRole('button', { name: 'Apply' }));
 
-        expect(currentLocation()).toBe('/profile/bob/reviews?page=1&sortBy=score_desc&minScore=1&maxScore=10');
+        expect(currentLocation()).toBe('/profile/bob/reviews?sortBy=score_desc&minScore=1&maxScore=10&page=1');
         await waitFor(() => expect(reviews.last.url.searchParams.get('sortBy')).toBe('score_desc'));
     });
 
@@ -121,7 +121,6 @@ describe('ReviewsTab', () => {
 
         it('says why the delete failed', async () => {
             stubConfirm(true);
-            const alert = stubAlert();
             serveReviews(() => list([profileReview({ id: 5, title: 'Arrival', isOwner: true })]));
             server.use(capture('delete', 'Review/5', apiError(403, 'Not your review.')).handler);
             const { user } = renderTab();
@@ -129,7 +128,7 @@ describe('ReviewsTab', () => {
 
             await user.click(screen.getByRole('button', { name: 'Delete review' }));
 
-            await waitFor(() => expect(alert).toHaveBeenCalledWith('Not your review.'));
+            expect(await screen.findByText('Not your review.')).toBeInTheDocument();
             expect(screen.getByText('Arrival')).toBeInTheDocument();
         });
     });

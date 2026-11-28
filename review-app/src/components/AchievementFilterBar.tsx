@@ -1,4 +1,4 @@
-import { Box, Button, Chip, FormControl, InputLabel, MenuItem, Paper, Select, Typography } from "@mui/material";
+import { Box, Button, Chip, MenuItem, TextField, Typography } from "@mui/material";
 import { AchievementSort, AchievementStatus, CATEGORY_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS } from "../utils/achievements";
 
 type AchievementFilterBarProps = {
@@ -40,10 +40,9 @@ function ToggleChip({ label, selected, onClick }: ToggleChipProps) {
 export function AchievementFilterBar({ statuses, categories, sort, onToggleStatus, onToggleCategory, onSortChange, onReset }: AchievementFilterBarProps) {
     const hasActiveFilter = statuses.length > 0 || categories.length > 0 || sort !== 'default';
 
-    return <Paper
-        variant="outlined"
+    return <Box
         // Only sticky on wider screens, wrapped onto several lines it would cover most of a phone screen
-        sx={{ p: 2, mb: 3, borderRadius: 2, position: { xs: 'static', md: 'sticky' }, top: 80, zIndex: 2, bgcolor: 'background.paper' }}
+        sx={{ p: 2, mb: 3, borderRadius: 3, border: 1, borderColor: 'surface.border', position: { xs: 'static', md: 'sticky' }, top: 88, zIndex: 2, bgcolor: 'surface.sunken' }}
     >
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
@@ -61,21 +60,21 @@ export function AchievementFilterBar({ statuses, categories, sort, onToggleStatu
             </Box>
 
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, ml: { md: 'auto' } }}>
-                <FormControl size="small" sx={{ minWidth: 150 }}>
-                    <InputLabel>Sort By</InputLabel>
-                    <Select
-                        value={sort}
-                        label="Sort By"
-                        onChange={(e) => onSortChange((e.target as HTMLInputElement).value as AchievementSort)}
-                    >
-                        {SORT_OPTIONS.map(o => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
-                    </Select>
-                </FormControl>
+                <TextField
+                    select
+                    size="small"
+                    label="Sort by"
+                    value={sort}
+                    onChange={(e) => onSortChange((e.target as HTMLInputElement).value as AchievementSort)}
+                    sx={{ minWidth: 170 }}
+                >
+                    {SORT_OPTIONS.map(o => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+                </TextField>
 
-                <Button variant="outlined" color="error" size="small" onClick={onReset} disabled={!hasActiveFilter}>
+                <Button size="small" onClick={onReset} disabled={!hasActiveFilter}>
                     Reset
                 </Button>
             </Box>
         </Box>
-    </Paper>
+    </Box>
 }

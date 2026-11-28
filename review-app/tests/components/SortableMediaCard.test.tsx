@@ -19,24 +19,24 @@ describe('SortableMediaCard', () => {
             </DndContext>,
             { user: authUser() },
         );
-        return screen.getByText('Arrival').closest('[role="button"]') as HTMLElement;
     }
 
-    it('is a grabbable, keyboard-reachable item for the owner', async () => {
-        const handle = renderSortable(true);
+    it('gives the owner a grabbable, keyboard-reachable drag handle', async () => {
+        renderSortable(true);
 
+        const handle = screen.getByRole('button', { name: 'Drag to reorder Arrival' });
         expect(handle).toHaveStyle({ cursor: 'grab' });
         expect(handle).toHaveAttribute('aria-roledescription', 'sortable');
         expect(handle).toHaveAttribute('tabindex', '0');
-        expect(handle).not.toHaveAttribute('aria-disabled', 'true');
+        // The tile itself stays a link to the title
+        expect(screen.getByRole('link', { name: /Arrival/ })).toHaveAttribute('href', expect.stringMatching(/^\/media\/0\//));
         await screen.findByRole('button', { name: 'Remove from Collection' });
     });
 
-    it('can\'t be dragged by a visitor', async () => {
-        const handle = renderSortable(false);
+    it('has no handle for a visitor', async () => {
+        renderSortable(false);
 
-        expect(handle).toHaveStyle({ cursor: 'default' });
-        expect(handle).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.queryByRole('button', { name: /Drag to reorder/ })).not.toBeInTheDocument();
         await screen.findByRole('button', { name: 'Add to Collection' });
     });
 });

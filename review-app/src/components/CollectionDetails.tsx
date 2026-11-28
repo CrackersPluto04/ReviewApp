@@ -1,13 +1,28 @@
 import { useSensors, useSensor, PointerSensor, KeyboardSensor, DragEndEvent, closestCenter, DndContext } from "@dnd-kit/core";
-import { sortableKeyboardCoordinates, arrayMove, verticalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
-import { Box, CircularProgress, Divider, IconButton, Typography } from "@mui/material";
+import { sortableKeyboardCoordinates, arrayMove, rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
+import { Alert, Box, Chip, IconButton, Skeleton, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import LockIcon from "@mui/icons-material/Lock";
+import PublicIcon from "@mui/icons-material/Public";
+import GroupIcon from "@mui/icons-material/Group";
+import CollectionsBookmarkOutlinedIcon from "@mui/icons-material/CollectionsBookmarkOutlined";
 import { useState, useEffect } from "preact/hooks";
 import { collectionService } from "../services/CollectionService";
 import { CollectionWithMediasDto, CollectionMediaDto, CollectionDto } from "../types/types";
+import { formatDay } from "../utils/format";
 import { SortableMediaCard } from "./SortableMediaCard";
 import { CreateEditCollectionDialog } from "./CreateEditCollectionDialog";
+import { EmptyState, LoadError } from "./StatusStates";
+
+const VISIBILITY = [
+    { label: 'Private', icon: <LockIcon /> },
+    { label: 'Public', icon: <PublicIcon /> },
+    { label: 'Followers only', icon: <GroupIcon /> },
+];
+
+/** The same columns as the search and discover grids. */
+const COLUMNS = 'repeat(auto-fill, minmax(min(100%, 164px), 1fr))';
 
 type CollectionDetailsProps = {
     collectionId: number;
@@ -20,75 +35,78 @@ type CollectionDetailsProps = {
 }
 
 /**
- * One collection with its titles in the saved order. The owner can reorder by drag and drop, edit and delete it
- * (the default Favourites collection is permanent, so it has no edit or delete buttons) and remove titles;
- * other viewers see it read-only. A drop updates the list at once and sends the move to the API in the
- * background, with the moved title's final index; a failed move is not reported, and the order is correct again
- * after the next load. The pointer has to move 5 px before a drag starts, so a click on a card is not a drag.
+ * One collection with its titles in the saved order, as a grid of poster tiles. The owner can reorder them by
+ * dragging a tile's handle (pointer or keyboard), edit and delete the collection (the default Favourites
+ * collection is permanent, so it has no edit or delete buttons) and remove titles; other viewers see it
+ * read-only. A drop moves the tile at once and saves the moved title's final index; if saving fails, the tiles go
+ * back to the saved order and the error is shown. Drops while a move is being saved are ignored, so a failure
+ * never undoes a later move. A failed action is reported in a snackbar and leaves the collection shown. The
+ * pointer has to move 5 px before a drag starts.
  */
 export function CollectionDetails({ collectionId, onCollectionEdited, onCollectionDeleted, onMediaRemoved }: CollectionDetailsProps) {
     const [data, setData] = useState<CollectionWithMediasDto | null>(null);
     const [mediaItems, setMediaItems] = useState<CollectionMediaDto[]>([]);
 
     const [loading, setLoading] = useState(true);
-    const [errorMessage, setErrorMessage] = useState<string>('');
+    const [loadError, setLoadError] = useState('');
+    const [attempt, setAttempt] = useState(0);
+    const [saving, setSaving] = useState(false);
+    // The message stays while the snackbar closes, so the closing toast keeps its text
+    const [actionError, setActionError] = useState({ message: '', open: false });
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
     const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), // Requires moving 5px before drag starts (prevents accidental drags on clicks)
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
     );
 
     useEffect(() => {
+        let current = true;
+
+        const fetchDetails = async () => {
+            setLoading(true);
+            setLoadError('');
+
+            const result = await collectionService.getCollectionWithMedias(collectionId);
+            if (!current) return;
+
+            if (result.success) {
+                setData(result.data);
+                setMediaItems(result.data.mediaItems);
+            } else
+                setLoadError(result.message);
+
+            setLoading(false);
+        };
+
         fetchDetails();
-    }, [collectionId]);
+        return () => { current = false; };
+    }, [collectionId, attempt]);
 
-    const fetchDetails = async () => {
-        setLoading(true);
-        setErrorMessage('');
+    const showError = (message: string) => setActionError({ message, open: true });
 
-        const result = await collectionService.getCollectionWithMedias(collectionId);
-        if (result.success) {
-            setData(result.data);
-            setMediaItems(result.data.mediaItems);
-        } else
-            setErrorMessage(result.message);
+    const handleDragEnd = async ({ active, over }: DragEndEvent) => {
+        if (saving || !over || active.id === over.id) return;
 
-        setLoading(false);
-    };
+        const previous = mediaItems;
+        const oldIndex = previous.findIndex(item => item.media.id === active.id);
+        const newIndex = previous.findIndex(item => item.media.id === over.id);
+        if (oldIndex < 0 || newIndex < 0) return;
 
+        setMediaItems(arrayMove(previous, oldIndex, newIndex));
+        setSaving(true);
 
-    const handleDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
-
-        if (over && active.id !== over.id) {
-            setMediaItems((items) => {
-                const oldIndex = items.findIndex((item) => item.media.id === active.id);
-                const newIndex = items.findIndex((item) => item.media.id === over.id);
-
-                const draggedMedia = items[oldIndex];
-
-                // Instant UI update
-                const newArray = arrayMove(items, oldIndex, newIndex);
-
-                // Background sync
-                collectionService.reorderMedia(collectionId, draggedMedia.dbMediaID, newIndex);
-
-                return newArray;
-            });
+        const result = await collectionService.reorderMedia(collectionId, previous[oldIndex].dbMediaID, newIndex);
+        if (!result.success) {
+            setMediaItems(previous);
+            showError(result.message);
         }
+
+        setSaving(false);
     };
 
-    const handleCollectionEdited = async (updatedColl: CollectionDto) => {
-        setData((prevData) => {
-            if (!prevData) return null;
-
-            return {
-                ...prevData,
-                collection: updatedColl
-            };
-        });
-
+    const handleCollectionEdited = (updatedColl: CollectionDto) => {
+        setData(prevData => prevData ? { ...prevData, collection: updatedColl } : null);
         onCollectionEdited();
     }
 
@@ -99,101 +117,92 @@ export function CollectionDetails({ collectionId, onCollectionEdited, onCollecti
         if (result.success)
             onCollectionDeleted();
         else
-            setErrorMessage(result.message);
+            showError(result.message);
     };
 
     const handleMediaRemoved = async (mediaType: number, externalApiId: string) => {
         const result = await collectionService.removeMediaFromCollection(collectionId, mediaType, externalApiId);
         if (result.success) {
-            setMediaItems((prevItems) => prevItems.filter(item => item.media.mediaType !== mediaType || item.media.externalApiID !== externalApiId));
-
-            setData((prevData) => prevData ? {
+            setMediaItems(prevItems => prevItems.filter(item => item.media.mediaType !== mediaType || item.media.externalApiID !== externalApiId));
+            setData(prevData => prevData ? {
                 ...prevData,
-                collection: {
-                    ...prevData.collection,
-                    mediaCount: prevData.collection.mediaCount - 1
-                }
+                collection: { ...prevData.collection, mediaCount: prevData.collection.mediaCount - 1 }
             } : null);
 
             onMediaRemoved();
         } else
-            setErrorMessage(result.message);
+            showError(result.message);
     }
 
     if (loading) {
-        return <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
-            <CircularProgress />
+        return <Box role="status" aria-busy="true" aria-label="Loading collection">
+            <Skeleton width="40%" height={48} />
+            <Skeleton width="30%" sx={{ mb: 3 }} />
+            <Box sx={{ display: 'grid', gridTemplateColumns: COLUMNS, gap: 2 }}>
+                {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} variant="rounded" sx={{ height: 'auto', aspectRatio: '2 / 3', borderRadius: 3 }} />)}
+            </Box>
         </Box>
     }
 
-    if (!data || errorMessage)
-        return <Typography color="error">{errorMessage}</Typography>;
+    if (loadError || !data)
+        return <LoadError message={loadError} onRetry={() => setAttempt(n => n + 1)} />;
 
     const { collection } = data;
     const isOwner = collection.isOwner;
+    const visibility = VISIBILITY[collection.visibilityLevel] ?? VISIBILITY[0];
+    const count = mediaItems.length;
 
-    return <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-            <Box>
-                <Typography variant="h4" fontWeight="bold">
+    return <Box>
+        <Stack direction="row" spacing={2} alignItems="flex-start" justifyContent="space-between" sx={{ mb: 3 }}>
+            <Box sx={{ minWidth: 0 }}>
+                <Typography variant="h4" component="h2" sx={{ overflowWrap: 'anywhere' }}>
                     {collection.name}
                 </Typography>
 
-                <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
-                    {collection.visibilityLevel === 0 ? 'Private' : collection.visibilityLevel === 1 ? 'Public' : 'Followers Only'}
-                    {' • '} Created: {collection.createdAt}
-                    {' • '} {mediaItems.length} items
-                </Typography>
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1, color: 'text.secondary' }}>
+                    <Chip size="small" variant="outlined" icon={visibility.icon} label={visibility.label} />
+                    <Typography variant="body2">Created {formatDay(collection.createdAt)}</Typography>
+                    <Typography variant="body2">·</Typography>
+                    <Typography variant="body2">{count} {count === 1 ? 'title' : 'titles'}</Typography>
+                </Stack>
             </Box>
 
             {/* Owner action buttons, Favourites is permanent */}
             {isOwner && !collection.isDefault && (
-                <Box>
-                    <IconButton color="primary" onClick={() => setIsEditDialogOpen(true)}>
-                        <EditIcon />
-                    </IconButton>
-
-                    <IconButton color="error" onClick={handleCollectionDelete}>
-                        <DeleteIcon />
-                    </IconButton>
-                </Box>
+                <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
+                    <Tooltip title="Edit collection">
+                        <IconButton aria-label="Edit collection" onClick={() => setIsEditDialogOpen(true)}>
+                            <EditIcon />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Delete collection">
+                        <IconButton aria-label="Delete collection" color="error" onClick={handleCollectionDelete}>
+                            <DeleteIcon />
+                        </IconButton>
+                    </Tooltip>
+                </Stack>
             )}
-        </Box>
+        </Stack>
 
-        <Divider sx={{ mb: 3 }} />
-
-        <Box sx={{ flexGrow: 1 }}>
-            {mediaItems.length === 0 ? (
-                <Box sx={{ p: 5, textAlign: 'center', color: 'text.secondary', border: '1px dashed grey', borderRadius: 2 }}>
-                    <Typography variant="h6">
-                        This collection is empty.
-                    </Typography>
-
-                    {isOwner && <Typography variant="body2">
-                        Search for movies or music to add them here!
-                    </Typography>}
-                </Box>
-            ) : (
-                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                    <SortableContext items={mediaItems.map(m => m.media.id)} strategy={verticalListSortingStrategy}>
-                        <Box sx={{
-                            display: 'flex',
-                            flexDirection: 'column'
-                        }}>
-                            {mediaItems.map((item) => (
-                                <SortableMediaCard
-                                    key={item.media.id}
-                                    media={item.media}
-                                    collectionId={collectionId}
-                                    onRemove={handleMediaRemoved}
-                                    isOwner={isOwner}
-                                />
-                            ))}
-                        </Box>
-                    </SortableContext>
-                </DndContext>
-            )}
-        </Box>
+        {count === 0 ? (
+            <EmptyState
+                icon={CollectionsBookmarkOutlinedIcon}
+                title="This collection is empty."
+                description={isOwner ? 'Search for movies or music to add them here!' : undefined}
+            />
+        ) : (
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext items={mediaItems.map(m => m.media.id)} strategy={rectSortingStrategy}>
+                    <Box component="ul" aria-label={`Titles in ${collection.name}`} sx={{ display: 'grid', gridTemplateColumns: COLUMNS, gap: { xs: 2, md: 2.5 }, listStyle: 'none', p: 0, m: 0 }}>
+                        {mediaItems.map(item => (
+                            <li key={item.media.id}>
+                                <SortableMediaCard media={item.media} collectionId={collectionId} onRemove={handleMediaRemoved} isOwner={isOwner} />
+                            </li>
+                        ))}
+                    </Box>
+                </SortableContext>
+            </DndContext>
+        )}
 
         <CreateEditCollectionDialog
             open={isEditDialogOpen}
@@ -201,5 +210,9 @@ export function CollectionDetails({ collectionId, onCollectionEdited, onCollecti
             onSuccess={handleCollectionEdited}
             collection={collection}
         />
+
+        <Snackbar open={actionError.open} autoHideDuration={5000} onClose={() => setActionError(prev => ({ ...prev, open: false }))} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+            <Alert severity="error" variant="filled" onClose={() => setActionError(prev => ({ ...prev, open: false }))}>{actionError.message}</Alert>
+        </Snackbar>
     </Box>
 }

@@ -1,7 +1,19 @@
 import { useEffect, useState } from "preact/hooks";
 import { collectionService } from "../services/CollectionService";
-import { Dialog, DialogTitle, DialogContent, Typography, TextField, FormControl, InputLabel, Select, MenuItem, DialogActions, Button, Box } from "@mui/material";
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import LockIcon from "@mui/icons-material/Lock";
+import PublicIcon from "@mui/icons-material/Public";
+import GroupIcon from "@mui/icons-material/Group";
 import { CollectionDto } from "../types/types";
+
+const MAX_NAME = 50;
+
+/** The visibility levels as the API numbers them, with what each one means for the reader. */
+const VISIBILITY = [
+    { value: 0, label: 'Private', icon: <LockIcon fontSize="small" />, hint: 'Only you can see it.' },
+    { value: 1, label: 'Public', icon: <PublicIcon fontSize="small" />, hint: 'Anyone can see it on your profile.' },
+    { value: 2, label: 'Followers only', icon: <GroupIcon fontSize="small" />, hint: 'Only the people who follow you can see it.' },
+];
 
 type CreateEditCollectionDialogProps = {
     open: boolean;
@@ -15,7 +27,8 @@ type CreateEditCollectionDialogProps = {
 /**
  * Creates a collection or edits one's name and visibility, depending on whether `collection` is given. Names are
  * limited to 50 characters like in the API, and unique per user (the API rejects a taken name and its message is
- * shown). New collections default to private. The dialog cannot be dismissed while a request is running.
+ * shown). New collections default to private. It is a form, so Enter submits; the dialog cannot be dismissed
+ * while a request is running.
  */
 export function CreateEditCollectionDialog({ open, onClose, onSuccess, collection = null }: CreateEditCollectionDialogProps) {
     const [name, setName] = useState('');
@@ -24,30 +37,19 @@ export function CreateEditCollectionDialog({ open, onClose, onSuccess, collectio
     const [errorMessage, setErrorMessage] = useState<string>('');
 
     const isEditing = !!collection;
-    const isNameOver = name.length > 50;
+    const isNameOver = name.length > MAX_NAME;
 
     useEffect(() => {
         if (open) {
-            if (isEditing) {
-                setName(collection.name);
-                setVisibilityLevel(collection.visibilityLevel)
-            } else {
-                setName('');
-                setVisibilityLevel(0);
-            }
-
+            setName(collection?.name ?? '');
+            setVisibilityLevel(collection?.visibilityLevel ?? 0);
             setErrorMessage('');
         }
     }, [open, collection])
 
-    const handleResetAndClose = () => {
-        setName('');
-        setVisibilityLevel(0);
-        setErrorMessage('');
-        onClose();
-    };
-
-    const handleSubmit = async () => {
+    const handleSubmit = async (event: Event) => {
+        event.preventDefault();
+        if (loading || isNameOver) return;
         if (!name.trim()) {
             setErrorMessage("Collection name cannot be empty.");
             return;
@@ -56,15 +58,13 @@ export function CreateEditCollectionDialog({ open, onClose, onSuccess, collectio
         setLoading(true);
         setErrorMessage('');
 
-        let result;
-        if (isEditing)
-            result = await collectionService.updateCollection(collection.id, name.trim(), visibilityLevel);
-        else
-            result = await collectionService.createCollection(name.trim(), visibilityLevel);
+        const result = isEditing
+            ? await collectionService.updateCollection(collection.id, name.trim(), visibilityLevel)
+            : await collectionService.createCollection(name.trim(), visibilityLevel);
 
         if (result.success) {
             isEditing ? onSuccess(result.data) : onSuccess(result.data.id);
-            handleResetAndClose();
+            onClose();
         } else {
             setErrorMessage(result.message || `Failed to ${isEditing ? 'edit' : 'create'} collection.`);
         }
@@ -72,58 +72,53 @@ export function CreateEditCollectionDialog({ open, onClose, onSuccess, collectio
         setLoading(false);
     };
 
-    return <Dialog open={open} onClose={loading ? undefined : handleResetAndClose} fullWidth maxWidth="sm">
-        <DialogTitle fontWeight="bold">
-            {isEditing ? 'Edit Collection' : 'Create New Collection'}
-        </DialogTitle>
+    const selected = VISIBILITY.find(v => v.value === visibilityLevel) ?? VISIBILITY[0];
 
-        <DialogContent dividers>
-            {errorMessage && (
-                <Typography color="error" variant="body2" sx={{ mb: 2 }}>
-                    {errorMessage}
-                </Typography>
-            )}
+    return <Dialog open={open} onClose={loading ? undefined : onClose} fullWidth maxWidth="sm">
+        <Box component="form" onSubmit={handleSubmit}>
+            <DialogTitle>{isEditing ? 'Edit Collection' : 'Create New Collection'}</DialogTitle>
 
-            <TextField
-                autoFocus margin="dense"
-                fullWidth variant="outlined"
-                label="Collection Name"
-                value={name}
-                onChange={(e) => setName(e.currentTarget.value)}
-                disabled={loading}
-                sx={{ mb: 3, mt: 1 }}
-                error={isNameOver}
-                helperText={<Box component="span" sx={{ float: 'right' }}>{name.length} / 50</Box>}
-            />
+            <DialogContent>
+                {errorMessage && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage}</Alert>}
 
-            <FormControl fullWidth disabled={loading}>
-                <InputLabel>Visibility</InputLabel>
+                <TextField
+                    autoFocus
+                    fullWidth
+                    label="Collection Name"
+                    value={name}
+                    onChange={(e) => setName(e.currentTarget.value)}
+                    disabled={loading}
+                    sx={{ mt: 1 }}
+                    error={isNameOver}
+                    helperText={<Box component="span" sx={{ display: 'block', textAlign: 'right' }}>{name.length} / {MAX_NAME}</Box>}
+                />
 
-                <Select
+                <Typography id="collection-visibility-label" variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Who can see it</Typography>
+                <ToggleButtonGroup
+                    exclusive
+                    color="primary"
                     value={visibilityLevel}
-                    label="Visibility"
-                    onChange={(e) => setVisibilityLevel(Number((e.target as HTMLInputElement).value))}
+                    onChange={(_: Event, value: number | null) => value !== null && setVisibilityLevel(value)}
+                    aria-labelledby="collection-visibility-label"
+                    disabled={loading}
+                    sx={{ flexWrap: 'wrap' }}
                 >
-                    <MenuItem value={0}>Private</MenuItem>
-                    <MenuItem value={1}>Public</MenuItem>
-                    <MenuItem value={2}>Followers Only</MenuItem>
-                </Select>
-            </FormControl>
-        </DialogContent>
+                    {VISIBILITY.map(v => (
+                        <ToggleButton key={v.value} value={v.value} sx={{ gap: 0.75, px: 2 }}>{v.icon}{v.label}</ToggleButton>
+                    ))}
+                </ToggleButtonGroup>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{selected.hint}</Typography>
+            </DialogContent>
 
-        <DialogActions sx={{ p: 2 }}>
-            <Button onClick={handleResetAndClose} color="inherit" disabled={loading}>
-                Cancel
-            </Button>
+            <DialogActions sx={{ px: 3, pb: 2.5 }}>
+                <Button onClick={onClose} color="inherit" disabled={loading}>
+                    Cancel
+                </Button>
 
-            <Button
-                onClick={handleSubmit}
-                variant="contained"
-                color="primary"
-                disabled={loading || !name.trim() || isNameOver}
-            >
-                {loading ? (isEditing ? 'Saving...' : 'Creating...') : (isEditing ? 'Save Changes' : 'Create')}
-            </Button>
-        </DialogActions>
+                <Button type="submit" variant="contained" disabled={loading || !name.trim() || isNameOver}>
+                    {loading ? (isEditing ? 'Saving...' : 'Creating...') : (isEditing ? 'Save Changes' : 'Create')}
+                </Button>
+            </DialogActions>
+        </Box>
     </Dialog>
 }

@@ -31,9 +31,11 @@ describe('CollectionDetails', () => {
         ] });
         renderDetails();
 
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: 'Loading collection' })).toBeInTheDocument();
         expect(await screen.findByRole('heading', { name: 'Sci-fi' })).toBeInTheDocument();
-        expect(screen.getByText(/Followers Only • Created: 2026-02-01 • 2 items/)).toBeInTheDocument();
+        expect(screen.getByText('Followers only')).toBeInTheDocument();
+        expect(screen.getByText('Created Feb 1, 2026')).toBeInTheDocument();
+        expect(screen.getByText('2 titles')).toBeInTheDocument();
         expect(screen.getByText('Arrival')).toBeInTheDocument();
         expect(screen.getByText('Contact')).toBeInTheDocument();
         expect(details.last.url.pathname).toBe('/api/Collection/5');
@@ -45,7 +47,7 @@ describe('CollectionDetails', () => {
 
         expect(await screen.findByText('This collection is empty.')).toBeInTheDocument();
         expect(screen.getByText('Search for movies or music to add them here!')).toBeInTheDocument();
-        expect(screen.getByText(/Private • Created/)).toBeInTheDocument();
+        expect(screen.getByText('Private')).toBeInTheDocument();
     });
 
     it('shows a visitor no owner actions', async () => {
@@ -98,8 +100,7 @@ describe('CollectionDetails', () => {
         await waitFor(() => expect(within(dialog).getByLabelText('Collection Name')).toHaveValue('Sci-fi'));
         await user.clear(within(dialog).getByLabelText('Collection Name'));
         await user.type(within(dialog).getByLabelText('Collection Name'), 'Space');
-        await user.click(within(dialog).getByRole('combobox'));
-        await user.click(screen.getByRole('option', { name: 'Followers Only' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Followers only' }));
         await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
 
         expect(await screen.findByRole('heading', { name: 'Space' })).toBeInTheDocument();
@@ -162,7 +163,7 @@ describe('CollectionDetails', () => {
             await user.click((await screen.findAllByRole('button', { name: 'Remove from Collection' }))[0]);
 
             await waitFor(() => expect(screen.queryByText('Arrival')).not.toBeInTheDocument());
-            expect(screen.getByText(/• 1 items/)).toBeInTheDocument();
+            expect(screen.getByText('1 title')).toBeInTheDocument();
             expect(onMediaRemoved).toHaveBeenCalled();
         });
 
@@ -185,7 +186,7 @@ describe('CollectionDetails', () => {
         server.use(capture('get', 'Collection/:id', () => response.promise).handler);
         renderDetails();
 
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: 'Loading collection' })).toBeInTheDocument();
         response.release();
         expect(await screen.findByRole('heading', { name: 'Sci-fi' })).toBeInTheDocument();
     });

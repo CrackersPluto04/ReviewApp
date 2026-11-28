@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/preact';
 import { EditAvatarDialog } from '../../src/components/EditAvatarDialog';
 import { setupUser } from '../support/render';
-import { knownIssue } from '../support/known-issue';
 
 describe('EditAvatarDialog', () => {
     it('previews and saves the pasted URL', async () => {
@@ -28,7 +27,7 @@ describe('EditAvatarDialog', () => {
         expect(onClose).toHaveBeenCalled();
     });
 
-    knownIssue('W17', 'a cancelled draft is gone when the dialog is opened again', async () => {
+    it('a cancelled draft is gone when the dialog is opened again', async () => {
         const user = setupUser();
         const props = { currentAvatarUrl: 'https://img.example/old.png', onClose: vi.fn(), onSave: vi.fn() };
         const { rerender } = render(<EditAvatarDialog open {...props} />);

@@ -8,7 +8,6 @@ import { apiError, capture, ok } from '../support/api';
 import { authUser, collection, collectionMedia, movie } from '../support/builders';
 import { renderWithApp } from '../support/render';
 import { serveStats } from '../support/handlers';
-import { knownIssue } from '../support/known-issue';
 
 /**
  * jsdom has no layout, so a real drag (pointer or keyboard) can't find drop targets. The sensors and the sortable
@@ -31,7 +30,8 @@ vi.mock('@dnd-kit/core', async importOriginal => {
 const drop = (activeId: string, overId: string | null) =>
     act(() => dropHandler!({ active: { id: activeId }, over: overId === null ? null : { id: overId } } as unknown as DragEndEvent));
 
-const titles = () => screen.getAllByRole('heading', { level: 5 }).map(h => h.textContent);
+// The tiles in their shown order, by the name of their drag handle
+const titles = () => screen.getAllByRole('button', { name: /^Drag to reorder / }).map(b => b.getAttribute('aria-label')!.replace('Drag to reorder ', ''));
 
 async function renderCollection() {
     serveStats();
@@ -81,7 +81,7 @@ describe('CollectionDetails drag and drop', () => {
         expect(reorder.calls).toHaveLength(0);
     });
 
-    knownIssue('W14', 'a failed reorder puts the media back and says so', async () => {
+    it('a failed reorder puts the media back and says so', async () => {
         server.use(capture('put', 'Collection/5/reorder', apiError(500, 'Could not save the order.')).handler);
         await renderCollection();
 

@@ -37,14 +37,15 @@ describe('AchievementsTab', () => {
         expect(endpoint.last.url.pathname).toBe('/api/Achievement/bob');
     });
 
-    it('shows a spinner while loading', async () => {
+    it('shows placeholder cards while loading', async () => {
         const response = deferred(() => ok(list));
         serveAchievements(() => response.promise);
         renderTab();
 
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: 'Loading achievements' })).toBeInTheDocument();
         response.release();
         await screen.findByText('4 of 9 tiers earned');
+        expect(screen.getByRole('progressbar', { name: 'Tiers earned' })).toHaveAttribute('aria-valuenow', String(Math.round(4 / 9 * 100)));
     });
 
     it('says when there are none and when loading failed', async () => {

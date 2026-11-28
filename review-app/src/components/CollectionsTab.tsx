@@ -1,17 +1,29 @@
-import { Box, CircularProgress, FormControl, IconButton, List, ListItemButton, ListItemText, MenuItem, Paper, Select, Typography } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add"
-import { useState, useEffect } from "preact/hooks";
+import { Box, Button, List, ListItemButton, ListItemIcon, ListItemText, MenuItem, Paper, Skeleton, Stack, TextField, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
+import LockIcon from "@mui/icons-material/Lock";
+import { useState, useEffect, useRef } from "preact/hooks";
 import { useParams } from "react-router-dom";
 import { userService } from "../services/UserService";
 import { CollectionDto } from "../types/types";
 import { CreateEditCollectionDialog } from "./CreateEditCollectionDialog";
 import { CollectionDetails } from "./CollectionDetails";
+import { LoadError } from "./StatusStates";
+
+const SORT_OPTIONS = [
+    { value: 'createdAt_desc', label: 'Newest first' },
+    { value: 'createdAt_asc', label: 'Oldest first' },
+    { value: 'name_asc', label: 'Name (A-Z)' },
+    { value: 'name_desc', label: 'Name (Z-A)' },
+];
 
 /**
- * The collections tab of a profile (`/profile/:username/collections`): a sortable list of the user's collections
- * that the viewer may see, with the selected collection's contents beside it. The first collection is selected
- * on load. The owner gets a button to create a collection; the list is reloaded after an edit, a delete or a
- * removed title, so the names and item counts stay right.
+ * The collections tab of a profile (`/profile/:username/collections`): the user's collections that the viewer may
+ * see, with the selected collection's contents beside them (below them on narrow screens). A load keeps the
+ * selection while it is one of the listed collections and otherwise selects the first one, so moving to another
+ * user's profile never shows the previous user's collection. The owner gets a button to create a collection; the
+ * list is reloaded after an edit, a delete or a removed title, so the names and counts stay right.
  */
 export function CollectionsTab() {
     const { username } = useParams();
@@ -23,28 +35,34 @@ export function CollectionsTab() {
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState<string>('');
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-
-    useEffect(() => {
-        fetchCollections();
-    }, [username, sortBy]);
+    // Numbers the loads, so the answer of a load that a newer one replaced (another profile, sort) is dropped
+    const lastRequest = useRef(0);
 
     const fetchCollections = async () => {
         if (!username) return;
 
-        setLoading(true);
+        const request = ++lastRequest.current;
         setErrorMessage('');
 
         const result = await userService.getUserCollections(username, sortBy);
+        if (request !== lastRequest.current) return;
+
         if (result.success) {
             setCollections(result.data);
-            // Auto-select the first collection if they have one
-            if (result.data.length > 0 && !selectedCollectionId)
-                setSelectedCollectionId(result.data[0].id);
-        } else
+            setSelectedCollectionId(prev => result.data.some((c: CollectionDto) => c.id === prev) ? prev : result.data[0]?.id ?? null);
+        } else {
+            setCollections([]);
+            setSelectedCollectionId(null);
             setErrorMessage(result.message);
+        }
 
         setLoading(false);
     };
+
+    useEffect(() => {
+        setLoading(true);
+        fetchCollections();
+    }, [username, sortBy]);
 
     const handleCollectionCreated = async (newId: number) => {
         await fetchCollections();
@@ -56,76 +74,66 @@ export function CollectionsTab() {
         await fetchCollections();
     };
 
-    if (loading) {
-        return <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
-            <CircularProgress />
-        </Box>
-    }
+    const isOwner = collections[0]?.isOwner;
 
-    return <Box sx={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 3, alignItems: 'start' }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 1 }}>
-                <FormControl variant="standard" sx={{ minWidth: 120 }}>
-                    <Select
-                        value={sortBy}
-                        onChange={(e) => setSortBy(String((e.target as HTMLInputElement).value))}
-                        disableUnderline
-                        sx={{ fontSize: '0.875rem', fontWeight: 'bold' }}
-                    >
-                        <MenuItem value="createdAt_desc">Newest First</MenuItem>
-                        <MenuItem value="createdAt_asc">Oldest First</MenuItem>
-                        <MenuItem value="name_asc">Name (A-Z)</MenuItem>
-                        <MenuItem value="name_desc">Name (Z-A)</MenuItem>
-                    </Select>
-                </FormControl>
+    return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '280px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
+        <Paper variant="outlined" sx={{ p: 2, bgcolor: 'surface.sunken', position: { md: 'sticky' }, top: { md: 88 } }}>
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+                <TextField select size="small" label="Sort by" value={sortBy} onChange={e => setSortBy((e.target as HTMLInputElement).value)} sx={{ flexGrow: 1 }}>
+                    {SORT_OPTIONS.map(o => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+                </TextField>
+            </Stack>
 
-                {collections[0]?.isOwner && (
-                    <IconButton
-                        color="primary"
-                        size="large"
-                        onClick={() => setIsCreateDialogOpen(true)}
-                    >
-                        <AddIcon fontSize="small" />
-                    </IconButton>
-                )}
-            </Box>
-
-            <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-                <List disablePadding>
-                    {collections.length === 0 ? (
-                        <Typography p="2" textAlign="center" color={errorMessage ? 'error' : 'text.secondary'}>
-                            {errorMessage || 'No collections yet.'}
-                        </Typography>
-                    ) : collections.map(col => (
-                        <ListItemButton
+            {loading ? (
+                <Box role="status" aria-busy="true" aria-label="Loading collections">
+                    {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} variant="rounded" height={52} sx={{ mb: 1, borderRadius: '8px' }} />)}
+                </Box>
+            ) : errorMessage ? (
+                <LoadError message={errorMessage} onRetry={() => { setLoading(true); fetchCollections(); }} />
+            ) : collections.length === 0 ? (
+                <Typography textAlign="center" color="text.secondary" sx={{ py: 2 }}>No collections yet.</Typography>
+            ) : (
+                <List disablePadding aria-label="Collections">
+                    {collections.map(col => {
+                        const selected = selectedCollectionId === col.id;
+                        return <ListItemButton
                             key={col.id}
-                            selected={selectedCollectionId === col.id}
+                            selected={selected}
                             onClick={() => setSelectedCollectionId(col.id)}
-                            sx={{ borderBottom: '1px solid', borderColor: 'divider' }}
+                            sx={{ borderRadius: '10px', mb: 0.5 }}
                         >
+                            <ListItemIcon sx={{ minWidth: 36, color: col.isDefault ? 'error.main' : selected ? 'primary.main' : 'text.secondary' }}>
+                                {col.isDefault ? <FavoriteIcon fontSize="small" /> : <FolderOutlinedIcon fontSize="small" />}
+                            </ListItemIcon>
                             <ListItemText
                                 primary={col.name}
-                                secondary={`${col.mediaCount} items`}
-                                slotProps={{
-                                    primary: { fontWeight: selectedCollectionId === col.id ? 'bold' : 'normal', color: selectedCollectionId === col.id ? 'primary' : 'text.primary' }
-                                }}
+                                secondary={`${col.mediaCount} ${col.mediaCount === 1 ? 'title' : 'titles'}`}
+                                slotProps={{ primary: { fontWeight: selected ? 700 : 500, noWrap: true } }}
                             />
+                            {col.visibilityLevel === 0 && <LockIcon fontSize="small" aria-label="Private" sx={{ color: 'text.disabled', ml: 1 }} />}
                         </ListItemButton>
-                    ))}
+                    })}
                 </List>
-            </Paper>
-        </Box>
+            )}
 
-        <Paper variant="outlined" sx={{ p: 3, minHeight: '500px', borderRadius: 2 }}>
+            {isOwner && (
+                <Button fullWidth variant="outlined" startIcon={<AddIcon />} onClick={() => setIsCreateDialogOpen(true)} sx={{ mt: 1.5 }}>
+                    New collection
+                </Button>
+            )}
+        </Paper>
+
+        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, minHeight: { md: 480 } }}>
             {selectedCollectionId ? (
                 <CollectionDetails
+                    key={selectedCollectionId}
                     collectionId={selectedCollectionId}
-                    onCollectionEdited={async () => await fetchCollections()}
+                    onCollectionEdited={fetchCollections}
                     onCollectionDeleted={handleCollectionDeleted}
-                    onMediaRemoved={async () => await fetchCollections()}
+                    onMediaRemoved={fetchCollections}
                 />
             ) : (
-                <Box sx={{ display: 'flex', height: '100%', justifyContent: 'center', alignItems: 'center', color: 'text.secondary' }}>
+                <Box sx={{ display: 'flex', minHeight: 240, justifyContent: 'center', alignItems: 'center', color: 'text.secondary' }}>
                     <Typography>Select a collection to view its contents.</Typography>
                 </Box>
             )}

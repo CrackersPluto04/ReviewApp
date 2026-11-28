@@ -23,7 +23,7 @@ describe('CreateEditCollectionDialog', () => {
             const { user, onSuccess, onClose } = renderDialog();
 
             expect(screen.getByRole('dialog', { name: 'Create New Collection' })).toBeInTheDocument();
-            expect(screen.getByRole('combobox')).toHaveTextContent('Private');
+            expect(screen.getByRole('button', { name: 'Private' })).toHaveAttribute('aria-pressed', 'true');
             await user.type(nameField(), '  Sci-fi ');
             await user.click(screen.getByRole('button', { name: 'Create' }));
 
@@ -38,8 +38,7 @@ describe('CreateEditCollectionDialog', () => {
             const { user } = renderDialog();
 
             await user.type(nameField(), 'Shared');
-            await user.click(screen.getByRole('combobox'));
-            await user.click(screen.getByRole('option', { name: 'Public' }));
+            await user.click(screen.getByRole('button', { name: 'Public' }));
             await user.click(screen.getByRole('button', { name: 'Create' }));
 
             await waitFor(() => expect(create.last.body).toEqual({ name: 'Shared', visibilityLevel: 1 }));
@@ -110,7 +109,7 @@ describe('CreateEditCollectionDialog', () => {
 
             expect(screen.getByRole('dialog', { name: 'Edit Collection' })).toBeInTheDocument();
             await waitFor(() => expect(nameField()).toHaveValue('Sci-fi'));
-            expect(screen.getByRole('combobox')).toHaveTextContent('Followers Only');
+            expect(screen.getByRole('button', { name: 'Followers only' })).toHaveAttribute('aria-pressed', 'true');
             await user.clear(nameField());
             await user.type(nameField(), 'Space');
             await user.click(screen.getByRole('button', { name: 'Save Changes' }));

@@ -27,9 +27,10 @@ const EMPTY: PagedList<never> = { items: [], totalCount: 0, totalPages: 0, loadi
  * @param load Requests the current page; read at request time, so it may close over the latest parameters.
  * @param key Identifies the request; any change loads again.
  * @param enabled False skips loading and shows an empty, idle list (e.g. a search without a query).
- * @returns The page state and `retry`, which repeats the current request.
+ * @returns The page state, `retry`, which repeats the current request, and `mutate`, which changes the shown page
+ * locally (e.g. drops a deleted item) without a request.
  */
-export function usePagedList<T>(load: () => Promise<PagedResult<T>>, key: string, enabled = true): PagedList<T> & { retry: () => void } {
+export function usePagedList<T>(load: () => Promise<PagedResult<T>>, key: string, enabled = true): PagedList<T> & { retry: () => void; mutate: (update: (list: PagedList<T>) => PagedList<T>) => void } {
     const [state, setState] = useState<PagedList<T>>({ ...EMPTY, loading: enabled });
     const [attempt, setAttempt] = useState(0);
     const loadRef = useRef(load);
@@ -60,5 +61,5 @@ export function usePagedList<T>(load: () => Promise<PagedResult<T>>, key: string
         return () => { current = false; };
     }, [key, enabled, attempt]);
 
-    return { ...state, retry: () => setAttempt(n => n + 1) };
+    return { ...state, retry: () => setAttempt(n => n + 1), mutate: setState };
 }

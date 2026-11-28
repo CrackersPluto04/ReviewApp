@@ -9,7 +9,6 @@ import { authUser, collection, collectionMedia, favourites, movie } from '../sup
 import { renderWithApp } from '../support/render';
 import { serveStats } from '../support/handlers';
 import { stubConfirm } from '../support/browser';
-import { knownIssue } from '../support/known-issue';
 
 const PATH = '/profile/:username/collections';
 
@@ -44,7 +43,7 @@ describe('CollectionsTab', () => {
 
         expect(await screen.findByRole('heading', { name: 'Favourites' })).toBeInTheDocument();
         expect(screen.getByText('Arrival')).toBeInTheDocument();
-        expect(listItem('Favourites')).toHaveTextContent('1 items');
+        expect(listItem('Favourites')).toHaveTextContent('1 title');
         expect(list.last.url.searchParams.get('sortBy')).toBe('createdAt_asc');
 
         await user.click(listItem('Sci-fi'));
@@ -73,7 +72,7 @@ describe('CollectionsTab', () => {
         const { user } = renderWithApp(<CollectionsTab />, { path: PATH, route: '/profile/bob/collections' });
         await screen.findByRole('heading', { name: 'Only' });
 
-        await user.click(screen.getByRole('combobox'));
+        await user.click(screen.getByRole('combobox', { name: /^Sort by/ }));
         await user.click(screen.getByRole('option', { name: 'Name (Z-A)' }));
 
         await waitFor(() => expect(list.last.url.searchParams.get('sortBy')).toBe('name_desc'));
@@ -90,7 +89,7 @@ describe('CollectionsTab', () => {
         const { user } = renderWithApp(<CollectionsTab />, { path: PATH, route: '/profile/alice/collections', user: authUser({ username: 'alice' }) });
         await screen.findByRole('heading', { name: 'Old' });
 
-        await user.click(screen.getByTestId('AddIcon').closest('button')!);
+        await user.click(screen.getByRole('button', { name: 'New collection' }));
         const dialog = await screen.findByRole('dialog', { name: 'Create New Collection' });
         await user.type(within(dialog).getByLabelText('Collection Name'), 'Brand new');
         await user.click(within(dialog).getByRole('button', { name: 'Create' }));
@@ -124,7 +123,7 @@ describe('CollectionsTab', () => {
         expect(screen.getByText('Select a collection to view its contents.')).toBeInTheDocument();
     });
 
-    knownIssue('W13', 'another user\'s profile opens their own first collection', async () => {
+    it('another user\'s profile opens their own first collection', async () => {
         function ToCarol() {
             const navigate = useNavigate();
             return <button onClick={() => navigate('/profile/carol/collections')}>carol</button>;

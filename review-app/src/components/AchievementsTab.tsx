@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Box, Button, CircularProgress, Typography } from "@mui/material";
+import { Box, Button, LinearProgress, Skeleton, Typography } from "@mui/material";
+import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
+import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
 import { achievementService } from "../services/AchievementService";
 import { AchievementDto } from "../types/types";
 import { AchievementSort, AchievementStatus, CATEGORY_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS, filterAndSortAchievements, unlockedTierCount } from "../utils/achievements";
 import { AchievementCard } from "./AchievementCard";
 import { AchievementFilterBar } from "./AchievementFilterBar";
+import { EmptyState, LoadError } from "./StatusStates";
 
 /**
  * The achievements tab of a profile (`/profile/:username/achievements`, public). It loads every achievement
- * once and filters and sorts client-side, because the list is small. The filter state (`status` and `category`,
+ * once and filters and sorts client-side, because the list is small. While loading it shows card placeholders, a
+ * failure offers Retry, and the header shows how many tiers are earned with a progress bar. The filter state (`status` and `category`,
  * both repeatable, and `sort`) lives in the URL so it can be linked; chip clicks replace the history entry
  * instead of adding one each.
  */
@@ -20,6 +24,7 @@ export function AchievementsTab() {
     const [achievements, setAchievements] = useState<AchievementDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
+    const [attempt, setAttempt] = useState(0);
 
     // Values in the URL that are not known options are ignored
     const statuses = searchParams.getAll('status')
@@ -47,7 +52,7 @@ export function AchievementsTab() {
         };
 
         fetchAchievements();
-    }, [username]);
+    }, [username, attempt]);
 
     // Filtering is client-side, the whole list is small
     const filterKey = searchParams.toString();
@@ -87,15 +92,23 @@ export function AchievementsTab() {
     };
 
     return <Box>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 2, mb: 3 }}>
-            <Typography variant="h5" fontWeight="bold">
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2, mb: 2.5 }}>
+            <Typography variant="h4" component="h2">
                 Achievements
             </Typography>
 
             {!loading && totalTiers > 0 && (
-                <Typography color="text.secondary">
-                    {earnedTiers} of {totalTiers} tiers earned
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexGrow: 1, maxWidth: 360 }}>
+                    <LinearProgress
+                        variant="determinate"
+                        value={earnedTiers / totalTiers * 100}
+                        aria-label="Tiers earned"
+                        sx={{ flexGrow: 1, height: 8, borderRadius: 4 }}
+                    />
+                    <Typography color="text.secondary" noWrap>
+                        {earnedTiers} of {totalTiers} tiers earned
+                    </Typography>
+                </Box>
             )}
         </Box>
 
@@ -110,17 +123,19 @@ export function AchievementsTab() {
         />
 
         {loading ? (
-            <Box display="flex" justifyContent="center" p={4}><CircularProgress /></Box>
-        ) : visibleAchievements.length === 0 ? (
-            <Box sx={{ p: 5, textAlign: 'center', border: '1px dashed grey', borderRadius: 2, color: 'text.secondary' }}>
-                <Typography color={errorMessage ? "error" : "text.secondary"}>
-                    {errorMessage || (achievements.length === 0 ? 'No achievements yet.' : 'No achievements match these filters.')}
-                </Typography>
-
-                {!errorMessage && achievements.length > 0 && (
-                    <Button sx={{ mt: 2 }} onClick={handleReset}>Reset filters</Button>
-                )}
+            <Box role="status" aria-busy="true" aria-label="Loading achievements" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 2 }}>
+                {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant="rounded" height={260} sx={{ borderRadius: '14px' }} />)}
             </Box>
+        ) : errorMessage ? (
+            <LoadError message={errorMessage} onRetry={() => setAttempt(n => n + 1)} />
+        ) : visibleAchievements.length === 0 ? (
+            achievements.length === 0
+                ? <EmptyState icon={EmojiEventsOutlinedIcon} title="No achievements yet." />
+                : <EmptyState
+                    icon={FilterAltOffOutlinedIcon}
+                    title="No achievements match these filters."
+                    action={<Button variant="outlined" onClick={handleReset}>Reset filters</Button>}
+                />
         ) : (
             // Keyed by the filters so cards remount unflipped when the selection changes
             <Box
