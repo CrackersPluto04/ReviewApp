@@ -55,6 +55,29 @@ class UserService {
     }
 
     /**
+     * Loads the summary of a profile for its Overview tab: review counts, average score, score distribution,
+     * collection count and unlocked achievement tiers, counted with the viewer's visibility.
+     * @param username The profile's username.
+     * @returns `{ success: true, data }` with a `UserStatsDto`, or `{ success: false, message }` (e.g. unknown user).
+     */
+    async getUserStats(username: string) {
+        try {
+            const response = await apiFetch(`${this.baseUrl}/${encodeURIComponent(username)}/stats`, this.getFetchOptions());
+
+            if (response.ok) {
+                const data = await response.json();
+                return { success: true, data: data };
+            } else {
+                const errorData = await response.json().catch(() => null);
+                return { success: false, message: errorData?.error || 'Something went wrong while getting profile stats.' }
+            }
+        } catch (error) {
+            console.error('GetUserStats error:', error);
+            return { success: false, message: 'Network error while reaching profile stats.' }
+        }
+    }
+
+    /**
      * Updates the logged-in user's bio and/or profile picture. `undefined` fields are left out of the request
      * (`JSON.stringify` drops them), so they stay unchanged.
      * @param bio The new bio.

@@ -22,6 +22,27 @@ export interface UserProfileDto {
     isPremium: boolean
 }
 
+/**
+ * The summary behind a profile's Overview tab (`GET api/User/{username}/stats`). Reviews and collections count
+ * only what the viewer may see, the same as the profile's lists.
+ */
+export interface UserStatsDto {
+    reviewCount: number;
+    /** Reviews with any text, pros or cons. */
+    writtenReviewCount: number;
+    /** Rounded to one decimal; `null` without reviews. */
+    averageScore: number | null;
+    movieReviewCount: number;
+    seriesReviewCount: number;
+    musicReviewCount: number;
+    /** Ten counts, index `i` = scores from `i + 1` up to `i + 1.5` (the last one the 10s). */
+    scoreDistribution: number[];
+    collectionCount: number;
+    unlockedTierCount: number;
+    /** Every achievement tier that exists. */
+    tierCount: number;
+}
+
 /** A user as listed in search results and follower / following lists. */
 export interface UserCompactDto {
     id: number,

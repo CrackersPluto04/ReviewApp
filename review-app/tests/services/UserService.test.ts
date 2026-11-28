@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { userService } from '../../src/services/UserService';
 import { server } from '../support/server';
 import { apiError, capture, networkError, ok } from '../support/api';
-import { compactUser, review, userProfile, collection } from '../support/builders';
+import { compactUser, review, userProfile, userStats, collection } from '../support/builders';
 import { muteConsoleError } from '../support/browser';
 import { describeEndpoint } from './endpoint';
 
@@ -35,6 +35,7 @@ describe('UserService', () => {
     });
 
     const profile = userProfile({ username: 'bob' });
+    const stats = userStats({ reviewCount: 3 });
 
     describeEndpoint({
         name: 'getUserProfile',
@@ -45,6 +46,18 @@ describe('UserService', () => {
         result: { success: true, data: profile },
         fallback: 'Something went wrong while getting user profile infos.',
         network: 'Network error while reaching user profile infos.',
+    });
+
+    describeEndpoint({
+        name: 'getUserStats',
+        method: 'get',
+        path: 'User/b%20b/stats',
+        call: () => userService.getUserStats('b b'),
+        response: ok(stats),
+        result: { success: true, data: stats },
+        fallback: 'Something went wrong while getting profile stats.',
+        network: 'Network error while reaching profile stats.',
+        safeErrorBody: true,
     });
 
     describeEndpoint({

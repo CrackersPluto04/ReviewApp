@@ -2,7 +2,7 @@ import type { AuthUser } from '../../src/context/AuthContext';
 import type {
     AchievementDto, AchievementTierDto, CollectionDto, CollectionMediaDto, FeedReviewDto, MediaDto, NotificationDto, PlanDto,
     RecognitionAllowanceDto, RecognitionResponseDto, RecognitionTier, RecognizedMediaDto,
-    ReplyDto, SecurityStatusDto, SubscriptionStatusDto, UnlockedAchievementDto, UserCompactDto, UserProfileDto,
+    ReplyDto, SecurityStatusDto, SubscriptionStatusDto, UnlockedAchievementDto, UserCompactDto, UserProfileDto, UserStatsDto,
 } from '../../src/types/types';
 
 /**
@@ -48,6 +48,23 @@ export function userProfile(overrides: Partial<UserProfileDto> = {}): UserProfil
         followingCount: 0,
         isFollowedByCurrentUser: false,
         isPremium: false,
+        ...overrides,
+    };
+}
+
+/** A profile summary of 4 reviews (2 movies, 1 series, 1 album, scored 9, 8, 6.5 and 3) and 2 collections. */
+export function userStats(overrides: Partial<UserStatsDto> = {}): UserStatsDto {
+    return {
+        reviewCount: 4,
+        writtenReviewCount: 3,
+        averageScore: 6.6,
+        movieReviewCount: 2,
+        seriesReviewCount: 1,
+        musicReviewCount: 1,
+        scoreDistribution: [0, 0, 1, 0, 0, 1, 0, 1, 1, 0],
+        collectionCount: 2,
+        unlockedTierCount: 5,
+        tierCount: 36,
         ...overrides,
     };
 }
