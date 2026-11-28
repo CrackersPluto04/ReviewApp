@@ -1,7 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
 import {
-    Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Stack, TextField, Typography
+    Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Skeleton, Stack, TextField, Typography
 } from "@mui/material";
+import { ComponentChildren } from "preact";
+import MailOutlineIcon from "@mui/icons-material/MailOutline";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import { SecurityStatusDto } from "../types/types";
 import { securityService } from "../services/SecurityService";
@@ -15,12 +17,33 @@ type SecurityDialogProps = {
 // Enabling / disabling 2FA: password first (sends a code), then the code
 type TwoFactorStep = 'idle' | 'password' | 'code';
 
+type SectionProps = { icon: ComponentChildren; title: string; chip: ComponentChildren; children: ComponentChildren };
+
+/** One topic of the dialog (email, two-factor authentication) on its own recessed panel. */
+function Section({ icon, title, chip, children }: SectionProps) {
+    return <Box component="section" aria-label={title} sx={{ p: 2.5, borderRadius: 3, bgcolor: 'surface.sunken', border: 1, borderColor: 'surface.border' }}>
+        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+            {icon}
+            <Typography variant="subtitle1" fontWeight={700}>{title}</Typography>
+            {chip}
+        </Stack>
+        {children}
+    </Box>
+}
+
+/** The submit handler of a step's form, so Enter runs the step's main action like its button. */
+const submitStep = (action: () => void, enabled: boolean) => (e: Event) => {
+    e.preventDefault();
+    if (enabled) action();
+};
+
 /**
  * Account settings > Security: the email's verification state (with a resend), a pending email change (with
  * cancel) and two-factor authentication. Enabling or disabling 2FA is two steps, the password (which emails a
  * code) and then the code, and enabling needs a verified email. The status is the only source of the email and
  * 2FA state, so it is loaded every time the dialog opens, and the user is refreshed after a 2FA change.
- * Everything typed, the password included, is cleared whenever the dialog opens or closes.
+ * Everything typed, the password included, is cleared whenever the dialog opens or closes. The step fields have
+ * fixed ids: they mount after the dialog, and Preact's `useId` would give them the dialog title's id.
  */
 export function SecurityDialog({ open, onClose }: SecurityDialogProps) {
     const { refreshUser } = useAuth();
@@ -102,24 +125,26 @@ export function SecurityDialog({ open, onClose }: SecurityDialogProps) {
     return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
         <DialogTitle>Security</DialogTitle>
 
-        <DialogContent dividers>
+        <DialogContent>
             {feedback && (
                 <Alert severity={feedback.success ? 'success' : 'error'} sx={{ mb: 2 }} onClose={() => setFeedback(undefined)}>
                     {feedback.message}
                 </Alert>
             )}
 
-            {loading && !status && <Box display="flex" justifyContent="center" p={3}><CircularProgress /></Box>}
+            {loading && !status && (
+                <Stack role="status" aria-busy="true" aria-label="Loading security settings" spacing={2}>
+                    <Skeleton variant="rounded" height={110} sx={{ borderRadius: 3 }} />
+                    <Skeleton variant="rounded" height={140} sx={{ borderRadius: 3 }} />
+                </Stack>
+            )}
 
-            {status && <Stack spacing={3}>
-                <Box>
-                    <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
-                        <Typography variant="subtitle1" fontWeight="bold">Email address</Typography>
-                        <Chip size="small"
-                            color={status.isEmailConfirmed ? 'success' : 'warning'}
-                            label={status.isEmailConfirmed ? 'Verified' : 'Not verified'}
-                        />
-                    </Stack>
+            {status && <Stack spacing={2}>
+                <Section
+                    icon={<MailOutlineIcon fontSize="small" color="action" />}
+                    title="Email address"
+                    chip={<Chip size="small" color={status.isEmailConfirmed ? 'success' : 'warning'} label={status.isEmailConfirmed ? 'Verified' : 'Not verified'} />}
+                >
                     <Typography variant="body2" sx={{ wordBreak: 'break-all' }}>{status.email}</Typography>
 
                     {!status.isEmailConfirmed && (
@@ -127,7 +152,7 @@ export function SecurityDialog({ open, onClose }: SecurityDialogProps) {
                             <Typography variant="body2" color="text.secondary">
                                 Verify your address to enable two-factor authentication and to change your email.
                             </Typography>
-                            <Button size="small" sx={{ mt: 0.5 }} onClick={handleResendVerification} disabled={busy}>
+                            <Button size="small" sx={{ mt: 0.5, ml: -1 }} onClick={handleResendVerification} disabled={busy}>
                                 Send verification email
                             </Button>
                         </Box>
@@ -140,16 +165,13 @@ export function SecurityDialog({ open, onClose }: SecurityDialogProps) {
                             Change to <strong>{status.pendingEmail}</strong> is waiting for confirmation. Open the link we sent to that address.
                         </Alert>
                     )}
-                </Box>
+                </Section>
 
-                <Divider />
-
-                <Box>
-                    <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
-                        <VerifiedUserIcon fontSize="small" color={status.isTwoFactorEnabled ? 'success' : 'disabled'} />
-                        <Typography variant="subtitle1" fontWeight="bold">Two-factor authentication</Typography>
-                        <Chip size="small" color={status.isTwoFactorEnabled ? 'success' : 'default'} label={status.isTwoFactorEnabled ? 'On' : 'Off'} />
-                    </Stack>
+                <Section
+                    icon={<VerifiedUserIcon fontSize="small" color={status.isTwoFactorEnabled ? 'success' : 'disabled'} />}
+                    title="Two-factor authentication"
+                    chip={<Chip size="small" color={status.isTwoFactorEnabled ? 'success' : 'default'} label={status.isTwoFactorEnabled ? 'On' : 'Off'} />}
+                >
                     <Typography variant="body2" color="text.secondary">
                         When it's on, logging in also requires a 6-digit code that we send to your email address.
                     </Typography>
@@ -176,49 +198,49 @@ export function SecurityDialog({ open, onClose }: SecurityDialogProps) {
                     )}
 
                     {step === 'password' && (
-                        <Stack spacing={1} sx={{ mt: 1.5 }}>
+                        <Stack component="form" spacing={1} sx={{ mt: 1.5 }} onSubmit={submitStep(handleRequestCode, !!password && !busy)}>
                             <Typography variant="body2">Enter your current password, we'll email you a code.</Typography>
                             <TextField
+                                id="security-current-password"
                                 fullWidth autoFocus
                                 type="password"
                                 label="Current password"
                                 autoComplete="current-password"
                                 value={password}
                                 onChange={(e: any) => setPassword(e.target.value)}
-                                onKeyDown={(e: any) => { if (e.key === 'Enter' && password) handleRequestCode(); }}
                             />
                             <Stack direction="row" spacing={1} justifyContent="flex-end">
                                 <Button color="inherit" onClick={handleCancelStep}>Cancel</Button>
-                                <Button variant="contained" onClick={handleRequestCode} disabled={!password || busy}>Send code</Button>
+                                <Button type="submit" variant="contained" disabled={!password || busy}>Send code</Button>
                             </Stack>
                         </Stack>
                     )}
 
                     {step === 'code' && (
-                        <Stack spacing={1} sx={{ mt: 1.5 }}>
+                        <Stack component="form" spacing={1} sx={{ mt: 1.5 }} onSubmit={submitStep(handleConfirmCode, code.length === 6 && !busy)}>
                             <Typography variant="body2">Enter the 6-digit code from the email. It expires in 10 minutes.</Typography>
                             <TextField
+                                id="security-two-factor-code"
                                 fullWidth autoFocus
                                 label="Code"
                                 value={code}
                                 onChange={(e: any) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                                onKeyDown={(e: any) => { if (e.key === 'Enter' && code.length === 6) handleConfirmCode(); }}
                                 slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: 6, style: { letterSpacing: 6 } } }}
                             />
                             <Stack direction="row" spacing={1} justifyContent="flex-end">
                                 <Button color="inherit" onClick={handleCancelStep}>Cancel</Button>
                                 <Button onClick={handleRequestCode} disabled={busy}>Resend code</Button>
-                                <Button variant="contained" color={enabling ? 'primary' : 'error'} onClick={handleConfirmCode} disabled={code.length !== 6 || busy}>
+                                <Button type="submit" variant="contained" color={enabling ? 'primary' : 'error'} disabled={code.length !== 6 || busy}>
                                     {enabling ? 'Enable' : 'Disable'}
                                 </Button>
                             </Stack>
                         </Stack>
                     )}
-                </Box>
+                </Section>
             </Stack>}
         </DialogContent>
 
-        <DialogActions>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
             <Button onClick={onClose}>Close</Button>
         </DialogActions>
     </Dialog>

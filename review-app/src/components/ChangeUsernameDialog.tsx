@@ -1,6 +1,7 @@
-import { Dialog, DialogTitle, DialogContent, Typography, TextField, DialogActions, Button, Box } from "@mui/material";
+import { Box, TextField, Typography } from "@mui/material";
 import { useEffect, useState } from "preact/hooks";
 import { MAX_USERNAME_LENGTH, usernameError } from "../utils/validation";
+import { FormDialog } from "./FormDialog";
 
 type ChangeUsernameDialogProps = {
     open: boolean;
@@ -32,8 +33,6 @@ export function ChangeUsernameDialog({ open, onClose, currentUsername, onSave }:
     const isUnchanged = trimmed === currentUsername;
 
     const handleSave = async () => {
-        if (ruleError || isUnchanged || saving) return;
-
         setSaving(true);
         setError('');
 
@@ -44,44 +43,35 @@ export function ChangeUsernameDialog({ open, onClose, currentUsername, onSave }:
         }
     };
 
-    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-        <DialogTitle>
-            Change Username
-        </DialogTitle>
+    return <FormDialog
+        open={open}
+        onClose={onClose}
+        title="Change username"
+        description="Your username is part of your profile's address, so old links to your profile stop working."
+        onSubmit={handleSave}
+        submitLabel="Save"
+        submitDisabled={!!ruleError || isUnchanged}
+        busy={saving}
+    >
+        <Typography variant="body2" color="text.secondary">Current username</Typography>
+        <Typography variant="h6" sx={{ mb: 2.5, overflowWrap: 'anywhere' }}>{currentUsername}</Typography>
 
-        <DialogContent dividers>
-            <Typography variant="body2" color="text.secondary">
-                Current username
-            </Typography>
-            <Typography variant="h6" fontWeight="bold" mb={3}>
-                {currentUsername}
-            </Typography>
-
-            <TextField
-                fullWidth
-                autoFocus
-                label="New username"
-                value={newUsername}
-                onChange={(e: any) => {
-                    setNewUsername(e.target.value);
-                    setError('');
-                }}
-                onKeyDown={(e: any) => { if (e.key === 'Enter') handleSave(); }}
-                error={!!error || (newUsername.length > 0 && !!ruleError)}
-                helperText={
-                    <Box component="span" sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span>{error || (newUsername.length > 0 ? ruleError : '')}</span>
-                        <span>{trimmed.length} / {MAX_USERNAME_LENGTH}</span>
-                    </Box>
-                }
-            />
-        </DialogContent>
-
-        <DialogActions>
-            <Button onClick={onClose} color="inherit">Cancel</Button>
-            <Button onClick={handleSave} variant="contained" disabled={!!ruleError || isUnchanged || saving}>
-                Save
-            </Button>
-        </DialogActions>
-    </Dialog>
+        <TextField
+            fullWidth
+            autoFocus
+            label="New username"
+            value={newUsername}
+            onChange={(e: any) => {
+                setNewUsername(e.target.value);
+                setError('');
+            }}
+            error={!!error || (newUsername.length > 0 && !!ruleError)}
+            helperText={
+                <Box component="span" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                    <span>{error || (newUsername.length > 0 ? ruleError : '')}</span>
+                    <span>{trimmed.length} / {MAX_USERNAME_LENGTH}</span>
+                </Box>
+            }
+        />
+    </FormDialog>
 }

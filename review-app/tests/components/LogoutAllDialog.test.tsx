@@ -13,7 +13,7 @@ describe('LogoutAllDialog', () => {
         expect(screen.getByText(/including this one, will be logged out/)).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Log out everywhere' }));
 
-        expect(screen.getByRole('button', { name: 'Log out everywhere' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Logging out...' })).toBeDisabled();
         expect(call.fn).toHaveBeenCalledTimes(1);
         call.resolve({ success: true });
     });

@@ -104,7 +104,7 @@ describe('ChangeUsernameDialog', () => {
         await user.type(field, 'bobby');
         await user.click(save());
 
-        expect(save()).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled();
         await user.type(field, '{Enter}');
         expect(call.fn).toHaveBeenCalledTimes(1);
         call.resolve({ success: true });

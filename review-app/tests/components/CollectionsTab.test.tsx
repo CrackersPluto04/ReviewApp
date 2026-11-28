@@ -90,8 +90,8 @@ describe('CollectionsTab', () => {
         await screen.findByRole('heading', { name: 'Old' });
 
         await user.click(screen.getByRole('button', { name: 'New collection' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Create New Collection' });
-        await user.type(within(dialog).getByLabelText('Collection Name'), 'Brand new');
+        const dialog = await screen.findByRole('dialog', { name: 'Create new collection' });
+        await user.type(within(dialog).getByLabelText('Collection name'), 'Brand new');
         await user.click(within(dialog).getByRole('button', { name: 'Create' }));
 
         expect(await screen.findByRole('heading', { name: 'Brand new' })).toBeInTheDocument();

@@ -212,7 +212,7 @@ describe('ProfileLayout', () => {
             await ownerReady();
 
             await user.click(screen.getAllByTestId('EditIcon')[0].closest('button')!);
-            const dialog = await screen.findByRole('dialog', { name: 'Update Profile Picture' });
+            const dialog = await screen.findByRole('dialog', { name: 'Update profile picture' });
             await user.type(within(dialog).getByLabelText('Image URL'), 'https://img.example/new.png');
             await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
@@ -228,7 +228,7 @@ describe('ProfileLayout', () => {
 
             await user.click(screen.getByTestId('ManageAccountsIcon').closest('button')!);
             await user.click(screen.getByRole('menuitem', { name: 'Change username' }));
-            const dialog = await screen.findByRole('dialog', { name: 'Change Username' });
+            const dialog = await screen.findByRole('dialog', { name: 'Change username' });
             const field = within(dialog).getByLabelText('New username');
             // The dialog resets its draft in an effect after opening
             await new Promise(resolve => setTimeout(resolve, 100));
@@ -251,7 +251,7 @@ describe('ProfileLayout', () => {
 
             await user.click(screen.getByTestId('ManageAccountsIcon').closest('button')!);
             await user.click(screen.getByRole('menuitem', { name: 'Change username' }));
-            const dialog = await screen.findByRole('dialog', { name: 'Change Username' });
+            const dialog = await screen.findByRole('dialog', { name: 'Change username' });
             const field = within(dialog).getByLabelText('New username');
             await new Promise(resolve => setTimeout(resolve, 100));
             expect(field).toHaveValue('alice');
@@ -294,7 +294,7 @@ describe('ProfileLayout', () => {
             const before = profiles.calls.length;
 
             await user.click(screen.getAllByTestId('EditIcon')[0].closest('button')!);
-            const dialog = await screen.findByRole('dialog', { name: 'Update Profile Picture' });
+            const dialog = await screen.findByRole('dialog', { name: 'Update profile picture' });
             await user.type(within(dialog).getByLabelText('Image URL'), 'https://img.example/new.png');
             await user.click(within(dialog).getByRole('button', { name: 'Save' }));
             await new Promise(resolve => setTimeout(resolve, 200));

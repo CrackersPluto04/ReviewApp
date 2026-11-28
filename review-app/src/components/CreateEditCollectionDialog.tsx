@@ -1,10 +1,11 @@
 import { useEffect, useState } from "preact/hooks";
 import { collectionService } from "../services/CollectionService";
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Box, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import LockIcon from "@mui/icons-material/Lock";
 import PublicIcon from "@mui/icons-material/Public";
 import GroupIcon from "@mui/icons-material/Group";
 import { CollectionDto } from "../types/types";
+import { FormDialog } from "./FormDialog";
 
 const MAX_NAME = 50;
 
@@ -27,8 +28,8 @@ type CreateEditCollectionDialogProps = {
 /**
  * Creates a collection or edits one's name and visibility, depending on whether `collection` is given. Names are
  * limited to 50 characters like in the API, and unique per user (the API rejects a taken name and its message is
- * shown). New collections default to private. It is a form, so Enter submits; the dialog cannot be dismissed
- * while a request is running.
+ * shown). New collections default to private. A `FormDialog`: Enter submits, and it can't be dismissed while a
+ * request is running.
  */
 export function CreateEditCollectionDialog({ open, onClose, onSuccess, collection = null }: CreateEditCollectionDialogProps) {
     const [name, setName] = useState('');
@@ -47,9 +48,7 @@ export function CreateEditCollectionDialog({ open, onClose, onSuccess, collectio
         }
     }, [open, collection])
 
-    const handleSubmit = async (event: Event) => {
-        event.preventDefault();
-        if (loading || isNameOver) return;
+    const handleSubmit = async () => {
         if (!name.trim()) {
             setErrorMessage("Collection name cannot be empty.");
             return;
@@ -74,51 +73,44 @@ export function CreateEditCollectionDialog({ open, onClose, onSuccess, collectio
 
     const selected = VISIBILITY.find(v => v.value === visibilityLevel) ?? VISIBILITY[0];
 
-    return <Dialog open={open} onClose={loading ? undefined : onClose} fullWidth maxWidth="sm">
-        <Box component="form" onSubmit={handleSubmit}>
-            <DialogTitle>{isEditing ? 'Edit Collection' : 'Create New Collection'}</DialogTitle>
+    return <FormDialog
+        open={open}
+        onClose={onClose}
+        title={isEditing ? 'Edit collection' : 'Create new collection'}
+        error={errorMessage}
+        onSubmit={handleSubmit}
+        submitLabel={isEditing ? 'Save changes' : 'Create'}
+        submitDisabled={!name.trim() || isNameOver}
+        busy={loading}
+        busyLabel={isEditing ? 'Saving...' : 'Creating...'}
+        maxWidth="sm"
+    >
+        <TextField
+            autoFocus
+            fullWidth
+            label="Collection name"
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+            disabled={loading}
+            sx={{ mt: 1 }}
+            error={isNameOver}
+            helperText={<Box component="span" sx={{ display: 'block', textAlign: 'right' }}>{name.length} / {MAX_NAME}</Box>}
+        />
 
-            <DialogContent>
-                {errorMessage && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage}</Alert>}
-
-                <TextField
-                    autoFocus
-                    fullWidth
-                    label="Collection Name"
-                    value={name}
-                    onChange={(e) => setName(e.currentTarget.value)}
-                    disabled={loading}
-                    sx={{ mt: 1 }}
-                    error={isNameOver}
-                    helperText={<Box component="span" sx={{ display: 'block', textAlign: 'right' }}>{name.length} / {MAX_NAME}</Box>}
-                />
-
-                <Typography id="collection-visibility-label" variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Who can see it</Typography>
-                <ToggleButtonGroup
-                    exclusive
-                    color="primary"
-                    value={visibilityLevel}
-                    onChange={(_: Event, value: number | null) => value !== null && setVisibilityLevel(value)}
-                    aria-labelledby="collection-visibility-label"
-                    disabled={loading}
-                    sx={{ flexWrap: 'wrap' }}
-                >
-                    {VISIBILITY.map(v => (
-                        <ToggleButton key={v.value} value={v.value} sx={{ gap: 0.75, px: 2 }}>{v.icon}{v.label}</ToggleButton>
-                    ))}
-                </ToggleButtonGroup>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{selected.hint}</Typography>
-            </DialogContent>
-
-            <DialogActions sx={{ px: 3, pb: 2.5 }}>
-                <Button onClick={onClose} color="inherit" disabled={loading}>
-                    Cancel
-                </Button>
-
-                <Button type="submit" variant="contained" disabled={loading || !name.trim() || isNameOver}>
-                    {loading ? (isEditing ? 'Saving...' : 'Creating...') : (isEditing ? 'Save Changes' : 'Create')}
-                </Button>
-            </DialogActions>
-        </Box>
-    </Dialog>
+        <Typography id="collection-visibility-label" variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Who can see it</Typography>
+        <ToggleButtonGroup
+            exclusive
+            color="primary"
+            value={visibilityLevel}
+            onChange={(_: Event, value: number | null) => value !== null && setVisibilityLevel(value)}
+            aria-labelledby="collection-visibility-label"
+            disabled={loading}
+            sx={{ flexWrap: 'wrap' }}
+        >
+            {VISIBILITY.map(v => (
+                <ToggleButton key={v.value} value={v.value} sx={{ gap: 0.75, px: 2 }}>{v.icon}{v.label}</ToggleButton>
+            ))}
+        </ToggleButtonGroup>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{selected.hint}</Typography>
+    </FormDialog>
 }

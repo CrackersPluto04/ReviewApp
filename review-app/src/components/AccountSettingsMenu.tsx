@@ -1,5 +1,12 @@
-import { Alert, Divider, IconButton, Menu, MenuItem, Snackbar, Tooltip } from "@mui/material";
+import { Alert, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Snackbar, Tooltip } from "@mui/material";
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
+import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
+import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
+import LogoutIcon from '@mui/icons-material/Logout';
+import { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { userService } from "../services/UserService";
 import { authService } from "../services/AuthService";
@@ -30,12 +37,15 @@ type AccountDialog = 'username' | 'email' | 'password' | 'security' | 'subscript
 export function AccountSettingsMenu({ username, onChangeUsername }: AccountSettingsMenuProps) {
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [openDialog, setOpenDialog] = useState<AccountDialog>(null);
-    const [toastMessage, setToastMessage] = useState('');
+    // The message stays while the snackbar closes, so the closing toast keeps its text
+    const [toast, setToast] = useState({ message: '', open: false });
 
     const handleOpenDialog = (dialog: AccountDialog) => {
         setAnchorEl(null);
         setOpenDialog(dialog);
     };
+
+    const showToast = (message: string) => setToast({ message, open: true });
 
     const handleChangeUsername = async (newUsername: string) => {
         const result = await onChangeUsername(newUsername);
@@ -50,7 +60,7 @@ export function AccountSettingsMenu({ username, onChangeUsername }: AccountSetti
         if (result.success) {
             setOpenDialog(null);
             // The email only changes once the link sent to the new address is opened
-            setToastMessage(result.message || 'Check your new inbox to confirm the change.');
+            showToast(result.message || 'Check your new inbox to confirm the change.');
         }
 
         return result;
@@ -60,7 +70,7 @@ export function AccountSettingsMenu({ username, onChangeUsername }: AccountSetti
         const result = await userService.changePassword(currentPassword, newPassword);
         if (result.success) {
             setOpenDialog(null);
-            setToastMessage('Password changed successfully.');
+            showToast('Password changed successfully.');
         }
 
         return result;
@@ -75,21 +85,27 @@ export function AccountSettingsMenu({ username, onChangeUsername }: AccountSetti
         return result;
     };
 
+    const item = (dialog: AccountDialog, icon: ComponentChildren, label: string, danger = false) =>
+        <MenuItem onClick={() => handleOpenDialog(dialog)} sx={danger ? { color: 'error.main' } : undefined}>
+            <ListItemIcon sx={danger ? { color: 'error.main' } : undefined}>{icon}</ListItemIcon>
+            <ListItemText>{label}</ListItemText>
+        </MenuItem>;
+
     return <>
         <Tooltip title="Account settings">
-            <IconButton size="small" onClick={(e: any) => setAnchorEl(e.currentTarget)}>
+            <IconButton size="small" aria-label="Account settings" onClick={(e: any) => setAnchorEl(e.currentTarget)}>
                 <ManageAccountsIcon fontSize="small" />
             </IconButton>
         </Tooltip>
 
         <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
-            <MenuItem onClick={() => handleOpenDialog('username')}>Change username</MenuItem>
-            <MenuItem onClick={() => handleOpenDialog('email')}>Change email</MenuItem>
-            <MenuItem onClick={() => handleOpenDialog('password')}>Change password</MenuItem>
-            <MenuItem onClick={() => handleOpenDialog('security')}>Security</MenuItem>
-            <MenuItem onClick={() => handleOpenDialog('subscription')}>Subscription</MenuItem>
+            {item('username', <BadgeOutlinedIcon fontSize="small" />, 'Change username')}
+            {item('email', <AlternateEmailIcon fontSize="small" />, 'Change email')}
+            {item('password', <KeyOutlinedIcon fontSize="small" />, 'Change password')}
+            {item('security', <ShieldOutlinedIcon fontSize="small" />, 'Security')}
+            {item('subscription', <WorkspacePremiumOutlinedIcon fontSize="small" />, 'Subscription')}
             <Divider />
-            <MenuItem onClick={() => handleOpenDialog('logoutAll')} sx={{ color: 'error.main' }}>Log out of all devices</MenuItem>
+            {item('logoutAll', <LogoutIcon fontSize="small" />, 'Log out of all devices', true)}
         </Menu>
 
         <ChangeUsernameDialog
@@ -127,9 +143,9 @@ export function AccountSettingsMenu({ username, onChangeUsername }: AccountSetti
             onConfirm={handleLogoutAll}
         />
 
-        <Snackbar open={!!toastMessage} autoHideDuration={4000} onClose={() => setToastMessage('')}>
+        <Snackbar open={toast.open} autoHideDuration={4000} onClose={() => setToast(prev => ({ ...prev, open: false }))} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
             <Alert severity="success" variant="filled" sx={{ width: '100%' }}>
-                {toastMessage}
+                {toast.message}
             </Alert>
         </Snackbar>
     </>

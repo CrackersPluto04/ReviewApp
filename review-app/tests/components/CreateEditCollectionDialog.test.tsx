@@ -13,7 +13,7 @@ function renderDialog(props: Partial<Parameters<typeof CreateEditCollectionDialo
     return { ...result, ...handlers, user };
 }
 
-const nameField = () => screen.getByLabelText('Collection Name');
+const nameField = () => screen.getByLabelText('Collection name');
 
 describe('CreateEditCollectionDialog', () => {
     describe('create', () => {
@@ -22,7 +22,7 @@ describe('CreateEditCollectionDialog', () => {
             server.use(create.handler);
             const { user, onSuccess, onClose } = renderDialog();
 
-            expect(screen.getByRole('dialog', { name: 'Create New Collection' })).toBeInTheDocument();
+            expect(screen.getByRole('dialog', { name: 'Create new collection' })).toBeInTheDocument();
             expect(screen.getByRole('button', { name: 'Private' })).toHaveAttribute('aria-pressed', 'true');
             await user.type(nameField(), '  Sci-fi ');
             await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -107,12 +107,12 @@ describe('CreateEditCollectionDialog', () => {
             server.use(update.handler);
             const { user, onSuccess } = renderDialog({ collection: existing });
 
-            expect(screen.getByRole('dialog', { name: 'Edit Collection' })).toBeInTheDocument();
+            expect(screen.getByRole('dialog', { name: 'Edit collection' })).toBeInTheDocument();
             await waitFor(() => expect(nameField()).toHaveValue('Sci-fi'));
             expect(screen.getByRole('button', { name: 'Followers only' })).toHaveAttribute('aria-pressed', 'true');
             await user.clear(nameField());
             await user.type(nameField(), 'Space');
-            await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+            await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
             await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(updated));
             expect(update.last.body).toEqual({ collectionID: 5, name: 'Space', visibilityLevel: 2 });
@@ -124,7 +124,7 @@ describe('CreateEditCollectionDialog', () => {
             const { user } = renderDialog({ collection: existing });
             await waitFor(() => expect(nameField()).toHaveValue('Sci-fi'));
 
-            await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+            await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
             expect(await screen.findByRole('button', { name: 'Saving...' })).toBeDisabled();
             response.release();

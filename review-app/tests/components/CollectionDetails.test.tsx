@@ -95,13 +95,13 @@ describe('CollectionDetails', () => {
         await screen.findByRole('heading', { name: 'Sci-fi' });
 
         await user.click(screen.getByTestId('EditIcon').closest('button')!);
-        const dialog = await screen.findByRole('dialog', { name: 'Edit Collection' });
+        const dialog = await screen.findByRole('dialog', { name: 'Edit collection' });
         // Filled in by an effect once the dialog is open
-        await waitFor(() => expect(within(dialog).getByLabelText('Collection Name')).toHaveValue('Sci-fi'));
-        await user.clear(within(dialog).getByLabelText('Collection Name'));
-        await user.type(within(dialog).getByLabelText('Collection Name'), 'Space');
+        await waitFor(() => expect(within(dialog).getByLabelText('Collection name')).toHaveValue('Sci-fi'));
+        await user.clear(within(dialog).getByLabelText('Collection name'));
+        await user.type(within(dialog).getByLabelText('Collection name'), 'Space');
         await user.click(within(dialog).getByRole('button', { name: 'Followers only' }));
-        await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
         expect(await screen.findByRole('heading', { name: 'Space' })).toBeInTheDocument();
         expect(update.last.body).toEqual({ collectionID: 5, name: 'Space', visibilityLevel: 2 });
