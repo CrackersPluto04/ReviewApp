@@ -53,6 +53,8 @@ public class ControllerSmokeTests : HttpTest
         (await ExpectAsync(await Anonymous().GetAsync($"api/User/{token}/collections"), HttpStatusCode.OK)).GetArrayLength().ShouldBe(0);
         (await ExpectAsync(await Anonymous().GetAsync($"api/User/{token}/reviews"), HttpStatusCode.OK)).Int("totalCount").ShouldBe(0);
         (await Anonymous().GetAsync($"api/User/{TestData.Unique("nobody")}/reviews")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await ExpectAsync(await Anonymous().GetAsync($"api/User/{token}/stats"), HttpStatusCode.OK)).Int("reviewCount").ShouldBe(0);
+        (await ErrorAsync(await Anonymous().GetAsync($"api/User/{TestData.Unique("nobody")}/stats"), HttpStatusCode.NotFound)).ShouldBe("User profile not found.");
     }
 
     [Fact]

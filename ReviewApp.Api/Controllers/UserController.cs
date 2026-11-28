@@ -64,6 +64,25 @@ public class UserController : ControllerBase
     }
 
     /// <summary>
+    /// Returns the summary behind the profile's Overview tab: review counts per type, the average score and the
+    /// score distribution, the collection count and the unlocked achievement tiers. Reviews and collections count
+    /// only what the viewer may see, the same as the profile's lists.
+    /// </summary>
+    /// <param name="username">The profile owner's username.</param>
+    /// <returns>The summary.</returns>
+    /// <response code="200">The summary.</response>
+    /// <response code="404">No user has this username.</response>
+    [HttpGet("{username}/stats")]
+    public async Task<IActionResult> GetUserStats([FromRoute] string username)
+    {
+        var stats = await _userService.GetUserStatsAsync(username, _userAuthHelper.GetOptionalUserID());
+        if (stats == null)
+            return NotFound(new { error = "User profile not found." });
+
+        return Ok(stats);
+    }
+
+    /// <summary>
     /// Updates the caller's own profile (bio, picture, username).
     /// </summary>
     /// <param name="dto">The fields to change.</param>

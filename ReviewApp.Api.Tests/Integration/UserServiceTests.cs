@@ -207,6 +207,87 @@ public class UserServiceTests : IntegrationTest
     }
 
     [Fact]
+    public async Task Stats_UnknownUser_IsNull()
+    {
+        (await Users.GetUserStatsAsync(TestData.Unique("nobody"), null)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Stats_WithoutReviews_HaveNoAverageAndAnEmptyDistribution()
+    {
+        var user = await Data.UserAsync();
+
+        var stats = (await Users.GetUserStatsAsync(user.Username, null))!;
+
+        stats.ReviewCount.ShouldBe(0);
+        stats.AverageScore.ShouldBeNull();
+        stats.ScoreDistribution.ShouldBe(new int[10]);
+        stats.UnlockedTierCount.ShouldBe(0);
+        stats.TierCount.ShouldBe(await Query().Achievements.CountAsync());
+    }
+
+    [Fact]
+    public async Task Stats_CountTypesWrittenReviewsAndBucketHalfPointsWithTheirWholeScore()
+    {
+        var user = await Data.UserAsync();
+        await Data.ReviewAsync(user, await Data.MediaAsync(MediaType.Movie), score: 1m);
+        await Data.ReviewAsync(user, await Data.MediaAsync(MediaType.Movie), score: 7.5m, text: null);
+        await Data.ReviewAsync(user, await Data.MediaAsync(MediaType.Series), score: 7m);
+        await Data.ReviewAsync(user, await Data.MediaAsync(MediaType.Music), score: 10m, text: "  ");
+
+        var stats = (await Users.GetUserStatsAsync(user.Username, null))!;
+
+        stats.ReviewCount.ShouldBe(4);
+        stats.WrittenReviewCount.ShouldBe(2);
+        stats.AverageScore.ShouldBe(6.4m);
+        (stats.MovieReviewCount, stats.SeriesReviewCount, stats.MusicReviewCount).ShouldBe((2, 1, 1));
+        stats.ScoreDistribution.ShouldBe([1, 0, 0, 0, 0, 0, 2, 0, 0, 1]);
+    }
+
+    [Fact]
+    public async Task Stats_CountWhatTheViewerMaySee_LikeTheProfileLists()
+    {
+        var owner = await Data.UserAsync();
+        var follower = await Data.UserAsync();
+        var stranger = await Data.UserAsync();
+        await Data.FollowAsync(follower, owner);
+        await Data.ReviewAsync(owner, score: 9m, visibility: VisibilityLevel.Public);
+        await Data.ReviewAsync(owner, score: 5m, visibility: VisibilityLevel.FollowersOnly);
+        await Data.ReviewAsync(owner, score: 2m, visibility: VisibilityLevel.Private);
+        await Data.CollectionAsync(owner, VisibilityLevel.Public);
+        await Data.CollectionAsync(owner, VisibilityLevel.FollowersOnly);
+        await Data.CollectionAsync(owner, VisibilityLevel.Private);
+
+        var reviews = Service<IReviewService>();
+        var collections = Service<ICollectionService>();
+        foreach (var (viewer, expectedReviews, expectedAverage) in new (int?, int, decimal)[] { (owner.ID, 3, 5.3m), (follower.ID, 2, 7m), (stranger.ID, 1, 9m), (null, 1, 9m) })
+        {
+            var stats = (await Users.GetUserStatsAsync(owner.Username, viewer))!;
+            var listed = (await reviews.GetUserReviewsAsync(owner.Username, viewer, new ReviewFilterParams())).Reviews!.TotalCount;
+            var listedCollections = (await collections.GetUserCollectionsAsync(owner.Username, viewer))!.Count;
+
+            stats.ReviewCount.ShouldBe(expectedReviews);
+            stats.ReviewCount.ShouldBe(listed);
+            stats.AverageScore.ShouldBe(expectedAverage);
+            stats.CollectionCount.ShouldBe(listedCollections);
+        }
+    }
+
+    [Fact]
+    public async Task Stats_CountUnlockedTiers()
+    {
+        var user = await Data.UserAsync();
+        await Data.ReviewAsync(user, await Data.MediaAsync(MediaType.Movie));
+        await Service<IAchievementService>().EvaluateAsync(user.ID, Enum.GetValues<AchievementMetric>());
+        var unlocked = await Query().UserAchievements.CountAsync(ua => ua.UserID == user.ID && ua.IsUnlocked);
+
+        var stats = (await Users.GetUserStatsAsync(user.Username, null))!;
+
+        unlocked.ShouldBeGreaterThan(0);
+        stats.UnlockedTierCount.ShouldBe(unlocked);
+    }
+
+    [Fact]
     public async Task FollowerLists_UnknownUser_AreNotFound()
     {
         var name = TestData.Unique("nobody");

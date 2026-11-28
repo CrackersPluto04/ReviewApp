@@ -2,6 +2,7 @@
 using ReviewApp.Api.DAL;
 using ReviewApp.Api.DAL.Entities;
 using ReviewApp.Api.DTOs;
+using ReviewApp.Api.Enums;
 using ReviewApp.Api.Services.Interfaces;
 
 namespace ReviewApp.Api.Services;
@@ -68,6 +69,58 @@ public class UserService : IUserService
                     check.FollowerID == currentUserId.Value &&
                     check.FollowingID == targetUser.ID),
             IsPremium = await _entitlementService.HasFeatureAsync(targetUser.ID, FeatureKeys.ProfileBadge)
+        };
+    }
+
+    public async Task<UserStatsDto?> GetUserStatsAsync(string username, int? currentUserId)
+    {
+        var targetUser = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
+        if (targetUser == null)
+            return null;
+
+        var isOwner = currentUserId.HasValue && currentUserId == targetUser.ID;
+        var isFollower = currentUserId.HasValue && !isOwner &&
+            await _context.UserFollowers.AnyAsync(uf => uf.FollowerID == currentUserId.Value && uf.FollowingID == targetUser.ID);
+
+        // The same visibility rules as the profile's review and collection lists, so the numbers match them
+        var reviews = _context.Reviews.Where(r => r.UserID == targetUser.ID);
+        var collections = _context.Collections.Where(c => c.UserID == targetUser.ID);
+        if (!isOwner)
+        {
+            reviews = isFollower
+                ? reviews.Where(r => r.VisibilityLevel == VisibilityLevel.Public || r.VisibilityLevel == VisibilityLevel.FollowersOnly)
+                : reviews.Where(r => r.VisibilityLevel == VisibilityLevel.Public);
+            collections = isFollower
+                ? collections.Where(c => c.VisibilityLevel == VisibilityLevel.Public || c.VisibilityLevel == VisibilityLevel.FollowersOnly)
+                : collections.Where(c => c.VisibilityLevel == VisibilityLevel.Public);
+        }
+
+        // One row per review is small (a score, a type, a flag) and keeps the bucketing in plain C#
+        var rows = await reviews
+            .Select(r => new
+            {
+                r.Score,
+                r.Media.MediaType,
+                Written = !string.IsNullOrWhiteSpace(r.ReviewText) || !string.IsNullOrWhiteSpace(r.Pros) || !string.IsNullOrWhiteSpace(r.Cons)
+            })
+            .ToListAsync();
+
+        var distribution = new int[10];
+        foreach (var row in rows)
+            distribution[Math.Clamp((int)Math.Floor(row.Score), 1, 10) - 1]++;
+
+        return new UserStatsDto
+        {
+            ReviewCount = rows.Count,
+            WrittenReviewCount = rows.Count(r => r.Written),
+            AverageScore = rows.Count > 0 ? Math.Round(rows.Average(r => r.Score), 1) : null,
+            MovieReviewCount = rows.Count(r => r.MediaType == MediaType.Movie),
+            SeriesReviewCount = rows.Count(r => r.MediaType == MediaType.Series),
+            MusicReviewCount = rows.Count(r => r.MediaType == MediaType.Music),
+            ScoreDistribution = [.. distribution],
+            CollectionCount = await collections.CountAsync(),
+            UnlockedTierCount = await _context.UserAchievements.CountAsync(ua => ua.UserID == targetUser.ID && ua.IsUnlocked),
+            TierCount = await _context.Achievements.CountAsync()
         };
     }
 

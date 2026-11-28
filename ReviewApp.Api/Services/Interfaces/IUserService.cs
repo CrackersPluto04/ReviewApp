@@ -17,6 +17,16 @@ public interface IUserService
     /// <returns>The profile, or null if the user does not exist.</returns>
     Task<UserProfileDto?> GetUserProfileAsync(string username, int? currentUserId);
 
+    /// <summary>
+    /// Summarises a user's activity for the profile overview: review counts per type, the average score and the
+    /// score distribution, the number of collections and the unlocked achievement tiers. Reviews and collections
+    /// are counted with the same visibility rules as the profile's lists.
+    /// </summary>
+    /// <param name="username">The profile owner's username.</param>
+    /// <param name="currentUserId">The viewer, or null for an anonymous visitor.</param>
+    /// <returns>The summary, or null if the user does not exist.</returns>
+    Task<UserStatsDto?> GetUserStatsAsync(string username, int? currentUserId);
+
     /// <summary>Applies the fields that were sent (username, bio, picture) to the user's profile.</summary>
     /// <returns>Success and a message for the client.</returns>
     Task<(bool Success, string Message)> UpdateUserProfileAsync(int userId, UserUpdateDto userUpdateDto);
