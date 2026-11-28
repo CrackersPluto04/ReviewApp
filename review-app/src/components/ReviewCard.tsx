@@ -50,7 +50,7 @@ function ProsCons({ kind, children }: ProsConsProps) {
 /**
  * A review with its score badge, text, pros and cons and its collapsible reply thread. In `media` mode the
  * author (a link to the profile) leads; in `profile` mode the title and poster lead (links to the media page),
- * and the owner also sees the visibility and edit / delete buttons. The date says when the review was edited,
+ * and the owner also sees the visibility and edit / delete buttons. The date sits beside the lead and says when the review was edited,
  * if it was on a later day. Missing pros and cons are left out. The reply count is kept locally and adjusted by
  * the thread, so it stays right without a refetch. A private review cannot be replied to.
  */
@@ -74,25 +74,24 @@ export function ReviewCard({ rev, mode = 'media', onDelete, replyFocus }: Review
 
             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                 <Stack direction="row" spacing={2} alignItems="flex-start" justifyContent="space-between">
-                    <Box sx={{ minWidth: 0 }}>
+                    {/* The lead, the date and the visibility share one row, wrapping only when the title is long */}
+                    <Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap sx={{ minWidth: 0, columnGap: 1.5, rowGap: 0.5 }}>
                         {mode === 'media' ? (
                             <Link component={RouterLink} to={profilePath} color="inherit" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.25, maxWidth: '100%' }}>
                                 <Avatar src={rev.profilePictureUrl} alt="" sx={{ width: 36, height: 36 }} />
                                 <Typography component="span" variant="subtitle1" fontWeight={700} noWrap>{rev.username}</Typography>
                             </Link>
                         ) : (
-                            <Link component={RouterLink} to={mediaPath} color="inherit" underline="hover" variant="h6" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+                            <Link component={RouterLink} to={mediaPath} color="inherit" underline="hover" variant="h6" sx={{ overflowWrap: 'anywhere' }}>
                                 {rev.title}
                             </Link>
                         )}
 
-                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
-                            <Typography variant="body2" color="text.secondary">{dateLine}</Typography>
-                            {mode === 'profile' && rev.isOwner && (
-                                <Chip size="small" variant="outlined" icon={visibility.icon} label={visibility.label} />
-                            )}
-                        </Stack>
-                    </Box>
+                        <Typography variant="body2" color="text.secondary">{dateLine}</Typography>
+                        {mode === 'profile' && rev.isOwner && (
+                            <Chip size="small" variant="outlined" icon={visibility.icon} label={visibility.label} />
+                        )}
+                    </Stack>
 
                     <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexShrink: 0 }}>
                         <ScoreBadge score={rev.score} />
