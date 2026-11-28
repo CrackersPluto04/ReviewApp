@@ -28,8 +28,9 @@ function CountButton({ count, label, onClick }: CountButtonProps) {
 
 /**
  * The layout route of `/profile/:username`: the profile header (avatar, name, join date, follower counts, follow
- * button, bio) above the tab bar, with the tab's page (overview, reviews, collections, achievements) rendered by
- * the nested route's `Outlet`. The active tab is the last URL segment.
+ * button, and the bio in an About column beside them on wide screens) above the tab bar, with the tab's page
+ * (overview, reviews, collections, achievements) rendered by the nested route's `Outlet`. The active tab is the last
+ * URL segment.
  *
  * For the owner it adds the editing: avatar, bio and the account settings menu. Follow / unfollow update the
  * counts at once and roll back if the request fails; a logged-out visitor's Follow leads to the login page. A
@@ -180,7 +181,8 @@ export function ProfileLayout() {
 
     return <Box>
         <Box component="section" aria-label="Profile" sx={{ p: { xs: 3, md: 4 }, mb: 3, borderRadius: 5, bgcolor: 'surface.sunken', border: 1, borderColor: 'surface.border' }}>
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'center', sm: 'flex-start' }, gap: { xs: 2.5, sm: 4 } }}>
+            {/* Avatar, identity and About side by side from lg up; below that About wraps onto its own row */}
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: { sm: 'wrap', lg: 'nowrap' }, alignItems: { xs: 'center', sm: 'flex-start' }, gap: { xs: 2.5, sm: 4 } }}>
                 <Box sx={{ position: 'relative', flexShrink: 0 }}>
                     <Avatar src={profileData.profilePictureUrl} sx={{ width: 128, height: 128, fontSize: '3rem', border: 4, borderColor: 'surface.paper' }}>
                         {username?.charAt(0).toUpperCase()}
@@ -199,7 +201,7 @@ export function ProfileLayout() {
                     )}
                 </Box>
 
-                <Box sx={{ flexGrow: 1, minWidth: 0, textAlign: { xs: 'center', sm: 'left' } }}>
+                <Box sx={{ flex: { sm: '1 1 0', lg: '0 1 auto' }, minWidth: 0, textAlign: { xs: 'center', sm: 'left' } }}>
                     <Stack direction="row" alignItems="center" spacing={1} justifyContent={{ xs: 'center', sm: 'flex-start' }} flexWrap="wrap" useFlexGap>
                         <Typography variant="h3" component="h1" sx={{ overflowWrap: 'anywhere' }}>{username}</Typography>
                         {profileData.isPremium && <PremiumBadge />}
@@ -221,8 +223,19 @@ export function ProfileLayout() {
                             </Button>
                         )}
                     </Stack>
+                </Box>
 
-                    <Box sx={{ mt: 2, maxWidth: 720, mx: { xs: 'auto', sm: 0 } }}>
+                <Box
+                    component="section"
+                    aria-label="About"
+                    sx={{
+                        flex: { xs: '0 0 auto', sm: '1 1 100%', lg: '1 1 0' }, alignSelf: { xs: 'stretch', lg: 'auto' }, minWidth: 0,
+                        textAlign: { xs: 'center', sm: 'left' },
+                        pl: { lg: 4 }, borderLeft: { lg: 1 }, borderColor: { lg: 'surface.border' },
+                    }}
+                >
+                    <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block', lineHeight: 2 }}>About</Typography>
+                    <Box sx={{ maxWidth: 720, mx: { xs: 'auto', sm: 0 } }}>
                         {isEditingBio ? (
                             <Box>
                                 <TextField
