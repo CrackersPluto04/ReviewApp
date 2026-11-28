@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from "@mui/material";
 import WorkspacePremiumIcon from "@mui/icons-material/WorkspacePremium";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { subscriptionService } from "../services/SubscriptionService";
 import { useAuth } from "../context/AuthContext";
-import { PREMIUM_COLOR } from "../utils/subscription";
 import { PleaseLogin } from "../components/PleaseLogin";
 
 const POLL_INTERVAL_MS = 2000;
@@ -87,8 +86,8 @@ export function SubscriptionReturnPage() {
     if (!cancelled && !isLoading && !isLoggedIn)
         return <PleaseLogin message="Log in to see your subscription." />;
 
-    return <Stack spacing={2} alignItems="center" sx={{ maxWidth: 520, mx: 'auto', textAlign: 'center' }}>
-        <WorkspacePremiumIcon sx={{ fontSize: 56, color: state === 'success' ? PREMIUM_COLOR : 'text.disabled' }} />
+    return <Paper variant="outlined" component={Stack} spacing={2} alignItems="center" sx={{ maxWidth: 560, mx: 'auto', mt: { md: 4 }, p: { xs: 3, md: 5 }, borderRadius: '20px', textAlign: 'center' }}>
+        <WorkspacePremiumIcon sx={{ fontSize: 64, color: state === 'success' ? 'premium.main' : 'text.disabled' }} />
         <Typography variant="h4" component="h1">{TITLES[state]}</Typography>
 
         {state === 'checking' && (
@@ -128,5 +127,5 @@ export function SubscriptionReturnPage() {
                 <Button onClick={() => navigate('/home')}>Go to the home page</Button>
             </Stack>
         )}
-    </Stack>
+    </Paper>
 }

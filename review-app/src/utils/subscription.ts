@@ -26,11 +26,12 @@ export function hasFeature(user: AuthUser | null, featureKey: string): boolean {
 }
 
 /**
- * The plan's price line, e.g. "€4.99 / month". Must match the price at the payment provider; the API only reports it.
+ * The plan's price line, e.g. "€4.99 / month", in English (`UI_LOCALE`) like the rest of the UI. Must match the price
+ * at the payment provider; the API only reports it.
  * @param plan The plan from `SubscriptionService.getPlan`.
  */
 export function formatPrice(plan: PlanDto): string {
-    const price = new Intl.NumberFormat(undefined, { style: 'currency', currency: plan.currency }).format(plan.priceAmount);
+    const price = new Intl.NumberFormat(UI_LOCALE, { style: 'currency', currency: plan.currency }).format(plan.priceAmount);
     return `${price} / ${plan.interval}`;
 }
 

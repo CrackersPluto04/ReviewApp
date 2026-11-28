@@ -1,5 +1,5 @@
 /**
- * The locale of every date and time the UI shows. The UI is English, so dates are too: the browser's own locale
+ * The locale of every date, time and price the UI shows. The UI is English, so these are too: the browser's own locale
  * would mix in another language (a Hungarian browser shows "2026. okt. 14."). Times are still shown in the
  * viewer's own time zone.
  */

@@ -20,8 +20,6 @@ type MediaCardProps = {
     /** Removes the title from the collection. */
     onRemove?: (mediaType: number, externalApiId: string) => void;
     isOwner?: boolean;
-    /** A short label next to the year, e.g. how a recognition suggestion relates to the photo. */
-    badge?: string;
     /**
      * `row` (default): a wide card with the overview and a score column, for lists. `poster`: a narrow tile led by
      * the poster, with the title, year and a score chip, for sliding rows and grids.
@@ -36,7 +34,7 @@ type MediaCardProps = {
  * along, so that page needs no extra request. Logged-in users get "Add to collection" (a menu of their own
  * collections, loaded on first open) and "Add to Favourites" (the default collection) buttons.
  */
-export function MediaCard({ media, collectionId, onRemove, isOwner, badge, variant = 'row' }: MediaCardProps) {
+export function MediaCard({ media, collectionId, onRemove, isOwner, variant = 'row' }: MediaCardProps) {
     const navigate = useNavigate();
     const { user, isLoggedIn } = useAuth();
 
@@ -190,7 +188,6 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge, varia
                 <Typography variant="caption" color="text.secondary" noWrap>
                     {media.mediaType === 2 ? (media.creator || 'Unknown Creator') : (media.releaseDate?.slice(0, 4) || 'Unknown Year')}
                 </Typography>
-                {badge && <Chip label={badge} size="small" color="primary" variant="outlined" />}
                 {actions}
             </Box>
         </Card>
@@ -223,7 +220,6 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge, varia
                         <Typography variant="body2" color="text.secondary">
                             {media.releaseDate ? media.releaseDate : 'Unknown Year'}
                         </Typography>
-                        {badge && <Chip label={badge} size="small" color="primary" variant="outlined" />}
                     </Box>
                 </Box>
 

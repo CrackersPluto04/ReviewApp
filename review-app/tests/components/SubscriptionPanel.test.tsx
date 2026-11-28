@@ -20,12 +20,12 @@ function renderPanel() {
 }
 
 describe('SubscriptionPanel', () => {
-    it('shows a spinner while loading', async () => {
+    it('shows a placeholder while loading', async () => {
         const response = deferred(() => ok(activeSubscription()));
         server.use(capture('get', 'Subscription/status', () => response.promise).handler);
         renderPanel();
 
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: 'Loading your subscription' })).toBeInTheDocument();
         response.release();
         expect(await screen.findByText('Renews automatically')).toBeInTheDocument();
     });
@@ -36,7 +36,7 @@ describe('SubscriptionPanel', () => {
 
         expect(await screen.findByText("You're on the Free plan")).toBeInTheDocument();
         expect(screen.getByText('Subscribe to Premium to unlock exclusive features.')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'See Premium' }));
+        await user.click(screen.getByRole('link', { name: 'See Premium' }));
         expect(currentLocation()).toBe('/premium');
     });
 

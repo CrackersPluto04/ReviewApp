@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { Alert, Box, Button, Chip, CircularProgress, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Skeleton, Stack, Typography } from "@mui/material";
 import { SubscriptionStatusDto } from "../types/types";
 import { subscriptionService } from "../services/SubscriptionService";
 import { useAuth } from "../context/AuthContext";
@@ -15,8 +15,7 @@ type ActionResult = { success: boolean, message?: string, data?: any };
  * confirmation), resume and "Manage payment details", which opens the provider's customer portal. Shown in the
  * account settings dialog and on the plans page. Free users get the upsell instead.
  *
- * After cancel or resume it reloads the status and the user, so the tier and entitlements follow. The dates
- * are locale formatted and may end with a dot, so no sentence ends with one.
+ * After cancel or resume it reloads the status and the user, so the tier and entitlements follow.
  */
 export function SubscriptionPanel() {
     const { refreshUser } = useAuth();
@@ -74,7 +73,11 @@ export function SubscriptionPanel() {
     };
 
     if (loading && !status)
-        return <Box display="flex" justifyContent="center" p={3}><CircularProgress /></Box>;
+        return <Stack role="status" aria-busy="true" aria-label="Loading your subscription" spacing={1}>
+            <Skeleton width={260} height={36} />
+            <Skeleton width={200} />
+            <Skeleton variant="rounded" width={360} height={40} sx={{ borderRadius: 999 }} />
+        </Stack>;
 
     const accessEndsOn = formatSubscriptionDate(status?.accessEndsAt);
 
@@ -108,7 +111,6 @@ export function SubscriptionPanel() {
                     {accessEndsOn ? ` by ${accessEndsOn}` : ''} to keep Premium.
                 </Alert>
             ) : (
-                // Dates are locale formatted and may end with a dot, so they never end a sentence here
                 <Box>
                     <Typography variant="body2">
                         {status.cancelAtPeriodEnd ? 'Premium until: ' : 'Next renewal: '}<strong>{accessEndsOn}</strong>

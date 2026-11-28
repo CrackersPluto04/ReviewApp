@@ -25,7 +25,7 @@ describe('CancelSubscriptionDialog', () => {
 
         await user.click(screen.getByRole('button', { name: 'Cancel subscription' }));
 
-        expect(screen.getByRole('button', { name: 'Cancel subscription' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Cancelling...' })).toBeDisabled();
         expect(call.fn).toHaveBeenCalledTimes(1);
         call.resolve({ success: true });
     });

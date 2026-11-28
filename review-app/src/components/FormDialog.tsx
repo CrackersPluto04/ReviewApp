@@ -16,6 +16,8 @@ type FormDialogProps = {
     /** Runs on the submit button and on Enter in a single-line field, unless the button is disabled. */
     onSubmit: () => void;
     submitLabel: string;
+    /** The text of the button that closes without submitting; "Cancel" by default. */
+    cancelLabel?: string;
     submitDisabled?: boolean;
     /** A request is running: the submit button shows `busyLabel` and the dialog can't be closed. */
     busy?: boolean;
@@ -28,10 +30,10 @@ type FormDialogProps = {
 
 /**
  * The shared shape of the app's small form dialogs (account changes, collections, the profile picture): a title, an
- * optional explanation and error, the fields, and Cancel next to one primary (or, for destructive actions, red)
+ * optional explanation and error, the fields, and a cancel button next to one primary (or, for destructive actions, red)
  * button. It is a real form, so Enter submits, and it can't be closed while its request runs.
  */
-export function FormDialog({ open, onClose, title, description, error, children, onSubmit, submitLabel, submitDisabled = false, busy = false, busyLabel = 'Saving...', danger = false, maxWidth = 'xs' }: FormDialogProps) {
+export function FormDialog({ open, onClose, title, description, error, children, onSubmit, submitLabel, cancelLabel = 'Cancel', submitDisabled = false, busy = false, busyLabel = 'Saving...', danger = false, maxWidth = 'xs' }: FormDialogProps) {
     const submit = (e: Event) => {
         e.preventDefault();
         if (!submitDisabled && !busy) onSubmit();
@@ -48,7 +50,7 @@ export function FormDialog({ open, onClose, title, description, error, children,
             </DialogContent>
 
             <DialogActions sx={{ px: 3, pb: 2.5 }}>
-                <Button onClick={onClose} color="inherit" disabled={busy}>Cancel</Button>
+                <Button onClick={onClose} color="inherit" disabled={busy}>{cancelLabel}</Button>
                 <Button type="submit" variant="contained" color={danger ? 'error' : 'primary'} disabled={submitDisabled || busy} sx={{ minWidth: 96 }}>
                     {busy ? busyLabel : submitLabel}
                 </Button>
