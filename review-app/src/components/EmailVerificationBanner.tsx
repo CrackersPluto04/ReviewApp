@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
-import { Alert, Button } from "@mui/material";
+import { Alert, Button, IconButton, Stack } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { securityService } from "../services/SecurityService";
@@ -19,6 +20,7 @@ function readDismissed(): boolean {
  * Non-blocking reminder for logged-in users with an unverified email (it blocks nothing except 2FA and email
  * changes). Offers a resend, and stays hidden for the rest of the browser session once closed. Not shown on the
  * verification page itself. Mounted by `PageContainer`; call `refreshUser` after anything that verifies the email.
+ * MUI's `Alert` drops its own close button when it has an action, so the close button is part of the action.
  */
 export function EmailVerificationBanner() {
     const { user } = useAuth();
@@ -46,19 +48,25 @@ export function EmailVerificationBanner() {
         setSending(false);
     };
 
+    const closeButton = <IconButton aria-label="Close" color="inherit" size="small" onClick={handleDismiss}>
+        <CloseIcon fontSize="small" />
+    </IconButton>;
+
     if (result)
-        return <Alert severity={result.success ? 'success' : 'error'} onClose={handleDismiss} sx={{ mb: 3 }}>
+        return <Alert severity={result.success ? 'success' : 'error'} action={closeButton} sx={{ mb: 3, alignItems: 'center' }}>
             {result.message}{result.success && " Don't forget to check your spam folder."}
         </Alert>;
 
     return <Alert
         severity="info"
-        onClose={handleDismiss}
         sx={{ mb: 3, alignItems: 'center' }}
         action={
-            <Button color="inherit" size="small" onClick={handleResend} disabled={sending}>
-                Resend email
-            </Button>
+            <Stack direction="row" spacing={0.5} alignItems="center">
+                <Button color="inherit" size="small" onClick={handleResend} disabled={sending}>
+                    Resend email
+                </Button>
+                {closeButton}
+            </Stack>
         }
     >
         Please verify your email address. We sent you a link when you registered (check your spam folder too).

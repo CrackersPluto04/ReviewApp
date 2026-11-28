@@ -6,7 +6,7 @@ import { renderWithApp } from '../support/render';
 
 describe('PageContainer', () => {
     it('wraps the page in the header, the verification banner and the footer', async () => {
-        renderWithApp(<PageContainer mode="light" toggleTheme={() => {}}><p>The page</p></PageContainer>, {
+        renderWithApp(<PageContainer><p>The page</p></PageContainer>, {
             user: authUser({ isEmailConfirmed: false }),
         });
 

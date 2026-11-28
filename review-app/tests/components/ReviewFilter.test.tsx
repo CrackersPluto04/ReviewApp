@@ -5,30 +5,31 @@ import { setupUser } from '../support/render';
 
 const defaults = { sortBy: 'created_desc', scoreRange: [1, 10], hasWrittenText: false };
 
+const sortSelect = () => screen.getByRole('combobox', { name: /^Sort by/ });
+
 function renderFilter(props: Partial<Parameters<typeof ReviewFilter>[0]> = {}) {
     const handlers = { handleApply: vi.fn(), handleClear: vi.fn() };
-    render(<ReviewFilter filters={defaults} disabled={false} {...handlers} {...props} />);
-    return { ...handlers, user: setupUser() };
+    const result = render(<ReviewFilter filters={defaults} {...handlers} {...props} />);
+    return { ...handlers, ...result, user: setupUser() };
 }
 
 describe('ReviewFilter', () => {
     it('starts from the given filters', () => {
         renderFilter({ filters: { sortBy: 'score_asc', scoreRange: [2.5, 8], hasWrittenText: true } });
 
-        expect(screen.getByRole('combobox')).toHaveTextContent('Lowest Score');
-        expect(screen.getByText('Score Range: 2.5 - 8')).toBeInTheDocument();
-        expect(screen.getByRole('switch', { name: 'Only show written reviews' })).toBeChecked();
+        expect(sortSelect()).toHaveTextContent('Lowest score');
+        expect(screen.getByText('Score range: 2.5 - 8')).toBeInTheDocument();
+        expect(screen.getByRole('switch', { name: 'Only written reviews' })).toBeChecked();
     });
 
     it('applies the drafted filters only on Apply', async () => {
         const { user, handleApply } = renderFilter();
 
-        await user.click(screen.getByRole('combobox'));
-        await user.click(screen.getByRole('option', { name: 'Recently Updated' }));
-        const [, high] = screen.getAllByRole('slider');
-        high.focus();
+        await user.click(sortSelect());
+        await user.click(screen.getByRole('option', { name: 'Recently updated' }));
+        screen.getByRole('slider', { name: 'Highest score' }).focus();
         await user.keyboard('{ArrowLeft}');
-        await user.click(screen.getByRole('switch', { name: 'Only show written reviews' }));
+        await user.click(screen.getByRole('switch', { name: 'Only written reviews' }));
         expect(handleApply).not.toHaveBeenCalled();
 
         await user.click(screen.getByRole('button', { name: 'Apply' }));
@@ -39,10 +40,10 @@ describe('ReviewFilter', () => {
     it('offers every sort', async () => {
         const { user } = renderFilter();
 
-        await user.click(screen.getByRole('combobox'));
+        await user.click(sortSelect());
 
         expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual([
-            'Newest First', 'Oldest First', 'Recently Updated', 'Least Recently Updated', 'Highest Score', 'Lowest Score',
+            'Newest first', 'Oldest first', 'Recently updated', 'Least recently updated', 'Highest score', 'Lowest score',
         ]);
     });
 
@@ -52,9 +53,20 @@ describe('ReviewFilter', () => {
         await user.click(screen.getByRole('button', { name: 'Clear' }));
 
         expect(handleClear).toHaveBeenCalled();
-        expect(screen.getByText('Score Range: 1 - 10')).toBeInTheDocument();
-        expect(screen.getByRole('switch', { name: 'Only show written reviews' })).not.toBeChecked();
-        expect(screen.getByRole('combobox')).toHaveTextContent('Newest First');
+        expect(screen.getByText('Score range: 1 - 10')).toBeInTheDocument();
+        expect(screen.getByRole('switch', { name: 'Only written reviews' })).not.toBeChecked();
+        expect(sortSelect()).toHaveTextContent('Newest first');
+    });
+
+    it('follows new applied filters, replacing the draft', async () => {
+        const { user, rerender, handleApply, handleClear } = renderFilter();
+        await user.click(screen.getByRole('switch', { name: 'Only written reviews' }));
+
+        rerender(<ReviewFilter filters={{ sortBy: 'score_desc', scoreRange: [5, 10], hasWrittenText: false }} handleApply={handleApply} handleClear={handleClear} />);
+
+        expect(await screen.findByText('Score range: 5 - 10')).toBeInTheDocument();
+        expect(screen.getByRole('switch', { name: 'Only written reviews' })).not.toBeChecked();
+        expect(sortSelect()).toHaveTextContent('Highest score');
     });
 
     it('disables both buttons when told to', () => {

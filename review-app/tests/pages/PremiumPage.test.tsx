@@ -25,7 +25,7 @@ describe('PremiumPage', () => {
         expect(screen.getByText('Coming soon')).toBeInTheDocument();
         expect(screen.getByText(/renews automatically every month/)).toBeInTheDocument();
         // Logged-out visitors get neither the recognition link, the offline mode section nor a current plan
-        expect(screen.queryByRole('button', { name: /camera recognition|how it works/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /camera recognition|how it works/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Offline mode' })).not.toBeInTheDocument();
         expect(screen.queryByText('Your current plan')).not.toBeInTheDocument();
     });
@@ -35,7 +35,7 @@ describe('PremiumPage', () => {
         server.use(capture('get', 'Subscription/plan', () => response.promise).handler);
         renderWithApp(<PremiumPage />, { user: null });
 
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: 'Loading plans' })).toBeInTheDocument();
         response.release();
         expect(await screen.findByText('Could not load the plans.')).toBeInTheDocument();
     });
@@ -92,7 +92,7 @@ describe('PremiumPage', () => {
         server.use(capture('get', 'Subscription/status', ok(activeSubscription())).handler);
         const { user } = renderWithApp(<PremiumPage />, { user: premiumAuthUser() });
 
-        await user.click(await screen.findByRole('button', { name: 'Try camera recognition' }));
+        await user.click(await screen.findByRole('link', { name: 'Try camera recognition' }));
 
         expect(currentLocation()).toBe('/recognize');
     });
@@ -101,7 +101,7 @@ describe('PremiumPage', () => {
         servePlan();
         const { user } = renderWithApp(<PremiumPage />, { user: authUser() });
 
-        await user.click(await screen.findByRole('button', { name: 'See how it works' }));
+        await user.click(await screen.findByRole('link', { name: 'See how it works' }));
 
         expect(currentLocation()).toBe('/recognize');
     });

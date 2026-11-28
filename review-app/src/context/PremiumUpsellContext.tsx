@@ -6,7 +6,6 @@ import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { setPremiumRequiredHandler } from '../services/apiClient';
-import { PREMIUM_COLOR } from '../utils/subscription';
 
 interface PremiumUpsellContextType {
     /** Opens the "This is a Premium feature" dialog (it also opens automatically on any 402 from the API). */
@@ -54,16 +53,16 @@ export function PremiumUpsellProvider({ children }: PremiumUpsellProviderProps) 
         <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" aria-labelledby="premium-upsell-title">
             <DialogTitle id="premium-upsell-title">
                 <Stack direction="row" spacing={1} alignItems="center">
-                    <WorkspacePremiumIcon sx={{ color: PREMIUM_COLOR }} />
+                    <WorkspacePremiumIcon sx={{ color: 'premium.main' }} />
                     <span>This is a Premium feature</span>
                 </Stack>
             </DialogTitle>
-            <DialogContent dividers>
+            <DialogContent>
                 <Typography variant="body2" color="text.secondary">
                     Subscribe to Premium to unlock it, along with every other Premium feature. You can cancel any time.
                 </Typography>
             </DialogContent>
-            <DialogActions>
+            <DialogActions sx={{ px: 3, pb: 2.5 }}>
                 <Button color="inherit" onClick={() => setOpen(false)}>Not now</Button>
                 <Button variant="contained" onClick={handleSeePremium}>See Premium</Button>
             </DialogActions>

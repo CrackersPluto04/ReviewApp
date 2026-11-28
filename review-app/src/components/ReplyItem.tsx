@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Avatar, Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Avatar, Box, Button, CircularProgress, IconButton, Link, Stack, Tooltip, Typography } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink } from "react-router-dom";
 import { ReplyDto } from "../types/types";
 import { reviewReplyService } from "../services/ReviewReplyService";
 import { useReplyList } from "../hooks/useReplyList";
 import { ReplyForm } from "./ReplyForm";
+import { formatDay } from "../utils/format";
 
 type ReplyItemProps = {
     reply: ReplyDto;
@@ -29,12 +30,12 @@ type ReplyItemProps = {
 };
 
 /**
- * One reply of a thread, with its author, text and the owner's delete button. A layer 2 reply also holds its
+ * One reply of a thread, with its author (avatar and name link to the profile), date, text and the owner's
+ * delete button. A layer 2 reply also holds its
  * own layer 3 children (loaded on demand, "load more" style) and a form to answer it. A deleted reply is shown as
  * a "This reply was deleted" placeholder while it still has answers. Reply text is plain text, never HTML.
  */
 export function ReplyItem({ reply, reviewId, layer, canReply, onDeleted, onEmptied, onCountChange, highlighted, focusChild }: ReplyItemProps) {
-    const navigate = useNavigate();
     const children = useReplyList(reviewId, reply.id, focusChild ? [focusChild] : undefined);
     const rootRef = useRef<HTMLDivElement>(null);
 
@@ -52,9 +53,7 @@ export function ReplyItem({ reply, reviewId, layer, canReply, onDeleted, onEmpti
         }
     }, []);
 
-    const handleUserClick = () => {
-        if (reply.username) navigate(`/profile/${encodeURIComponent(reply.username)}`);
-    };
+    const profilePath = reply.username ? `/profile/${encodeURIComponent(reply.username)}` : '';
 
     const handleToggleChildren = () => {
         if (!showChildren && !children.loaded) children.loadMore();
@@ -96,17 +95,15 @@ export function ReplyItem({ reply, reviewId, layer, canReply, onDeleted, onEmpti
 
     return <Box ref={rootRef} sx={{
         display: 'flex', gap: 1.5, py: 1,
-        ...(highlighted && { bgcolor: 'action.selected', borderRadius: 1, px: 1, mx: -1 })
+        ...(highlighted && { bgcolor: 'action.selected', borderRadius: 2, px: 1, mx: -1 })
     }}>
         {reply.isDeleted ? (
             <Avatar sx={{ width: 32, height: 32 }} />
         ) : (
-            <Avatar
-                alt={reply.username ?? undefined}
-                src={reply.profilePictureUrl ?? undefined}
-                onClick={handleUserClick}
-                sx={{ width: 32, height: 32, cursor: 'pointer' }}
-            />
+            // The name is the same link, so the avatar is skipped by the keyboard
+            <Box component={RouterLink} to={profilePath} tabIndex={-1} sx={{ lineHeight: 0, flexShrink: 0 }}>
+                <Avatar alt={reply.username ?? undefined} src={reply.profilePictureUrl ?? undefined} sx={{ width: 32, height: 32 }} />
+            </Box>
         )}
 
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -117,17 +114,17 @@ export function ReplyItem({ reply, reviewId, layer, canReply, onDeleted, onEmpti
                     </Typography>
                 ) : (
                     <>
-                        <Typography variant="subtitle2" fontWeight="bold" onClick={handleUserClick} sx={{ cursor: 'pointer' }}>
+                        <Link component={RouterLink} to={profilePath} color="inherit" underline="hover" variant="subtitle2" fontWeight={700}>
                             {reply.username}
-                        </Typography>
+                        </Link>
                         <Typography variant="caption" color="text.secondary">
-                            {reply.createdAt}
+                            {formatDay(reply.createdAt)}
                         </Typography>
                     </>
                 )}
 
                 {reply.isOwner && (
-                    <Tooltip title="Delete Reply">
+                    <Tooltip title="Delete reply">
                         <span>
                             <IconButton size="small" color="error" aria-label="Delete reply" onClick={handleDelete} disabled={deleting}>
                                 <DeleteIcon fontSize="small" />

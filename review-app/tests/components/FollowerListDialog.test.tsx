@@ -6,8 +6,7 @@ import { server } from '../support/server';
 import { apiError, capture, deferred, ok } from '../support/api';
 import { authUser, compactUser } from '../support/builders';
 import { currentLocation, renderWithApp } from '../support/render';
-import { stubAlert, stubConfirm } from '../support/browser';
-import { knownIssue } from '../support/known-issue';
+import { stubConfirm } from '../support/browser';
 
 type Props = Parameters<typeof FollowerListDialog>[0];
 
@@ -59,12 +58,12 @@ describe('FollowerListDialog', () => {
         expect(await screen.findByText('No following found.')).toBeInTheDocument();
     });
 
-    it('shows a spinner, then the error', async () => {
+    it('shows loading rows, then the error', async () => {
         const response = deferred(() => apiError(500, 'Could not load followers.'));
         server.use(capture('get', 'User/:username/followers', () => response.promise).handler);
         renderList();
 
-        expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+        expect(await screen.findByRole('status', { name: 'Loading followers' })).toBeInTheDocument();
         response.release();
         expect(await screen.findByText('Could not load followers.')).toBeInTheDocument();
     });
@@ -106,7 +105,8 @@ describe('FollowerListDialog', () => {
             const { user, onFollowingCountChanged } = renderList({ type: 'following' });
             await screen.findByText('bob');
 
-            await user.click(within(row('bob')).getByRole('button', { name: 'Unfollow' }));
+            // The buttons appear once the session is known
+            await user.click(await within(row('bob')).findByRole('button', { name: 'Unfollow' }));
             expect(within(row('bob')).getByRole('button', { name: 'Follow' })).toBeInTheDocument();
             await waitFor(() => expect(unfollow.calls).toHaveLength(1));
 
@@ -121,7 +121,7 @@ describe('FollowerListDialog', () => {
             const { user, onFollowingCountChanged } = renderList();
             await screen.findByText('bob');
 
-            await user.click(within(row('bob')).getByRole('button', { name: 'Follow' }));
+            await user.click(await within(row('bob')).findByRole('button', { name: 'Follow' }));
 
             expect(await screen.findByText('You already follow this user.')).toBeInTheDocument();
             expect(within(row('bob')).getByRole('button', { name: 'Follow' })).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe('FollowerListDialog', () => {
             const { user, onFollowingCountChanged } = renderList({ username: 'carol' });
             await screen.findByText('bob');
 
-            await user.click(within(row('bob')).getByRole('button', { name: 'Follow' }));
+            await user.click(await within(row('bob')).findByRole('button', { name: 'Follow' }));
 
             expect(onFollowingCountChanged).not.toHaveBeenCalled();
         });
@@ -148,18 +148,13 @@ describe('FollowerListDialog', () => {
             await waitFor(() => expect(within(row('alice')).queryByRole('button')).not.toBeInTheDocument());
         });
 
-        it('asks a visitor to log in', async () => {
-            const alert = stubAlert();
+        it('offers a visitor no follow buttons', async () => {
             serveList('followers', [compactUser({ id: 21, username: 'bob' })]);
-            const follow = capture('post', 'Follower/21/follow', ok({}));
-            server.use(follow.handler);
-            const { user } = renderList({}, null);
+            renderList({}, null);
             await screen.findByText('bob');
 
-            await user.click(within(row('bob')).getByRole('button', { name: 'Follow' }));
-
-            expect(alert).toHaveBeenCalledWith('You must be logged in to do this.');
-            expect(follow.calls).toHaveLength(0);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            expect(within(row('bob')).queryByRole('button')).not.toBeInTheDocument();
         });
     });
 
@@ -215,7 +210,7 @@ describe('FollowerListDialog', () => {
         });
     });
 
-    knownIssue('W18', 'an earlier error is gone when the list is opened again', async () => {
+    it('an earlier error is gone when the list is opened again', async () => {
         let fail = true;
         server.use(capture('get', 'User/:username/followers', () => fail ? apiError(500, 'Could not load followers.') : HttpResponse.json([compactUser({ username: 'bob' })])).handler);
         const handlers = { onClose: vi.fn() };

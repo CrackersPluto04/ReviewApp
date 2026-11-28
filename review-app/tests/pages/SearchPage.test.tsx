@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/preact';
+import { screen, within } from '@testing-library/preact';
 import { HttpResponse } from 'msw';
 import { SearchPage } from '../../src/pages/SearchPage';
 import { server } from '../support/server';
 import { apiError, capture, deferred } from '../support/api';
-import { movie, paged } from '../support/builders';
+import { album, movie, paged, series } from '../support/builders';
 import { currentLocation, renderWithApp } from '../support/render';
 import { serveStats } from '../support/handlers';
-import { knownIssue } from '../support/known-issue';
 
 function serve(what: string, respond: (req: { url: URL }) => Response | Promise<Response>) {
     const endpoint = capture('get', `Media/search/${what}`, respond);
@@ -22,18 +21,28 @@ describe('SearchPage', () => {
     it('asks for a query when there is none', () => {
         renderWithApp(<SearchPage />, { route: '/search' });
 
-        expect(screen.getByText('Type something above to start searching!')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Search' })).toBeInTheDocument();
+        expect(screen.getByText('Search movies, series and music')).toBeInTheDocument();
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     });
 
-    it('searches every media type for the query in the URL', async () => {
+    it('searches every media type for the query in the URL, grouped by type', async () => {
         serveStats();
-        const all = serve('all', () => results(['Dune', 'Dune: Part Two'], { totalCount: 2 }));
+        const all = serve('all', () => HttpResponse.json(paged(
+            [movie({ title: 'Dune' }), movie({ title: 'Dune: Part Two' }), series({ title: 'Dune: Prophecy' })],
+            { totalCount: 3 },
+        )));
         renderWithApp(<SearchPage />, { route: '/search?q=dune&type=all&page=1' });
 
-        expect(await screen.findByText('Dune: Part Two')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Results for “dune”' })).toBeInTheDocument();
+        const movies = await screen.findByRole('region', { name: 'Movies' });
+        expect(within(movies).getByText('Dune: Part Two')).toBeInTheDocument();
+        expect(within(screen.getByRole('region', { name: 'Series' })).getByText('Dune: Prophecy')).toBeInTheDocument();
+        // A type without results gets no section
+        expect(screen.queryByRole('region', { name: 'Music' })).not.toBeInTheDocument();
         expect(all.last.url.searchParams.get('query')).toBe('dune');
-        expect(screen.getByRole('tab', { name: 'Any (2)' })).toHaveAttribute('aria-selected', 'true');
-        expect(screen.getByPlaceholderText('Search...')).toHaveValue('dune');
+        expect(screen.getByRole('tab', { name: 'All (3)' })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByPlaceholderText('Search movies, series and music...')).toHaveValue('dune');
     });
 
     it('searches one type on its page', async () => {
@@ -41,11 +50,12 @@ describe('SearchPage', () => {
         const movies = serve('movie', () => results(['Dune'], { totalCount: 31, totalPages: 4 }));
         renderWithApp(<SearchPage />, { route: '/search?q=dune&type=movie&page=3' });
 
-        expect(await screen.findByText('Dune')).toBeInTheDocument();
+        const grid = await screen.findByRole('list', { name: 'Search results' });
+        expect(within(grid).getByText('Dune')).toBeInTheDocument();
         expect(movies.last.url.searchParams.get('page')).toBe('3');
         expect(screen.getByRole('tab', { name: 'Movies (31)' })).toHaveAttribute('aria-selected', 'true');
-        // Pagination above and below the list
-        expect(screen.getAllByRole('button', { name: 'page 3' })).toHaveLength(2);
+        expect(screen.getByText('Page 3 of 4')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'page 3' })).toHaveAttribute('aria-current', 'page');
     });
 
     it('switches type from the tabs, back to page 1', async () => {
@@ -67,58 +77,61 @@ describe('SearchPage', () => {
         const { user } = renderWithApp(<SearchPage />, { route: '/search?q=x&type=series&page=1' });
         await screen.findByText('Page 1');
 
-        await user.click(screen.getAllByRole('button', { name: 'Go to page 2' })[0]);
+        await user.click(screen.getByRole('button', { name: 'Go to page 2' }));
 
         expect(await screen.findByText('Page 2')).toBeInTheDocument();
         expect(currentLocation()).toBe('/search?q=x&type=series&page=2');
     });
 
-    it('offers the per-type results below a mixed search', async () => {
+    it('opens a type\'s full results from its group', async () => {
         serveStats();
-        serve('all', () => results(['Dune']));
+        serve('all', () => HttpResponse.json(paged([movie({ title: 'Dune' }), album({ title: 'Dune (Soundtrack)' })])));
         serve('music', () => HttpResponse.json({ items: [] }));
         const { user } = renderWithApp(<SearchPage />, { route: '/search?q=dune' });
         await screen.findByText('Dune');
 
-        await user.click(screen.getByRole('button', { name: 'See all Music' }));
+        await user.click(screen.getByRole('button', { name: 'See all music' }));
 
         expect(currentLocation()).toBe('/search?q=dune&type=music&page=1');
-        expect(await screen.findByText('No results found. Try a different search.')).toBeInTheDocument();
+        expect(await screen.findByText('No results found')).toBeInTheDocument();
     });
 
-    it('disables the tabs while loading', async () => {
+    it('shows loading tiles while searching', async () => {
         const response = deferred(() => results([]));
         serve('all', () => response.promise);
         renderWithApp(<SearchPage />, { route: '/search?q=dune' });
 
-        expect(await screen.findByRole('progressbar')).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: 'Music' })).toBeDisabled();
+        expect(await screen.findByRole('status', { name: 'Loading search results' })).toBeInTheDocument();
         response.release();
-        expect(await screen.findByText('No results found. Try a different search.')).toBeInTheDocument();
+        expect(await screen.findByText('No results found')).toBeInTheDocument();
     });
 
-    it('shows the search error', async () => {
-        serve('all', () => HttpResponse.json({ error: 'TMDb is not available.' }, { status: 503 }));
-        renderWithApp(<SearchPage />, { route: '/search?q=dune' });
-
-        expect(await screen.findByText('TMDb is not available.')).toBeInTheDocument();
-    });
-
-    knownIssue('W8', 'a successful search after a failed one no longer shows the error', async () => {
+    it('shows the search error with a retry', async () => {
         serveStats();
         let fail = true;
-        serve('movie', () => fail ? apiError(503, 'TMDb is not available.') : results([]));
+        serve('all', () => fail ? HttpResponse.json({ error: 'TMDb is not available.' }, { status: 503 }) : results(['Dune']));
+        const { user } = renderWithApp(<SearchPage />, { route: '/search?q=dune' });
+
+        expect(await screen.findByText('TMDb is not available.')).toBeInTheDocument();
+        fail = false;
+        await user.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(await screen.findByText('Dune')).toBeInTheDocument();
+    });
+
+    it('a successful search after a failed one no longer shows the error', async () => {
+        serveStats();
+        serve('movie', () => apiError(503, 'TMDb is not available.'));
         serve('series', () => results([]));
         const { user } = renderWithApp(<SearchPage />, { route: '/search?q=dune&type=movie' });
         await screen.findByText('TMDb is not available.');
 
-        fail = false;
         await user.click(screen.getByRole('tab', { name: /^Series/ }));
 
-        expect(await screen.findByText('No results found. Try a different search.')).toBeInTheDocument();
+        expect(await screen.findByText('No results found')).toBeInTheDocument();
+        expect(screen.queryByText('TMDb is not available.')).not.toBeInTheDocument();
     });
 
-    knownIssue('W8', 'a failed search shows its error instead of the previous results', async () => {
+    it('a failed search shows its error instead of the previous results', async () => {
         serveStats();
         serve('movie', () => results(['Old result']));
         serve('series', () => apiError(503, 'TMDb is not available.'));
@@ -131,13 +144,30 @@ describe('SearchPage', () => {
         expect(screen.queryByText('Old result')).not.toBeInTheDocument();
     });
 
-    knownIssue('W8', 'the mixed search pages like the others', async () => {
+    it('the mixed search is one page without a pager', async () => {
         serveStats();
-        const all = serve('all', () => results(['Dune'], { totalPages: 2 }));
+        // The API reports its item count as the page count of the mixed search
+        serve('all', () => results(['Dune'], { totalPages: 15 }));
         renderWithApp(<SearchPage />, { route: '/search?q=dune&type=all&page=2' });
         await screen.findByText('Dune');
 
-        // The pagination is shown, but page 2 asks the API for page 1
-        expect(all.last.url.searchParams.get('page')).toBe('2');
+        expect(screen.queryByRole('navigation', { name: 'pagination navigation' })).not.toBeInTheDocument();
+    });
+
+    it('drops the answer of a search that a newer one replaced', async () => {
+        serveStats();
+        const slow = deferred(() => results(['Slow movie']));
+        serve('movie', () => slow.promise);
+        serve('series', () => results(['Fast series']));
+        const { user } = renderWithApp(<SearchPage />, { route: '/search?q=dune&type=movie' });
+        await screen.findByRole('status', { name: 'Loading search results' });
+
+        await user.click(screen.getByRole('tab', { name: /^Series/ }));
+        expect(await screen.findByText('Fast series')).toBeInTheDocument();
+        slow.release();
+
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(screen.queryByText('Slow movie')).not.toBeInTheDocument();
+        expect(screen.getByText('Fast series')).toBeInTheDocument();
     });
 });

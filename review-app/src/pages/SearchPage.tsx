@@ -1,125 +1,128 @@
-import { useState, useEffect } from 'preact/hooks';
 import { useSearchParams } from 'react-router-dom';
-import { Box, Typography, Tabs, Tab, CircularProgress, Button } from '@mui/material';
+import { Box, Button, Stack, Tab, Tabs, Typography } from '@mui/material';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import SearchIcon from '@mui/icons-material/Search';
+import SearchOffIcon from '@mui/icons-material/SearchOff';
 import { SearchBar } from '../components/SearchBar';
-import { MediaCard } from '../components/MediaCard';
+import { MediaGrid } from '../components/MediaGrid';
+import { PageHeader } from '../components/PageHeader';
+import { EmptyState, LoadError } from '../components/StatusStates';
+import { MAX_PAGES, MyPagination } from '../components/MyPagination';
 import { mediaService } from '../services/MediaService';
-import { MyPagination } from '../components/MyPagination';
+import { usePagedList } from '../hooks/usePagedList';
 import { MediaDto } from '../types/types';
+
+type SearchType = 'all' | 'movie' | 'series' | 'music';
+
+const SEARCH_TYPES: SearchType[] = ['all', 'movie', 'series', 'music'];
+
+/** The mixed search's groups, in the order the API returns them (up to 5 of each). */
+const GROUPS: { mediaType: number; title: string; type: SearchType }[] = [
+    { mediaType: 0, title: 'Movies', type: 'movie' },
+    { mediaType: 1, title: 'Series', type: 'series' },
+    { mediaType: 2, title: 'Music', type: 'music' },
+];
+
+function search(query: string, type: SearchType, page: number) {
+    switch (type) {
+        case 'movie': return mediaService.searchMovies(query, page);
+        case 'series': return mediaService.searchSeries(query, page);
+        case 'music': return mediaService.searchMusic(query, page);
+        default: return mediaService.searchAll(query);
+    }
+}
 
 /**
  * Media search results (`/search`) with a tab per type. The query, type and page live in the URL (`q`, `type` of
  * `all`, `movie`, `series` or `music`, `page`), so a search can be linked and the back button works.
  *
- * The "Any" search is a single page without paging. The music tab shows no result count in its label, because
- * its page count is an estimate (see `MediaService.searchMusic`).
+ * The "All" search is the API's single page of up to 5 titles per type, shown grouped by type with a link to each
+ * type's full results; it has no pager (the API ignores `page` there). The typed searches are paged grids. The
+ * music tab shows no result count in its label, because its page count is an estimate (see
+ * `MediaService.searchMusic`). Loading, failure and stale answers are handled by {@link usePagedList}.
  */
 export function SearchPage() {
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const [results, setResults] = useState<MediaDto[]>([]);
-    const [totalCount, setTotalCount] = useState(0);
-    const [totalPages, setTotalPages] = useState(1);
-
-    const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState('');
-
     const query = searchParams.get('q') || '';
-    const currentType = searchParams.get('type') || 'all';
-    const page = Number.parseInt(searchParams.get('page') || '1', 10);
+    const rawType = searchParams.get('type') as SearchType;
+    const type: SearchType = SEARCH_TYPES.includes(rawType) ? rawType : 'all';
+    const page = type === 'all' ? 1 : Number.parseInt(searchParams.get('page') || '1', 10);
 
-    useEffect(() => {
-        if (!query) return;
+    const results = usePagedList<MediaDto>(() => search(query, type, page), `${query}|${type}|${page}`, query !== '');
 
-        const fetchData = async () => {
-            setLoading(true);
-            let res;
+    const go = (nextType: SearchType, nextPage = 1) =>
+        setSearchParams({ q: query, type: nextType, page: nextPage.toString() });
 
-            switch (currentType) {
-                case 'movie':
-                    res = await mediaService.searchMovies(query, page);
-                    break;
-                case 'series':
-                    res = await mediaService.searchSeries(query, page);
-                    break;
-                case 'music':
-                    res = await mediaService.searchMusic(query, page);
-                    break;
-                default:
-                    res = await mediaService.searchAll(query);
-                    break;
-            }
-
-            if (res.success) {
-                setResults(res.data.items);
-                setTotalCount(res.data.totalCount);
-                setTotalPages(res.data.totalPages);
-            }
-            else
-                setErrorMessage(res.message);
-
-            setLoading(false);
-        };
-
-        fetchData();
-    }, [query, currentType, page]);
-
-    const handlePageChange = (_event: any, newPage: number) => {
-        setSearchParams({ q: query, type: currentType, page: newPage.toString() });
+    const handlePageChange = (_event: unknown, newPage: number) => {
+        go(type, newPage);
+        window.scrollTo({ top: 0 });
     };
 
-    const handleTabChange = (_event: Event, newValue: string) => {
-        setSearchParams({ q: query, type: newValue, page: '1' });
-    };
+    const count = (tab: SearchType) => tab === type && !results.loading && !results.error ? ` (${results.totalCount})` : '';
 
     return <Box>
-        <Box sx={{ mb: 4, display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Typography variant="h6" sx={{ minWidth: 150 }}>
-                Search results for:
-            </Typography>
+        <PageHeader title={query ? `Results for “${query}”` : 'Search'} />
 
-            <Box sx={{ flexGrow: 1 }}>
-                <SearchBar defaultType={currentType as any} defaultQuery={query} />
-            </Box>
+        <Box sx={{ mb: 3, maxWidth: 760 }}>
+            {/* Remounted per query, so going back to an earlier search shows its text */}
+            <SearchBar key={query} defaultType={type} defaultQuery={query} placeholder="Search movies, series and music..." />
         </Box>
 
-        <Tabs value={currentType} onChange={handleTabChange} variant="fullWidth" sx={{ mb: 2, borderBottom: 1, borderTop: 1, borderColor: 'divider' }}>
-            <Tab label={"Any" + (currentType === 'all' && !loading ? ` (${totalCount})` : '')} value="all" disabled={loading} />
-            <Tab label={"Movies" + (currentType === 'movie' && !loading ? ` (${totalCount})` : '')} value="movie" disabled={loading} />
-            <Tab label={"Series" + (currentType === 'series' && !loading ? ` (${totalCount})` : '')} value="series" disabled={loading} />
-            <Tab label="Music" value="music" disabled={loading} />
-        </Tabs>
-
-        {totalPages > 1 && !loading &&
-            <MyPagination page={page} totalPages={totalPages} onPageChange={handlePageChange} size="medium" mt={2} mb={2} />}
-
-        {loading ? (
-            <Box display="flex" justifyContent="center" mt={4}><CircularProgress /></Box>
-        ) : results.length > 0 ? (
-            results.map((item) => (
-                <MediaCard key={item.id} media={item} />
-            ))
-        ) : (
-            <Typography textAlign="center" mt={4} color={errorMessage ? "error" : "text.secondary"}>
-                {query ? errorMessage || "No results found. Try a different search." : "Type something above to start searching!"}
-            </Typography>
+        {query && (
+            <Tabs value={type} onChange={(_: Event, next: SearchType) => go(next)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
+                <Tab label={`All${count('all')}`} value="all" />
+                <Tab label={`Movies${count('movie')}`} value="movie" />
+                <Tab label={`Series${count('series')}`} value="series" />
+                <Tab label="Music" value="music" />
+            </Tabs>
         )}
 
-        {totalPages > 1 && !loading &&
-            <MyPagination page={page} totalPages={totalPages} onPageChange={handlePageChange} size="large" />}
-
-        {currentType === 'all' && results.length > 0 && !loading && (
-            <Box display="flex" justifyContent="center" mt={4} gap={2}>
-                <Button variant="outlined" onClick={() => setSearchParams({ q: query, type: 'movie', page: '1' })}>
-                    See all Movies
-                </Button>
-                <Button variant="outlined" onClick={() => setSearchParams({ q: query, type: 'series', page: '1' })}>
-                    See all Series
-                </Button>
-                <Button variant="outlined" onClick={() => setSearchParams({ q: query, type: 'music', page: '1' })}>
-                    See all Music
-                </Button>
-            </Box>
-        )}
+        {!query ? (
+            <EmptyState icon={SearchIcon} title="Search movies, series and music" description="Type a title above to start." />
+        ) : results.loading ? (
+            <MediaGrid items={[]} loading label="Search results" skeletonCount={type === 'all' ? 6 : 12} square={type === 'music'} />
+        ) : results.error ? (
+            <LoadError message={results.error} onRetry={results.retry} />
+        ) : results.items.length === 0 ? (
+            <EmptyState icon={SearchOffIcon} title="No results found" description="Check the spelling or try another title." />
+        ) : type === 'all' ? (
+            <GroupedResults items={results.items} onSeeAll={go} />
+        ) : <>
+            {results.totalPages > 1 && (
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                    Page {page} of {Math.min(results.totalPages, MAX_PAGES)}
+                </Typography>
+            )}
+            <MediaGrid items={results.items} label="Search results" />
+            {results.totalPages > 1 && <MyPagination page={page} totalPages={results.totalPages} onPageChange={handlePageChange} size="large" />}
+        </>}
     </Box>
+}
+
+type GroupedResultsProps = {
+    items: MediaDto[];
+    /** Opens a type's own, paged results. */
+    onSeeAll: (type: SearchType) => void;
+};
+
+/** The mixed search's titles in one section per media type that has any, each with a "See all" button. */
+function GroupedResults({ items, onSeeAll }: GroupedResultsProps) {
+    return <Stack spacing={5}>
+        {GROUPS.map(group => {
+            const groupItems = items.filter(m => m.mediaType === group.mediaType);
+            if (groupItems.length === 0) return null;
+
+            const headingId = `search-group-${group.type}`;
+            return <Box component="section" key={group.type} aria-labelledby={headingId}>
+                <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.5 }}>
+                    <Typography id={headingId} variant="h5" component="h2">{group.title}</Typography>
+                    <Button endIcon={<ArrowForwardIcon />} onClick={() => onSeeAll(group.type)}>
+                        See all {group.title.toLowerCase()}
+                    </Button>
+                </Stack>
+                <MediaGrid items={groupItems} label={group.title} />
+            </Box>
+        })}
+    </Stack>
 }

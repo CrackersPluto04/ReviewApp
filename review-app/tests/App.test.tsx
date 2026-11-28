@@ -6,7 +6,7 @@ import { server } from './support/server';
 import { capture, ok } from './support/api';
 import { authUser, movie, paged, plan, premiumAuthUser, profileReview, recognitionAllowance, unlocked, userProfile } from './support/builders';
 import { currentLocation, renderApp } from './support/render';
-import { serveMediaReviews, serveStats } from './support/handlers';
+import { serveHome, serveMediaReviews, serveStats } from './support/handlers';
 
 /**
  * The route table of src/App.tsx: every URL renders its page inside the shared chrome.
@@ -14,15 +14,16 @@ import { serveMediaReviews, serveStats } from './support/handlers';
  */
 describe('App routes', () => {
     it.each([
-        ['/login', () => screen.findByRole('heading', { name: 'Login to your account' })],
+        ['/login', () => screen.findByRole('heading', { name: 'Log in to your account' })],
         ['/home', () => screen.findByRole('heading', { name: /Welcome to THE Review App!/ })],
-        ['/search', () => screen.findByText('Type something above to start searching!')],
+        ['/search', () => screen.findByText('Search movies, series and music')],
         ['/premium', () => screen.findByRole('heading', { name: 'THE Review App Premium' })],
         ['/subscription/return?status=cancelled', () => screen.findByRole('heading', { name: 'Checkout cancelled' })],
         ['/verify-email', () => screen.findByRole('heading', { name: 'Email verification' })],
         ['/confirm-email-change', () => screen.findByRole('heading', { name: 'Confirm new email address' })],
     ])('%s', async (route, findPage) => {
         server.use(capture('get', 'Subscription/plan', ok(plan())).handler);
+        serveHome();
         renderApp(route);
 
         expect(await findPage()).toBeInTheDocument();
@@ -90,6 +91,7 @@ describe('App routes', () => {
     });
 
     it.each(['/', '/nope', '/profile'])('sends %s to /home', async route => {
+        serveHome();
         renderApp(route);
 
         expect(await screen.findByRole('heading', { name: /Welcome to THE Review App!/ })).toBeInTheDocument();
@@ -98,19 +100,24 @@ describe('App routes', () => {
 });
 
 describe('App', () => {
-    it('starts in light mode and remembers the toggled theme', async () => {
+    it('follows the system theme at first and remembers a chosen one', async () => {
+        serveHome();
         const { user, unmount } = renderApp('/home');
         await screen.findByRole('heading', { name: /Welcome/ });
-        expect(screen.getByTestId('Brightness4Icon')).toBeInTheDocument();
+        // jsdom reports no dark preference, so System means the light cream page
+        expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(251, 246, 236)');
 
-        await user.click(screen.getByTestId('Brightness4Icon').closest('button')!);
+        await user.click(screen.getByRole('button', { name: 'Theme' }));
+        await user.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
 
-        expect(screen.getByTestId('Brightness7Icon')).toBeInTheDocument();
+        expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(29, 27, 25)');
         expect(localStorage.getItem('theme')).toBe('dark');
         unmount();
 
+        serveHome();
         renderApp('/home');
-        expect(await screen.findByTestId('Brightness7Icon')).toBeInTheDocument();
+        await screen.findByRole('heading', { name: /Welcome/ });
+        expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(29, 27, 25)');
     });
 
     it('renders with the browser router at the current URL', async () => {
@@ -150,7 +157,7 @@ describe('App', () => {
 
         await user.click(await screen.findByRole('button', { name: /Subscribe for/ }));
 
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument());
         expect(screen.queryByRole('button', { name: 'Recognize' })).not.toBeInTheDocument();
     });
 });

@@ -1,6 +1,7 @@
 import { AuthUser } from "../context/AuthContext";
 import { PlanDto } from "../types/types";
 import { TIER_COLORS } from "./achievements";
+import { UI_LOCALE } from "./format";
 
 /** The Premium accent: the same gold as the achievement tiers, readable on both light and dark backgrounds. */
 export const PREMIUM_COLOR = TIER_COLORS.Gold;
@@ -25,21 +26,22 @@ export function hasFeature(user: AuthUser | null, featureKey: string): boolean {
 }
 
 /**
- * The plan's price line, e.g. "€4.99 / month". Must match the price at the payment provider; the API only reports it.
+ * The plan's price line, e.g. "€4.99 / month", in English (`UI_LOCALE`) like the rest of the UI. Must match the price
+ * at the payment provider; the API only reports it.
  * @param plan The plan from `SubscriptionService.getPlan`.
  */
 export function formatPrice(plan: PlanDto): string {
-    const price = new Intl.NumberFormat(undefined, { style: 'currency', currency: plan.currency }).format(plan.priceAmount);
+    const price = new Intl.NumberFormat(UI_LOCALE, { style: 'currency', currency: plan.currency }).format(plan.priceAmount);
     return `${price} / ${plan.interval}`;
 }
 
 /**
- * Formats a subscription date. Stored in UTC, shown as a local date. Such a date can end with a dot in some
- * locales, so it should never end a sentence.
+ * Formats a subscription date. Stored in UTC, shown as a local date in English (`UI_LOCALE`), e.g.
+ * "March 10, 2026".
  * @param isoDate The ISO 8601 timestamp from the API.
  * @returns The long date, or an empty string when there is none.
  */
 export function formatSubscriptionDate(isoDate?: string | null): string {
     if (!isoDate) return '';
-    return new Date(isoDate).toLocaleDateString(undefined, { dateStyle: 'long' });
+    return new Date(isoDate).toLocaleDateString(UI_LOCALE, { dateStyle: 'long' });
 }

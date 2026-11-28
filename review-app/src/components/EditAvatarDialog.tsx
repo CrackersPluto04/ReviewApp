@@ -1,44 +1,45 @@
-import { Dialog, DialogTitle, DialogContent, Typography, TextField, Box, Avatar, DialogActions, Button } from "@mui/material";
-import { useState } from "preact/hooks";
+import { Avatar, Box, TextField } from "@mui/material";
+import { useEffect, useState } from "preact/hooks";
+import { FormDialog } from "./FormDialog";
 
 type EditAvatarDialogProps = {
     open: boolean;
     onClose: () => void;
-    /** The picture URL the field starts with; read once, when the component first renders. */
+    /** The picture URL the field starts with each time the dialog opens. */
     currentAvatarUrl: string;
     /** Receives the URL as typed; the caller saves it and closes the dialog. */
     onSave: (newUrl: string) => void;
 };
 
-/** Sets the profile picture from a pasted image URL (pictures are not uploaded), with a live preview. */
+/**
+ * Sets the profile picture from a pasted image URL (pictures are not uploaded), with a live preview. Every
+ * opening starts from the current picture, so a cancelled edit doesn't come back.
+ */
 export function EditAvatarDialog({ open, onClose, currentAvatarUrl = '', onSave }: EditAvatarDialogProps) {
     const [newAvatarUrl, setNewAvatarUrl] = useState(currentAvatarUrl);
 
-    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-        <DialogTitle>
-            Update Profile Picture
-        </DialogTitle>
+    useEffect(() => {
+        if (open) setNewAvatarUrl(currentAvatarUrl);
+    }, [open]);
 
-        <DialogContent dividers>
-            <Typography variant="body2" color="text.secondary" mb={2}>
-                Paste a direct link (url) to an image.
-            </Typography>
-            <TextField
-                fullWidth
-                label="Image URL"
-                value={newAvatarUrl}
-                onChange={(e: any) => setNewAvatarUrl(e.target.value)}
-            />
-            {newAvatarUrl && (
-                <Box mt={3} display="flex" justifyContent="center">
-                    <Avatar src={newAvatarUrl} sx={{ width: 100, height: 100 }} />
-                </Box>
-            )}
-        </DialogContent>
-
-        <DialogActions>
-            <Button onClick={onClose} color="inherit">Cancel</Button>
-            <Button onClick={() => onSave(newAvatarUrl)} variant="contained">Save</Button>
-        </DialogActions>
-    </Dialog>
+    return <FormDialog
+        open={open}
+        onClose={onClose}
+        title="Update profile picture"
+        description="Paste a direct link to an image; the preview shows how it will look."
+        onSubmit={() => onSave(newAvatarUrl)}
+        submitLabel="Save"
+    >
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2.5 }}>
+            <Avatar src={newAvatarUrl || undefined} sx={{ width: 112, height: 112, border: 4, borderColor: 'surface.sand' }} />
+        </Box>
+        <TextField
+            fullWidth
+            autoFocus
+            label="Image URL"
+            value={newAvatarUrl}
+            onChange={(e: any) => setNewAvatarUrl(e.target.value)}
+            placeholder="https://..."
+        />
+    </FormDialog>
 }

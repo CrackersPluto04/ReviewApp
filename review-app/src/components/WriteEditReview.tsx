@@ -1,25 +1,53 @@
-import { Alert, Box, Button, Card, CardMedia, CircularProgress, FormControl, Grid, InputLabel, MenuItem, Select, Slider, Snackbar, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Paper, Skeleton, Slider, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import LockIcon from "@mui/icons-material/Lock";
+import PublicIcon from "@mui/icons-material/Public";
+import GroupIcon from "@mui/icons-material/Group";
 import { MediaDto } from "../types/types";
 import { useEffect, useState } from "preact/hooks";
 import { reviewService } from "../services/ReviewService";
+import { scoreColor } from "../utils/score";
+import { ScoreBadge } from "./ScoreBadge";
+import { LoadError } from "./StatusStates";
 
 type WriteEditReviewProps = {
     media: MediaDto;
 };
 
+const MAX_REVIEW = 500;
+const MAX_PROS_CONS = 250;
+
+const SCORE_MARKS = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: i === 0 || i === 4 || i === 9 ? String(i + 1) : undefined }));
+
+/** The visibility levels as the API numbers them, with what each one means for the reader. */
+const VISIBILITY = [
+    { value: 1, label: 'Public', icon: <PublicIcon fontSize="small" />, hint: 'Anyone can read it, and it counts toward the title\'s score.' },
+    { value: 2, label: 'Followers only', icon: <GroupIcon fontSize="small" />, hint: 'Only the people who follow you can read it.' },
+    { value: 0, label: 'Private', icon: <LockIcon fontSize="small" />, hint: 'Only you can read it. Private reviews can\'t be replied to.' },
+];
+
+/** The outcome of the last save; it stays set while the snackbar closes, so the closing toast keeps its text. */
+type Toast = { message: string; severity: 'success' | 'error'; open: boolean };
+
+/** A character counter for a field's helper text, right-aligned. */
+function counter(length: number, max: number) {
+    return <Box component="span" sx={{ display: 'block', textAlign: 'right' }}>{length} / {max}</Box>;
+}
+
 /**
- * The review form of a title. It asks the API whether the user already reviewed the title: the form then starts
- * in edit mode with that review, otherwise in create mode. A title has at most one review per user, and the API
- * answers a create or edit with a confirmation message that is shown as a toast. Length limits are checked here
- * (500 characters for the text, 250 each for pros and cons) so Save is disabled early; the API validates again.
- * New reviews default to public with a score of 5.
+ * The review form of a title. It first asks the API whether the user already reviewed the title: the form then
+ * starts in edit mode with that review, otherwise in create mode (a failed check shows the error with a retry
+ * instead of a form, which could create a second review). A title has at most one review per user. Every save
+ * reports its own outcome: a successful create turns the form into edit mode, a failed one stays a create, and
+ * a failed update says why. Length limits are checked here (500 characters for the text, 250 each for pros and
+ * cons) so Save is disabled early; the API validates again. New reviews default to public with a score of 5.
  */
 export function WriteEditReview({ media }: WriteEditReviewProps) {
-    const [loading, setLoading] = useState(true);
+    const [checking, setChecking] = useState(true);
+    const [checkError, setCheckError] = useState('');
+    const [attempt, setAttempt] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
-    const [toastMessage, setToastMessage] = useState('');
-    const [error, setError] = useState(false);
+    const [toast, setToast] = useState<Toast>({ message: '', severity: 'success', open: false });
 
     const [score, setScore] = useState<number>(5);
     const [reviewText, setReviewText] = useState('');
@@ -27,41 +55,43 @@ export function WriteEditReview({ media }: WriteEditReviewProps) {
     const [cons, setCons] = useState('');
     const [visibility, setVisibility] = useState(1);
 
-    const MAX_REVIEW = 500;
-    const MAX_PROS_CONS = 250;
-
     const isReviewOver = reviewText.length > MAX_REVIEW;
     const isProsOver = pros.length > MAX_PROS_CONS;
     const isConsOver = cons.length > MAX_PROS_CONS;
-
     const hasErrors = isReviewOver || isProsOver || isConsOver;
 
     useEffect(() => {
+        let current = true;
+
         const checkExistingReview = async () => {
-            setLoading(true);
+            setChecking(true);
+            setCheckError('');
 
             const result = await reviewService.checkIfUserReviewedMedia(media.externalApiID, media.mediaType);
-            if (result.success) {
-                if (result.data.hasReviewed && result.data.reviewData) {
-                    setIsEditing(true);
-                    setScore(result.data.reviewData.score);
-                    setReviewText(result.data.reviewData.reviewText || '');
-                    setPros(result.data.reviewData.pros || '');
-                    setCons(result.data.reviewData.cons || '');
-                    setVisibility(result.data.reviewData.visibilityLevel);
-                }
-            } else {
-                setError(true);
-                setToastMessage(result.message)
+            if (!current) return;
+
+            if (!result.success) {
+                setCheckError(result.message || 'Could not check for your review.');
+            } else if (result.data.hasReviewed && result.data.reviewData) {
+                const existing = result.data.reviewData;
+                setIsEditing(true);
+                setScore(existing.score);
+                setReviewText(existing.reviewText || '');
+                setPros(existing.pros || '');
+                setCons(existing.cons || '');
+                setVisibility(existing.visibilityLevel);
             }
 
-            setLoading(false);
+            setChecking(false);
         };
 
         checkExistingReview();
-    }, [media]);
+        return () => { current = false; };
+    }, [media, attempt]);
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (event: Event) => {
+        event.preventDefault();
+        if (isSubmitting || hasErrors) return;
         setIsSubmitting(true);
 
         const payload = {
@@ -69,134 +99,116 @@ export function WriteEditReview({ media }: WriteEditReviewProps) {
             reviewDto: { score, reviewText, pros, cons, visibilityLevel: visibility }
         };
 
-        if (isEditing) {
-            const result = await reviewService.editReview(payload);
-            if (result.success)
-                setToastMessage(result.data.message);
-        } else {
-            const result = await reviewService.createReview(payload);
-            if (result.success)
-                setToastMessage(result.data.message);
-            else {
-                setError(true);
-                setToastMessage(result.message)
-            }
+        const result = isEditing ? await reviewService.editReview(payload) : await reviewService.createReview(payload);
+
+        if (result.success) {
+            setToast({ message: result.data?.message || 'Review saved.', severity: 'success', open: true });
+            // The review exists now, so the next save edits it
             setIsEditing(true);
+        } else {
+            setToast({ message: result.message || 'Could not save your review.', severity: 'error', open: true });
         }
 
         setIsSubmitting(false);
     };
 
-    if (loading) {
-        return <Box display="flex" justifyContent="center" p={10}><CircularProgress /></Box>;
+    const closeToast = () => setToast(prev => ({ ...prev, open: false }));
+
+    if (checking) {
+        return <Box role="status" aria-busy="true" aria-label="Loading your review" sx={{ maxWidth: 820 }}>
+            <Skeleton variant="rounded" height={420} sx={{ borderRadius: '20px' }} />
+        </Box>
     }
 
-    return <Box sx={{ pb: 8 }}>
-        <Grid container spacing={6}>
-            <Grid size={{ xs: 12, md: 8 }}>
-                <Typography variant="h4" fontWeight="bold" gutterBottom>
-                    {isEditing ? 'Edit your Review' : 'Write your Review'}
-                </Typography>
+    if (checkError)
+        return <Box sx={{ maxWidth: 820 }}><LoadError message={checkError} onRetry={() => setAttempt(n => n + 1)} /></Box>;
 
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, mt: 4 }}>
+    const selectedVisibility = VISIBILITY.find(v => v.value === visibility) ?? VISIBILITY[0];
 
-                    <Box>
-                        <Typography variant="h6" gutterBottom>
-                            Your Score: <Box component="span" sx={{ fontWeight: 'bold', color: 'primary.main' }}>{score} / 10</Box>
-                        </Typography>
-                        <Slider
-                            value={score}
-                            onChange={(_, val) => setScore(val)}
-                            step={0.5} min={1} max={10} valueLabelDisplay="auto"
-                            color={score >= 7 ? 'success' : score >= 4 ? 'warning' : 'error'}
-                            sx={{ maxWidth: 400 }}
-                        />
-                    </Box>
+    return <Paper component="form" variant="outlined" onSubmit={handleSubmit} sx={{ maxWidth: 820, p: { xs: 2.5, md: 4 }, borderRadius: '20px' }}>
+        <Typography variant="h4" component="h2">
+            {isEditing ? 'Edit your review' : 'Write your review'}
+        </Typography>
+        <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+            {isEditing ? `You reviewed ${media.title}. Change anything and update it.` : `What did you think of ${media.title}?`}
+        </Typography>
 
-                    <TextField
-                        label="What did you think?"
-                        multiline rows={6}
-                        value={reviewText}
-                        onChange={e => setReviewText(e.currentTarget.value)}
-                        fullWidth
-                        placeholder="Write your review here..."
-                        error={isReviewOver}
-                        helperText={<Box component="span" sx={{ float: 'right' }}>{reviewText.length} / {MAX_REVIEW}</Box>}
-                    />
+        <Stack spacing={3.5} sx={{ mt: 3.5 }}>
+            <Box>
+                <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
+                    <Typography id="review-score-label" variant="subtitle1">Your score</Typography>
+                    <ScoreBadge score={score} size="large" />
+                </Stack>
+                <Slider
+                    value={score}
+                    onChange={(_, val) => setScore(val as number)}
+                    step={0.5} min={1} max={10} marks={SCORE_MARKS}
+                    valueLabelDisplay="auto"
+                    color={scoreColor(score)}
+                    aria-labelledby="review-score-label"
+                />
+            </Box>
 
-                    <Grid container spacing={3}>
-                        <Grid size={{ xs: 12, sm: 6 }}>
-                            <TextField
-                                label="Pros"
-                                multiline rows={2}
-                                value={pros}
-                                onChange={e => setPros(e.currentTarget.value)}
-                                fullWidth
-                                error={isProsOver}
-                                helperText={<Box component="span" sx={{ float: 'right' }}>{pros.length} / {MAX_PROS_CONS}</Box>}
-                            />
-                        </Grid>
-                        <Grid size={{ xs: 12, sm: 6 }}>
-                            <TextField
-                                label="Cons"
-                                multiline rows={2}
-                                value={cons}
-                                onChange={e => setCons(e.currentTarget.value)}
-                                fullWidth
-                                error={isConsOver}
-                                helperText={<Box component="span" sx={{ float: 'right' }}>{cons.length} / {MAX_PROS_CONS}</Box>}
-                            />
-                        </Grid>
-                    </Grid>
+            <TextField
+                label="What did you think?"
+                multiline minRows={6}
+                value={reviewText}
+                onChange={e => setReviewText(e.currentTarget.value)}
+                fullWidth
+                placeholder="The story, the acting, the sound... anything worth sharing."
+                error={isReviewOver}
+                helperText={counter(reviewText.length, MAX_REVIEW)}
+            />
 
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2 }}>
-                        <FormControl sx={{ minWidth: 200 }}>
-                            <InputLabel>Visibility</InputLabel>
-                            <Select value={visibility} label="Visibility" onChange={(e) => setVisibility(Number((e.target as HTMLInputElement).value))}>
-                                <MenuItem value={0}>Private</MenuItem>
-                                <MenuItem value={1}>Public</MenuItem>
-                                <MenuItem value={2}>Followers only</MenuItem>
-                            </Select>
-                        </FormControl>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5 }}>
+                <TextField
+                    label="Pros"
+                    multiline minRows={2}
+                    value={pros}
+                    onChange={e => setPros(e.currentTarget.value)}
+                    fullWidth
+                    error={isProsOver}
+                    helperText={counter(pros.length, MAX_PROS_CONS)}
+                />
+                <TextField
+                    label="Cons"
+                    multiline minRows={2}
+                    value={cons}
+                    onChange={e => setCons(e.currentTarget.value)}
+                    fullWidth
+                    error={isConsOver}
+                    helperText={counter(cons.length, MAX_PROS_CONS)}
+                />
+            </Box>
 
-                        <Button
-                            variant="contained"
-                            size="large"
-                            onClick={handleSubmit}
-                            disabled={isSubmitting || hasErrors}
-                            sx={{ px: 5, py: 1.5, borderRadius: 2 }}
-                        >
-                            {isSubmitting ? <CircularProgress size={24} color="inherit" /> : (isEditing ? 'Update Review' : 'Save Review')}
-                        </Button>
-                    </Box>
-                </Box>
-            </Grid>
+            <Box>
+                <Typography id="review-visibility-label" variant="subtitle1" sx={{ mb: 1 }}>Who can read it</Typography>
+                <ToggleButtonGroup
+                    exclusive
+                    color="primary"
+                    value={visibility}
+                    onChange={(_: Event, value: number | null) => value !== null && setVisibility(value)}
+                    aria-labelledby="review-visibility-label"
+                    sx={{ flexWrap: 'wrap' }}
+                >
+                    {VISIBILITY.map(v => (
+                        <ToggleButton key={v.value} value={v.value} sx={{ gap: 0.75, px: 2 }}>{v.icon}{v.label}</ToggleButton>
+                    ))}
+                </ToggleButtonGroup>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{selectedVisibility.hint}</Typography>
+            </Box>
 
-            <Grid size={{ xs: 12, md: 4 }}>
-                <Box sx={{ position: 'sticky', top: 80 }}>
-                    <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" fontWeight="bold">
-                            {media.title}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                            {media.releaseDate ? media.releaseDate : 'Unknown Year'}
-                        </Typography>
-                        <CardMedia
-                            component="img"
-                            image={media.posterUrl || 'https://placehold.co/300x450?text=No+Poster'}
-                            alt={media.title}
-                            sx={{ width: '100%', maxWidth: 250, height: 'auto', aspectRatio: '2/3', objectFit: 'cover', borderRadius: 2, mx: 'auto', mb: 2 }}
-                        />
-                    </Card>
-                </Box>
-            </Grid>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button type="submit" variant="contained" size="large" disabled={isSubmitting || hasErrors} sx={{ minWidth: 180 }}>
+                    {isSubmitting ? <CircularProgress size={24} color="inherit" aria-label="Saving" /> : (isEditing ? 'Update review' : 'Save review')}
+                </Button>
+            </Box>
+        </Stack>
 
-        </Grid>
-
-        <Snackbar open={!!toastMessage} autoHideDuration={3000} onClose={() => setToastMessage('')}>
-            <Alert severity={error ? "error" : "success"} sx={{ width: '100%' }}>
-                {toastMessage}
+        <Snackbar open={toast.open} autoHideDuration={4000} onClose={closeToast} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+            <Alert severity={toast.severity} variant="filled" onClose={closeToast} sx={{ width: '100%' }}>
+                {toast.message}
             </Alert>
         </Snackbar>
-    </Box>
+    </Paper>
 }

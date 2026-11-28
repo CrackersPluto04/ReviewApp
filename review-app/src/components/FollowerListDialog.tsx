@@ -1,10 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { UserCompactDto } from "../types/types";
 import { userService } from "../services/UserService";
 import { followerService } from "../services/FollowerService";
-import { Dialog, DialogTitle, Typography, IconButton, DialogContent, Box, CircularProgress, List, ListItem, ListItemAvatar, Avatar, ListItemText, Button } from "@mui/material";
+import { Alert, Avatar, Box, Button, Dialog, DialogContent, DialogTitle, IconButton, Link, List, ListItem, Skeleton, Stack, Typography } from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close';
 
 type FollowerListDialogProps = {
@@ -20,29 +20,34 @@ type FollowerListDialogProps = {
 }
 
 /**
- * A dialog with a user's followers or following. Each row can be followed or unfollowed by the viewer, with an
- * optimistic update that rolls back if the request fails. On their own followers list the owner can also remove
- * a follower. The list is loaded every time the dialog opens, and clicking a user opens their profile.
+ * A dialog with a user's followers or following. Logged-in viewers can follow or unfollow each row, with an
+ * optimistic update that rolls back if the request fails; on their own followers list the owner can also remove
+ * a follower. The list is loaded every time the dialog opens, starting clean (no list or error of an earlier
+ * opening), and a user's name or avatar opens their profile.
  */
 export function FollowerListDialog({ open, onClose, username, type, onFollowerRemoved, onFollowingCountChanged }: FollowerListDialogProps) {
     const { user, isLoggedIn } = useAuth();
-    const navigate = useNavigate();
 
     const [users, setUsers] = useState<UserCompactDto[]>([]);
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
 
     const isOwner = user?.username === username;
+    const title = type === 'followers' ? 'Followers' : 'Following';
 
     useEffect(() => {
         if (!open) return;
 
+        let current = true;
         const fetchUsers = async () => {
             setLoading(true);
+            setUsers([]);
+            setErrorMessage('');
 
             const result = type === 'followers'
                 ? await userService.getUserFollowers(username)
                 : await userService.getUserFollowing(username);
+            if (!current) return;
 
             if (result.success)
                 setUsers(result.data);
@@ -53,11 +58,10 @@ export function FollowerListDialog({ open, onClose, username, type, onFollowerRe
         };
 
         fetchUsers();
+        return () => { current = false; };
     }, [open, username, type]);
 
     const handleToggleFollow = async (targetUserId: number, currentlyFollowing: boolean) => {
-        if (!isLoggedIn) return alert("You must be logged in to do this.");
-
         setUsers(prev => prev.map(u =>
             u.id === targetUserId ? { ...u, isFollowedByCurrentUser: !currentlyFollowing } : u
         ));
@@ -95,60 +99,52 @@ export function FollowerListDialog({ open, onClose, username, type, onFollowerRe
             setErrorMessage(result.message);
     };
 
-    const handleUserClick = (targetUsername: string) => {
-        onClose();
-        navigate(`/profile/${encodeURIComponent(targetUsername)}/overview`);
-    };
+    const profilePath = (name: string) => `/profile/${encodeURIComponent(name)}/overview`;
 
-    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6" fontWeight="bold">
-                {type === 'followers' ? 'Followers' : 'Following'}
-            </Typography>
-
-            <IconButton onClick={onClose}>
+    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pr: 1.5 }}>
+            {title}
+            <IconButton aria-label="Close" onClick={onClose}>
                 <CloseIcon />
             </IconButton>
         </DialogTitle>
 
-        <DialogContent dividers sx={{ minHeight: 300 }}>
-            {errorMessage && (
-                <Typography color="error" variant="body2" sx={{ mb: 2 }}>
-                    {errorMessage}
-                </Typography>
-            )}
+        <DialogContent sx={{ minHeight: 280, pt: 0 }}>
+            {errorMessage && <Alert severity="error" sx={{ mb: 1.5 }}>{errorMessage}</Alert>}
 
             {loading ? (
-                <Box display="flex" justifyContent="center" p={4}><CircularProgress /></Box>
+                <Box role="status" aria-busy="true" aria-label={`Loading ${title.toLowerCase()}`}>
+                    {Array.from({ length: 4 }, (_, i) => (
+                        <Stack key={i} direction="row" spacing={1.5} alignItems="center" sx={{ py: 1 }}>
+                            <Skeleton variant="circular" width={40} height={40} />
+                            <Skeleton width="40%" />
+                        </Stack>
+                    ))}
+                </Box>
             ) : users.length === 0 ? (
                 // A failed load (e.g. an unknown user, 404) shows only its error, not an empty list
                 !errorMessage && (
-                    <Typography textAlign="center" color="text.secondary" mt={4}>
+                    <Typography textAlign="center" color="text.secondary" sx={{ mt: 6 }}>
                         No {type} found.
                     </Typography>
                 )
             ) : (
-                <List>
+                <List disablePadding>
                     {users.map((u) => (
-                        <ListItem key={u.id} sx={{ px: 0 }}>
-                            <ListItemAvatar sx={{ cursor: 'pointer' }} onClick={() => handleUserClick(u.username)}>
-                                <Avatar src={u.profilePictureUrl}>
-                                    {u.username.charAt(0).toUpperCase()}
-                                </Avatar>
-                            </ListItemAvatar>
+                        <ListItem key={u.id} disableGutters sx={{ gap: 1.5, py: 1 }}>
+                            {/* The name is the same link, so the avatar is skipped by the keyboard */}
+                            <Box component={RouterLink} to={profilePath(u.username)} onClick={onClose} tabIndex={-1} sx={{ lineHeight: 0 }}>
+                                <Avatar src={u.profilePictureUrl}>{u.username.charAt(0).toUpperCase()}</Avatar>
+                            </Box>
 
-                            <ListItemText
-                                primary={
-                                    <Typography fontWeight="bold" sx={{ cursor: 'pointer' }} onClick={() => handleUserClick(u.username)}>
-                                        {u.username}
-                                    </Typography>
-                                }
-                            />
+                            <Link component={RouterLink} to={profilePath(u.username)} onClick={onClose} color="inherit" underline="hover" fontWeight={700} sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                                {u.username}
+                            </Link>
 
-                            {user?.username !== u.username && (
-                                <Box sx={{ display: 'flex', gap: 1 }}>
+                            {isLoggedIn && user?.username !== u.username && (
+                                <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
                                     {isOwner && type === 'followers' && (
-                                        <Button size="small" variant="outlined" color="error" onClick={() => handleRemoveFollower(u.id)}>
+                                        <Button size="small" color="error" onClick={() => handleRemoveFollower(u.id)}>
                                             Remove
                                         </Button>
                                     )}
@@ -160,7 +156,7 @@ export function FollowerListDialog({ open, onClose, username, type, onFollowerRe
                                     >
                                         {u.isFollowedByCurrentUser ? 'Unfollow' : 'Follow'}
                                     </Button>
-                                </Box>
+                                </Stack>
                             )}
                         </ListItem>
                     ))}

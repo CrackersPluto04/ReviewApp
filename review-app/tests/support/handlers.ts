@@ -36,6 +36,25 @@ export function serveUserCollections(collections: unknown[]) {
     return endpoint;
 }
 
+// The home page's blocks: the three popular rows (default discover lists), the recent reviews and the scores.
+// Each one can be replaced with its own response to test a block on its own.
+export function serveHome(options: {
+    movies?: Response | (() => Response | Promise<Response>);
+    series?: Response | (() => Response | Promise<Response>);
+    music?: Response | (() => Response | Promise<Response>);
+    reviews?: Response | (() => Response | Promise<Response>);
+} = {}) {
+    const json = (body: unknown) => () => HttpResponse.json(body as any);
+    const endpoints = {
+        movies: capture('get', 'Media/discover/movie', options.movies ?? json(paged([]))),
+        series: capture('get', 'Media/discover/series', options.series ?? json(paged([]))),
+        music: capture('get', 'Media/discover/music', options.music ?? json(paged([]))),
+        reviews: capture('get', 'Review/recent', options.reviews ?? json([])),
+    };
+    server.use(...Object.values(endpoints).map(e => e.handler));
+    return { ...endpoints, stats: serveStats() };
+}
+
 export function serveSearch(what: 'all' | 'movie' | 'series' | 'music', respond: (req: Request) => Response) {
     server.use(http.get(apiUrl(`Media/search/${what}`), ({ request }) => respond(request)));
 }

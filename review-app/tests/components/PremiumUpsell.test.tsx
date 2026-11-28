@@ -8,7 +8,7 @@ describe('PremiumUpsell', () => {
         const { user } = renderWithApp(<PremiumUpsell />);
 
         expect(screen.getByText('This is a Premium feature')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'See Premium' }));
+        await user.click(screen.getByRole('link', { name: 'See Premium' }));
 
         expect(currentLocation()).toBe('/premium');
     });

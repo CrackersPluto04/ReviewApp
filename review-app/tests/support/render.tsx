@@ -4,7 +4,7 @@ import { ComponentChildren } from 'preact';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { AppProviders, AppRoutes, useThemeMode } from '../../src/App';
+import { AppProviders, AppRoutes } from '../../src/App';
 import { AuthUser } from '../../src/context/AuthContext';
 import { PremiumUpsellProvider } from '../../src/context/PremiumUpsellContext';
 import { server } from './server';
@@ -69,9 +69,7 @@ export function currentLocationState() {
 }
 
 function TestProviders({ route, children }: { route: string | { pathname: string; state?: unknown }; children: ComponentChildren }) {
-    const { mode } = useThemeMode();
-
-    return <AppProviders mode={mode}>
+    return <AppProviders>
         <MemoryRouter initialEntries={[route]}>
             <PremiumUpsellProvider>
                 {children}
@@ -116,10 +114,9 @@ export function renderApp(route: string | { pathname: string; state?: unknown },
     if (user !== undefined) loginAs(user);
 
     function Tree() {
-        const { mode, toggleTheme } = useThemeMode();
-        return <AppProviders mode={mode}>
+        return <AppProviders>
             <MemoryRouter initialEntries={[route]}>
-                <AppRoutes mode={mode} toggleTheme={toggleTheme} />
+                <AppRoutes />
                 <LocationProbe />
             </MemoryRouter>
         </AppProviders>

@@ -31,7 +31,7 @@ describe('AccountSettingsMenu', () => {
     it('changes the username through the profile and closes the dialog', async () => {
         const { user, onChangeUsername } = renderMenu();
         await open(user, 'Change username');
-        const dialog = await screen.findByRole('dialog', { name: 'Change Username' });
+        const dialog = await screen.findByRole('dialog', { name: 'Change username' });
         const field = within(dialog).getByLabelText('New username');
         await new Promise(resolve => setTimeout(resolve, 50));
 
@@ -47,7 +47,7 @@ describe('AccountSettingsMenu', () => {
         server.use(change.handler);
         const { user } = renderMenu();
         await open(user, 'Change email');
-        const dialog = await screen.findByRole('dialog', { name: 'Change Email' });
+        const dialog = await screen.findByRole('dialog', { name: 'Change email' });
 
         await user.type(within(dialog).getByLabelText('New email'), 'new@example.com');
         await user.type(within(dialog).getByLabelText('Confirm new email'), 'new@example.com');
@@ -62,7 +62,7 @@ describe('AccountSettingsMenu', () => {
         server.use(capture('put', 'User/me/email', apiError(400, 'The password is wrong.')).handler);
         const { user } = renderMenu();
         await open(user, 'Change email');
-        const dialog = await screen.findByRole('dialog', { name: 'Change Email' });
+        const dialog = await screen.findByRole('dialog', { name: 'Change email' });
 
         await user.type(within(dialog).getByLabelText('New email'), 'new@example.com');
         await user.type(within(dialog).getByLabelText('Confirm new email'), 'new@example.com');
@@ -76,7 +76,7 @@ describe('AccountSettingsMenu', () => {
         server.use(change.handler);
         const { user } = renderMenu();
         await open(user, 'Change password');
-        const dialog = await screen.findByRole('dialog', { name: 'Change Password' });
+        const dialog = await screen.findByRole('dialog', { name: 'Change password' });
 
         await user.type(within(dialog).getByLabelText('Current password'), 'old-pass1');
         await user.type(within(dialog).getByLabelText('New password'), 'new-pass1');

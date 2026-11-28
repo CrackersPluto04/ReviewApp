@@ -6,7 +6,6 @@ import { server } from '../support/server';
 import { apiError, capture, deferred, noContent, ok } from '../support/api';
 import { authUser, securityStatus } from '../support/builders';
 import { renderWithApp } from '../support/render';
-import { knownIssue } from '../support/known-issue';
 
 function serveStatus(...statuses: ReturnType<typeof securityStatus>[]) {
     let call = 0;
@@ -15,8 +14,7 @@ function serveStatus(...statuses: ReturnType<typeof securityStatus>[]) {
     return endpoint;
 }
 
-// The 2FA fields mount later and get the dialog title's id from Preact's useId (W19), so their <label for> points
-// at the title: they are found through the label element instead
+// Finds a field through its label element (the field of the label, also while two steps share a label text)
 function field(label: string) {
     const element = screen.getAllByText(label, { selector: 'label' })[0];
     return element.parentElement!.querySelector('input') as HTMLInputElement;
@@ -38,7 +36,7 @@ describe('SecurityDialog', () => {
         server.use(status.handler);
         renderDialog();
 
-        expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+        expect(await screen.findByRole('status', { name: 'Loading security settings' })).toBeInTheDocument();
         response.release();
         expect(await screen.findByText('alice@example.com')).toBeInTheDocument();
         expect(screen.getByText('Verified')).toBeInTheDocument();
@@ -218,7 +216,7 @@ describe('SecurityDialog', () => {
         expect(onClose).toHaveBeenCalled();
     });
 
-    knownIssue('W19', 'the two-factor code field is labelled by its own label', async () => {
+    it('the two-factor code field is labelled by its own label', async () => {
         serveStatus(securityStatus());
         server.use(capture('post', 'Security/2fa/enable/request', ok({ message: 'Code sent.' })).handler);
         const { user } = renderDialog();
@@ -227,7 +225,7 @@ describe('SecurityDialog', () => {
         await user.type(field('Current password'), 'hunter22{Enter}');
         await screen.findByText('Code sent.');
 
-        // Its id is the dialog title's, so <label for> (and getByLabelText) resolves to the <h2>
+        // Fixed ids keep <label for> on the field (useId would give it the dialog title's id)
         expect(screen.getByLabelText('Code')).toBe(field('Code'));
     });
 });

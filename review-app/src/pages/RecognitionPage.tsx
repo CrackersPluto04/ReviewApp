@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Alert, Box, Button, Chip, CircularProgress, Divider, List, ListItem, ListItemText, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, CircularProgress, List, ListItem, ListItemIcon, ListItemText, Stack, Typography } from "@mui/material";
+import { alpha } from "@mui/material/styles";
+import LightbulbOutlinedIcon from "@mui/icons-material/LightbulbOutlined";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import PhotoLibraryIcon from "@mui/icons-material/PhotoLibrary";
 import ReplayIcon from "@mui/icons-material/Replay";
 import { useAuth } from "../context/AuthContext";
 import { PleaseLogin } from "../components/PleaseLogin";
 import { PremiumUpsell } from "../components/PremiumUpsell";
-import { MediaCard } from "../components/MediaCard";
+import { MediaGrid } from "../components/MediaGrid";
 import { CameraCapture } from "../components/CameraCapture";
 import { recognitionService } from "../services/RecognitionService";
 import { downscaleToJpeg } from "../utils/image";
 import { allowanceText, emptyResultMessage, formatResetTime, itemKey, mergeItems, RECOGNITION_TIPS, tierLabel } from "../utils/recognition";
-import { RecognitionAllowanceDto, RecognitionResponseDto, RecognizedMediaDto } from "../types/types";
+import { RecognitionAllowanceDto, RecognitionResponseDto, RecognizedMediaDto, RecognitionTier } from "../types/types";
 
 const NOTICE_KEY = 'recognitionNoticeDismissed';
 
@@ -24,6 +26,17 @@ type Step =
     | { kind: 'preview', photo: Blob, url: string, source: Source }
     | { kind: 'progress', photo: Blob, url: string, source: Source }
     | { kind: 'result', response: RecognitionResponseDto };
+
+/** Splits the ranked suggestions into runs of the same tier, closest first, one section each. */
+function groupByTier(items: RecognizedMediaDto[]): { tier: RecognitionTier; items: RecognizedMediaDto[] }[] {
+    const groups: { tier: RecognitionTier; items: RecognizedMediaDto[] }[] = [];
+    for (const item of items) {
+        const last = groups[groups.length - 1];
+        if (last && last.tier === item.tier) last.items.push(item);
+        else groups.push({ tier: item.tier, items: [item] });
+    }
+    return groups;
+}
 
 // localStorage can throw (private windows, blocked site data); the notice then just shows every time
 function readNoticeDismissed(): boolean {
@@ -197,16 +210,18 @@ export function RecognitionPage() {
     if (!isLoggedIn)
         return <PleaseLogin message="Log in to use camera recognition." />;
 
-    const header = <Box textAlign="center">
-        <CameraAltIcon sx={{ fontSize: 48 }} color="primary" />
-        <Typography variant="h4" component="h1" fontWeight="bold">Camera recognition</Typography>
-        <Typography color="text.secondary" sx={{ mt: 1 }}>
+    const header = <Box component="section" sx={{ textAlign: 'center', py: { xs: 3, md: 5 }, px: 2, borderRadius: 5, bgcolor: 'surface.sunken', border: 1, borderColor: 'surface.border' }}>
+        <Box sx={theme => ({ width: 64, height: 64, mx: 'auto', mb: 1.5, borderRadius: '50%', display: 'grid', placeItems: 'center', color: 'primary.main', bgcolor: alpha(theme.palette.primary.main, 0.12) })}>
+            <CameraAltIcon sx={{ fontSize: 34 }} />
+        </Box>
+        <Typography variant="h2" component="h1" sx={{ fontSize: { xs: '2.25rem', md: '3rem' } }}>Camera recognition</Typography>
+        <Typography color="text.secondary" sx={{ mt: 1, maxWidth: 620, mx: 'auto' }}>
             Take a photo of a figure, poster, album cover or other collectible, and find the movies, series and music it relates to.
         </Typography>
     </Box>;
 
     if (allowanceError)
-        return <Stack spacing={3} sx={{ maxWidth: 960, mx: 'auto', py: 2 }}>
+        return <Stack spacing={3} sx={{ maxWidth: 1040, mx: 'auto' }}>
             {header}
             <Alert severity="error" action={<Button color="inherit" onClick={loadAllowance}>Retry</Button>}>{allowanceError}</Alert>
         </Stack>;
@@ -215,13 +230,13 @@ export function RecognitionPage() {
         return <Box display="flex" justifyContent="center" py={6}><CircularProgress aria-label="Loading" /></Box>;
 
     if (!allowance.enabled)
-        return <Stack spacing={3} sx={{ maxWidth: 960, mx: 'auto', py: 2 }}>
+        return <Stack spacing={3} sx={{ maxWidth: 1040, mx: 'auto' }}>
             {header}
             <Alert severity="info">Camera recognition is temporarily unavailable. Please check back later.</Alert>
         </Stack>;
 
     if (!allowance.premium)
-        return <Stack spacing={3} sx={{ maxWidth: 960, mx: 'auto', py: 2 }}>
+        return <Stack spacing={3} sx={{ maxWidth: 1040, mx: 'auto' }}>
             {header}
             <PremiumUpsell title="Camera recognition is a Premium feature"
                 message="Subscribe to Premium to recognise figures, posters, covers and collectibles with your camera." />
@@ -229,7 +244,7 @@ export function RecognitionPage() {
 
     const outOfRecognitions = allowance.remaining === 0;
 
-    return <Stack spacing={3} sx={{ maxWidth: 960, mx: 'auto', py: 2 }}>
+    return <Stack spacing={3} sx={{ maxWidth: 1040, mx: 'auto' }}>
         {header}
 
         <Box display="flex" justifyContent="center">
@@ -258,12 +273,11 @@ export function RecognitionPage() {
                 : <Stack spacing={2} alignItems="center">
                     {cameraMessage && <Alert severity="info">{cameraMessage}</Alert>}
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                        {!cameraMessage && <Button variant="contained" size="large" startIcon={<CameraAltIcon />} onClick={() => setStep({ kind: 'camera' })}
-                            sx={{ borderRadius: 5, textTransform: 'none' }}>
+                        {!cameraMessage && <Button variant="contained" size="large" startIcon={<CameraAltIcon />} onClick={() => setStep({ kind: 'camera' })}>
                             Take a photo
                         </Button>}
                         <Button variant={cameraMessage ? 'contained' : 'outlined'} size="large" startIcon={<PhotoLibraryIcon />}
-                            onClick={() => fileInputRef.current?.click()} sx={{ borderRadius: 5, textTransform: 'none' }}>
+                            onClick={() => fileInputRef.current?.click()}>
                             Choose a photo
                         </Button>
                     </Stack>
@@ -283,22 +297,25 @@ export function RecognitionPage() {
         </Stack>}
 
         {(step.kind === 'preview' || step.kind === 'progress') && <Stack spacing={2} alignItems="center">
-            <Box component="img" src={step.url} alt="Your photo"
-                sx={{ maxWidth: '100%', maxHeight: 480, borderRadius: 2, opacity: step.kind === 'progress' ? 0.5 : 1 }} />
+            <Box sx={{ position: 'relative', lineHeight: 0, borderRadius: 4, overflow: 'hidden', boxShadow: 8, maxWidth: '100%' }}>
+                <Box component="img" src={step.url} alt="Your photo"
+                    sx={{ maxWidth: '100%', maxHeight: 480, filter: step.kind === 'progress' ? 'blur(2px) saturate(0.7)' : 'none', transition: 'filter 0.3s' }} />
+                {step.kind === 'progress' && (
+                    <Box sx={theme => ({ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1.5, bgcolor: alpha(theme.palette.surface.paper, 0.55) })}>
+                        <CircularProgress aria-label="Recognising" />
+                    </Box>
+                )}
+            </Box>
             {step.kind === 'preview'
                 ? <Stack direction="row" spacing={2}>
-                    <Button variant="contained" size="large" onClick={handleUsePhoto} disabled={outOfRecognitions}
-                        sx={{ borderRadius: 5, textTransform: 'none' }}>
+                    <Button variant="contained" size="large" onClick={handleUsePhoto} disabled={outOfRecognitions}>
                         Use photo
                     </Button>
-                    <Button variant="outlined" size="large" onClick={handleRetake} sx={{ borderRadius: 5, textTransform: 'none' }}>
+                    <Button variant="outlined" size="large" onClick={handleRetake}>
                         Retake
                     </Button>
                 </Stack>
-                : <Stack direction="row" spacing={2} alignItems="center">
-                    <CircularProgress size={28} aria-label="Recognising" />
-                    <Button onClick={handleCancel}>Cancel</Button>
-                </Stack>}
+                : <Button onClick={handleCancel}>Cancel</Button>}
         </Stack>}
 
         {step.kind === 'result' && <Stack spacing={2}>
@@ -315,15 +332,13 @@ export function RecognitionPage() {
                     <Typography>{emptyResultMessage(step.response.outcome)}</Typography>
                     <Tips />
                 </Stack>
-                : <Box>
-                    {items.map((item, index) => <Box key={itemKey(item)}>
-                        {/* A heading where the tier changes */}
-                        {(index === 0 || items[index - 1].tier !== item.tier) && (
-                            <Typography variant="overline" color="text.secondary" component="h2">{tierLabel(item.tier)}</Typography>
-                        )}
-                        <MediaCard media={item.media} badge={tierLabel(item.tier)} />
+                : <Stack spacing={4}>
+                    {/* One section per tier, closest first, as the list is ranked */}
+                    {groupByTier(items).map(group => <Box component="section" key={itemKey(group.items[0])}>
+                        <Typography variant="h5" component="h2" sx={{ mb: 1.5 }}>{tierLabel(group.tier)}</Typography>
+                        <MediaGrid items={group.items.map(item => item.media)} label={tierLabel(group.tier)} />
                     </Box>)}
-                </Box>}
+                </Stack>}
 
             {moreError && <Alert severity="error" action={hasMore && <Button color="inherit" onClick={handleShowMore}>Retry</Button>}>{moreError}</Alert>}
 
@@ -336,10 +351,8 @@ export function RecognitionPage() {
                 </Box>
                 : !moreError && <Typography textAlign="center" color="text.secondary">That's everything we found.</Typography>)}
 
-            <Divider />
-            <Box display="flex" justifyContent="center">
-                <Button variant="contained" startIcon={<ReplayIcon />} onClick={() => setStep({ kind: 'start' })}
-                    sx={{ borderRadius: 5, textTransform: 'none' }}>
+            <Box display="flex" justifyContent="center" sx={{ pt: 2 }}>
+                <Button variant="contained" size="large" startIcon={<ReplayIcon />} onClick={() => setStep({ kind: 'start' })}>
                     Try another photo
                 </Button>
             </Box>
@@ -347,13 +360,16 @@ export function RecognitionPage() {
     </Stack>;
 }
 
-/** The photo tips, shown on the start step and next to an empty result. */
+/** The photo tips on a recessed panel, shown on the start step and next to an empty result. */
 function Tips() {
-    return <Box>
-        <Typography variant="subtitle2">Tips for a good result</Typography>
+    return <Box sx={{ p: 2.5, borderRadius: 3, bgcolor: 'surface.sunken', border: 1, borderColor: 'surface.border', maxWidth: 560, width: '100%' }}>
+        <Typography variant="subtitle2" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
+            <LightbulbOutlinedIcon fontSize="small" color="warning" /> Tips for a good result
+        </Typography>
         <List dense disablePadding>
-            {RECOGNITION_TIPS.map(tip => <ListItem key={tip} disableGutters sx={{ py: 0 }}>
-                <ListItemText primary={`• ${tip}`} />
+            {RECOGNITION_TIPS.map(tip => <ListItem key={tip} disableGutters sx={{ py: 0.25 }}>
+                <ListItemIcon sx={{ minWidth: 20, color: 'text.secondary' }}>•</ListItemIcon>
+                <ListItemText primary={tip} />
             </ListItem>)}
         </List>
     </Box>;

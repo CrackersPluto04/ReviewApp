@@ -1,14 +1,17 @@
-import { Card, CardMedia, CardContent, Typography, Box, IconButton, Divider, CircularProgress, Tooltip, Menu, MenuItem, Alert, Snackbar, Chip } from '@mui/material';
+import { Card, CardContent, Typography, Box, IconButton, Divider, CircularProgress, Tooltip, Menu, MenuItem, Alert, Snackbar, Chip } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import { CollectionDto, MediaDto } from '../types/types';
-import { useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'preact/compat';
-import { reviewService } from '../services/ReviewService';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useRef, useState } from 'preact/compat';
 import { useAuth } from '../context/AuthContext';
 import { userService } from '../services/UserService';
 import { collectionService } from '../services/CollectionService';
+import { useMediaStats } from '../hooks/useMediaStats';
+import { useInView } from '../hooks/useInView';
+import { scoreColor } from '../utils/score';
+import { Poster } from './Poster';
 
 type MediaCardProps = {
     media: MediaDto;
@@ -17,19 +20,27 @@ type MediaCardProps = {
     /** Removes the title from the collection. */
     onRemove?: (mediaType: number, externalApiId: string) => void;
     isOwner?: boolean;
-    /** A short label next to the year, e.g. how a recognition suggestion relates to the photo. */
-    badge?: string;
+    /**
+     * `row` (default): a wide card with the overview and a score column, for lists. `poster`: a narrow tile led by
+     * the poster, with the title, year and a score chip, for sliding rows and grids.
+     */
+    variant?: 'row' | 'poster';
 }
 
 /**
- * A title as a card: poster, title, release date, a short overview (the artists for music) and the community
- * average score and review count, which each card loads for itself. Clicking it opens the media page and passes
- * the title along, so that page needs no extra request. Logged-in users get "Add to collection" (a menu of their
- * own collections, loaded on first open) and "Add to Favourites" (the default collection) buttons.
+ * A title as a card: poster, title, release date, a short overview (the artists for music; `row` only) and the
+ * community average score and review count. Each card loads its score for itself once it is on screen, through
+ * the shared request limit of {@link useMediaStats}. Clicking it opens the media page and passes the title
+ * along, so that page needs no extra request. Logged-in users get "Add to collection" (a menu of their own
+ * collections, loaded on first open) and "Add to Favourites" (the default collection) buttons.
  */
-export function MediaCard({ media, collectionId, onRemove, isOwner, badge }: MediaCardProps) {
+export function MediaCard({ media, collectionId, onRemove, isOwner, variant = 'row' }: MediaCardProps) {
     const navigate = useNavigate();
     const { user, isLoggedIn } = useAuth();
+
+    const cardRef = useRef<HTMLDivElement>(null);
+    const visible = useInView(cardRef);
+    const { stats, loading, error: errorMessage } = useMediaStats(media.externalApiID, media.mediaType, visible);
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [collections, setCollections] = useState<CollectionDto[]>([]);
@@ -42,29 +53,10 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge }: Med
             severity: 'success' as 'success' | 'error'
         });
 
-    const [stats, setStats] = useState({ averageScore: 0, reviewCount: 0 });
-    const [loading, setLoading] = useState(true);
-    const [errorMessage, setErrorMessage] = useState('');
-
-    useEffect(() => {
-        const fetchAverageScore = async () => {
-            setLoading(true);
-
-            const result = await reviewService.getAverageScore(media.externalApiID, media.mediaType);
-            if (result.success)
-                setStats(result.data);
-            else
-                setErrorMessage(result.message);
-
-            setLoading(false);
-        }
-
-        fetchAverageScore();
-    }, [media]);
-
+    const mediaPath = `/media/${media.mediaType}/${media.externalApiID}`;
 
     const handleCardClick = () => {
-        navigate(`/media/${media.mediaType}/${media.externalApiID}`, { state: { media } })
+        navigate(mediaPath, { state: { media } })
     }
 
     const showToast = (message: string, severity: 'success' | 'error') => {
@@ -101,7 +93,7 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge }: Med
     const handleAddToFavorites = async () => {
         if (!user?.username) return;
 
-        // Fetch collections if we haven't already
+        // The collections are loaded once, by whichever button is used first
         let collectionsToSearch = collections;
         if (collectionsToSearch.length === 0) {
             const result = await userService.getUserCollections(user.username);
@@ -118,8 +110,6 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge }: Med
             return;
         }
 
-        console.log(favCollection.id, media.mediaType, media.externalApiID);
-
         const result = await collectionService.addMediaToCollection(favCollection.id, media.mediaType, media.externalApiID);
         if (result.success)
             showToast(`Added to Favourites!`, 'success');
@@ -127,23 +117,98 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge }: Med
             showToast(result.message, 'error');
     };
 
-    return <>
+    const actions = isLoggedIn && (
+        <Box sx={{ display: 'flex', gap: variant === 'poster' ? 0.5 : 1 }}>
+            {collectionId && isOwner && onRemove ? (
+                <Tooltip title="Remove from Collection">
+                    <IconButton size="small" color="error" onClick={() => onRemove(media.mediaType, media.externalApiID)}>
+                        <DeleteIcon />
+                    </IconButton>
+                </Tooltip>
+            ) : (
+                <>
+                    <Tooltip title="Add to Collection">
+                        <IconButton size="small" color="primary" onClick={handleOpenMenu}>
+                            <PlaylistAddIcon />
+                        </IconButton>
+                    </Tooltip>
+
+                    <Tooltip title="Add to Favorites">
+                        <IconButton size="small" color="error" onClick={handleAddToFavorites}>
+                            <FavoriteBorderIcon />
+                        </IconButton>
+                    </Tooltip>
+                </>
+            )}
+        </Box>
+    );
+
+    const card = variant === 'poster' ? (
         <Card
+            ref={cardRef}
+            sx={{
+                height: '100%', display: 'flex', flexDirection: 'column', borderRadius: 3,
+                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+                '&:hover, &:focus-within': { transform: 'translateY(-4px)', boxShadow: 6 },
+            }}
+        >
+            {/* A real link, so keyboard, middle click and "open in new tab" work */}
+            <Box component={RouterLink} to={mediaPath} state={{ media }} sx={{ color: 'inherit', textDecoration: 'none', display: 'block' }}>
+                <Box sx={{ position: 'relative' }}>
+                    {/* Music covers are square; movie and series posters are 2:3 */}
+                    <Poster
+                        src={media.posterUrl}
+                        alt={media.title}
+                        mediaType={media.mediaType}
+                        sx={{ aspectRatio: media.mediaType === 2 ? '1 / 1' : '2 / 3', width: '100%' }}
+                    />
+
+                    {/* The score appears once loaded; a placeholder on top of the artwork would only look like a glitch */}
+                    <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
+                        {!loading && !errorMessage && (
+                            <Chip
+                                size="small"
+                                label={stats.reviewCount > 0 ? stats.averageScore : '--'}
+                                color={stats.reviewCount > 0 ? scoreColor(stats.averageScore) : 'default'}
+                                aria-label={stats.reviewCount > 0 ? `Average score ${stats.averageScore} of 10 from ${stats.reviewCount} ${stats.reviewCount === 1 ? 'review' : 'reviews'}` : 'No reviews yet'}
+                                sx={{ fontWeight: 'bold', bgcolor: stats.reviewCount > 0 ? undefined : 'background.paper' }}
+                            />
+                        )}
+                    </Box>
+                </Box>
+
+                <Box sx={{ px: 1.5, pt: 1.25 }}>
+                    <Typography variant="subtitle2" fontWeight="bold" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', lineHeight: 1.3 }}>
+                        {media.title}
+                    </Typography>
+                </Box>
+            </Box>
+
+            <Box sx={{ px: 1.5, pb: 1, mt: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 40 }}>
+                <Typography variant="caption" color="text.secondary" noWrap>
+                    {media.mediaType === 2 ? (media.creator || 'Unknown Creator') : (media.releaseDate?.slice(0, 4) || 'Unknown Year')}
+                </Typography>
+                {actions}
+            </Box>
+        </Card>
+    ) : (
+        <Card
+            ref={cardRef}
             sx={{
                 display: 'flex', height: 200, mb: 2,
-                borderRadius: 5, border: '3px solid', borderColor: 'grey.300', boxShadow: 5,
+                borderRadius: 4,
                 transition: 'transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out',
                 '&:hover': {
                     transform: 'scale(1.02)',
                     boxShadow: 8,
                 }
             }}>
-            <CardMedia
-                component="img"
-                onClick={handleCardClick}
-                sx={{ width: 150, minWidth: 150, flexShrink: 0, objectFit: 'cover', cursor: 'pointer' }}
-                image={media.posterUrl || 'https://placehold.co/140x200?text=No+Poster'}
+            <Poster
+                src={media.posterUrl}
                 alt={media.title}
+                mediaType={media.mediaType}
+                onClick={handleCardClick}
+                sx={{ width: 150, minWidth: 150, flexShrink: 0 }}
             />
 
             <CardContent sx={{ m: 1, flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflow: 'hidden' }}>
@@ -155,7 +220,6 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge }: Med
                         <Typography variant="body2" color="text.secondary">
                             {media.releaseDate ? media.releaseDate : 'Unknown Year'}
                         </Typography>
-                        {badge && <Chip label={badge} size="small" color="primary" variant="outlined" />}
                     </Box>
                 </Box>
 
@@ -175,7 +239,7 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge }: Med
                     </Typography>
                 ) : (
                     <>
-                        <Typography variant="h6" color={stats.reviewCount === 0 ? 'textPrimary' : stats.averageScore >= 7 ? 'success' : stats.averageScore >= 4 ? 'warning' : 'error'} fontWeight="bold">
+                        <Typography variant="h6" color={stats.reviewCount === 0 ? 'textPrimary' : scoreColor(stats.averageScore)} fontWeight="bold">
                             {stats.reviewCount > 0 ? `${stats.averageScore} / 10` : '-- / 10'}
                         </Typography>
                         <Typography variant="caption" color='textSecondary' mb={2}>
@@ -184,35 +248,13 @@ export function MediaCard({ media, collectionId, onRemove, isOwner, badge }: Med
                     </>
                 )}
 
-                {isLoggedIn && (
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                        {/* Show delete option if in collection view, show add options otherwise */}
-
-                        {collectionId && isOwner && onRemove ? (
-                            <Tooltip title="Remove from Collection">
-                                <IconButton size="small" color="error" onClick={() => onRemove(media.mediaType, media.externalApiID)}>
-                                    <DeleteIcon />
-                                </IconButton>
-                            </Tooltip>
-                        ) : (
-                            <>
-                                <Tooltip title="Add to Collection">
-                                    <IconButton size="small" color="primary" onClick={handleOpenMenu}>
-                                        <PlaylistAddIcon />
-                                    </IconButton>
-                                </Tooltip>
-
-                                <Tooltip title="Add to Favorites">
-                                    <IconButton size="small" color="error" onClick={handleAddToFavorites}>
-                                        <FavoriteBorderIcon />
-                                    </IconButton>
-                                </Tooltip>
-                            </>
-                        )}
-                    </Box>
-                )}
+                {actions}
             </Box>
-        </Card >
+        </Card>
+    );
+
+    return <>
+        {card}
 
         <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleCloseMenu}>
             {isMenuLoading ? (

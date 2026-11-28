@@ -1,5 +1,5 @@
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
 import { useEffect, useState } from "preact/hooks";
+import { FormDialog } from "./FormDialog";
 
 type LogoutAllDialogProps = {
     open: boolean;
@@ -29,25 +29,16 @@ export function LogoutAllDialog({ open, onClose, onConfirm }: LogoutAllDialogPro
         }
     };
 
-    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-        <DialogTitle>
-            Log out of all devices
-        </DialogTitle>
-
-        <DialogContent dividers>
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-            <Typography variant="body2" color="text.secondary">
-                Every device where you are logged in, including this one, will be logged out.
-                Use this if you think someone else has access to your account.
-            </Typography>
-        </DialogContent>
-
-        <DialogActions>
-            <Button onClick={onClose} color="inherit">Cancel</Button>
-            <Button onClick={handleConfirm} variant="contained" color="error" disabled={isSubmitting}>
-                Log out everywhere
-            </Button>
-        </DialogActions>
-    </Dialog>
+    return <FormDialog
+        open={open}
+        onClose={onClose}
+        title="Log out of all devices"
+        description="Every device where you are logged in, including this one, will be logged out. Use this if you think someone else has access to your account."
+        error={error}
+        onSubmit={handleConfirm}
+        submitLabel="Log out everywhere"
+        busy={isSubmitting}
+        busyLabel="Logging out..."
+        danger
+    />
 }

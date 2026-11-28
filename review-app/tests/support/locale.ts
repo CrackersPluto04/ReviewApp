@@ -1,5 +1,6 @@
 /**
- * The app formats dates, prices and sorts titles with the browser's default locale (no explicit locale argument).
+ * The app sorts titles with the browser's default locale (no explicit locale argument; dates, times and prices
+ * use an explicit `UI_LOCALE`).
  * Under jsdom that is Node's ICU default, which comes from the OS (on Windows it ignores LANG / LC_ALL),
  * so the tests pin it here: every locale-sensitive built-in gets TEST_LOCALE when the caller passes none.
  * The time zone is pinned with process.env.TZ, which Node applies at runtime.

@@ -3,7 +3,7 @@ import { HttpResponse } from 'msw';
 import { reviewService } from '../../src/services/ReviewService';
 import { server } from '../support/server';
 import { apiError, capture, htmlError, networkError, noContent, ok } from '../support/api';
-import { movie, review } from '../support/builders';
+import { feedReview, movie, review } from '../support/builders';
 import { muteConsoleError } from '../support/browser';
 import { describeEndpoint } from './endpoint';
 
@@ -24,6 +24,23 @@ describe('ReviewService', () => {
         result: { success: true, data: page },
         fallback: 'Something went wrong while getting the reviews.',
         network: 'Network error while reaching reviews.',
+    });
+
+    const feed = [feedReview(), feedReview()];
+
+    describeEndpoint({
+        name: 'getRecentReviews',
+        method: 'get',
+        path: 'Review/recent',
+        call: () => reviewService.getRecentReviews(8),
+        request: req => expect(Object.fromEntries(req.url.searchParams)).toEqual({ count: '8' }),
+        // The home page feed is the same for everyone
+        credentials: undefined,
+        response: ok(feed),
+        result: { success: true, data: feed },
+        fallback: 'Something went wrong while getting the recent reviews.',
+        network: 'Network error while reaching reviews.',
+        safeErrorBody: true,
     });
 
     describe('getReview', () => {

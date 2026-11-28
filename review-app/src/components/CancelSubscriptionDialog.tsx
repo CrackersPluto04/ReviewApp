@@ -1,5 +1,5 @@
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
 import { useEffect, useState } from "preact/hooks";
+import { FormDialog } from "./FormDialog";
 
 type CancelSubscriptionDialogProps = {
     open: boolean;
@@ -34,26 +34,17 @@ export function CancelSubscriptionDialog({ open, accessEndsOn, onClose, onConfir
         }
     };
 
-    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-        <DialogTitle>
-            Cancel Premium?
-        </DialogTitle>
-
-        <DialogContent dividers>
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-            <Typography variant="body2" color="text.secondary">
-                Your subscription won't renew. You keep every Premium feature
-                {accessEndsOn ? ` until ${accessEndsOn}` : ' until the end of the period you paid for'}, and you can resume it until then.
-                Nothing you created is deleted.
-            </Typography>
-        </DialogContent>
-
-        <DialogActions>
-            <Button onClick={onClose} color="inherit">Keep Premium</Button>
-            <Button onClick={handleConfirm} variant="contained" color="error" disabled={isSubmitting}>
-                Cancel subscription
-            </Button>
-        </DialogActions>
-    </Dialog>
+    return <FormDialog
+        open={open}
+        onClose={onClose}
+        title="Cancel Premium?"
+        description={`Your subscription won't renew. You keep every Premium feature ${accessEndsOn ? `until ${accessEndsOn}` : 'until the end of the period you paid for'}, and you can resume it until then. Nothing you created is deleted.`}
+        error={error}
+        onSubmit={handleConfirm}
+        submitLabel="Cancel subscription"
+        cancelLabel="Keep Premium"
+        busy={isSubmitting}
+        busyLabel="Cancelling..."
+        danger
+    />
 }

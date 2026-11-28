@@ -1,18 +1,37 @@
-import { Alert, Button, Link, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from "@mui/material";
 import LoginIcon from '@mui/icons-material/Login';
 import HowToRegIcon from '@mui/icons-material/HowToReg';
+import { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { authService } from "../services/AuthService";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AuthUser, useAuth } from "../context/AuthContext";
+import { LogoMark } from "../components/Logo";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
+type AuthCardProps = { title: string; subtitle: string; onSubmit: (e: Event) => void; children: ComponentChildren };
+
+/** The centred card both login steps share: the logo, a title, a line under it and the form. */
+function AuthCard({ title, subtitle, onSubmit, children }: AuthCardProps) {
+    return <Paper variant="outlined" sx={{ maxWidth: 440, mx: 'auto', mt: { md: 4 }, p: { xs: 3, sm: 4.5 }, borderRadius: '20px' }}>
+        <Stack component="form" onSubmit={onSubmit} spacing={2.25}>
+            <Box sx={{ textAlign: 'center' }}>
+                <LogoMark size={44} />
+                <Typography variant="h4" component="h1" sx={{ mt: 1.5 }}>{title}</Typography>
+                <Typography color="text.secondary" sx={{ mt: 0.5 }}>{subtitle}</Typography>
+            </Box>
+            {children}
+        </Stack>
+    </Paper>
+}
+
 /**
- * Login and registration in one form (`/login`), switched by the link under it. Registering does not log in.
+ * Login and registration in one card (`/login`), switched by the link under it. Registering does not log in.
  * A login of an account with two-factor authentication is two steps: after the password the page swaps to a
  * code form, driven by the `challengeToken` the API returns instead of a session. Other pages send the user here
- * with `location.state.returnTo`, and a successful login goes back there (or to `/home`).
+ * with `location.state.returnTo`, and a successful login goes back there (or to `/home`). Both requests disable
+ * the submit button while they run, so a double click sends one.
  */
 export function LoginPage() {
     const navigate = useNavigate();
@@ -54,14 +73,16 @@ export function LoginPage() {
 
     const handleAuth = async (e: Event) => {
         e.preventDefault();
+        if (submitting) return;
+        setSubmitting(true);
 
         if (register) {
             const result = await authService.register(username, email, password, confirmPassword);
+            setSubmitting(false);
 
             setSuccess(result.success);
             setMessage(result.message || '');
         } else {
-            setSubmitting(true);
             const result = await authService.login(email, password);
             setSubmitting(false);
 
@@ -116,28 +137,24 @@ export function LoginPage() {
     };
 
     if (challengeToken)
-        return <Stack component="form" onSubmit={handleVerifyCode} spacing={2} alignItems="center">
-            <Typography variant="h4" component="h1" gutterBottom>
-                Two-factor authentication
-            </Typography>
-
+        return <AuthCard
+            title="Two-factor authentication"
+            subtitle="Enter the 6-digit code we sent to your email address. It expires in 10 minutes; check your spam folder if you can't find it."
+            onSubmit={handleVerifyCode}
+        >
             {message && <Alert severity={success ? "info" : "error"}>{message}</Alert>}
 
-            <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ maxWidth: 360 }}>
-                Enter the 6-digit code we sent to your email address. It expires in 10 minutes. Check your spam folder if you can't find it.
-            </Typography>
-
-            <TextField required autoFocus label="Code" variant="outlined"
+            <TextField required autoFocus fullWidth label="Code"
                 value={code}
                 onChange={(e) => setCode(e.currentTarget.value.replace(/\D/g, '').slice(0, 6))}
-                slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: 6, style: { letterSpacing: 6, textAlign: 'center' } } }}
+                slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: 6, style: { letterSpacing: 8, textAlign: 'center', fontSize: '1.4rem' } } }}
             />
 
-            <Button type="submit" variant="contained" startIcon={<LoginIcon />} disabled={submitting || code.length !== 6}>
+            <Button type="submit" variant="contained" size="large" fullWidth startIcon={<LoginIcon />} disabled={submitting || code.length !== 6}>
                 Verify and log in
             </Button>
 
-            <Stack direction="row" spacing={2}>
+            <Stack direction="row" spacing={1} justifyContent="center">
                 <Button type="button" onClick={handleResendCode} disabled={resendCooldown > 0}>
                     {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
                 </Button>
@@ -145,44 +162,44 @@ export function LoginPage() {
                     Back to login
                 </Button>
             </Stack>
-        </Stack>;
+        </AuthCard>;
 
-    return <Stack component="form" onSubmit={handleAuth} spacing={2} alignItems="center">
-        <Typography variant="h4" component="h1" gutterBottom>
-            {register ? "Register Account" : "Login to your account"}
-        </Typography>
-
+    return <AuthCard
+        title={register ? "Create an account" : "Log in to your account"}
+        subtitle={register ? "Join the community and start reviewing." : "Welcome back! Your reviews are waiting."}
+        onSubmit={handleAuth}
+    >
         {message && <Alert severity={success ? "success" : "error"}>{message}</Alert>}
 
         {register &&
-            <TextField required label="Username" variant="outlined"
+            <TextField required fullWidth label="Username" autoComplete="username"
                 value={username} onChange={(e) => setUsername(e.currentTarget.value)}
             />}
 
-        <TextField required type='email' label="Email" variant="outlined"
+        <TextField required fullWidth type='email' label="Email" autoComplete="email"
             value={email} onChange={(e) => setEmail(e.currentTarget.value)}
         />
 
-        <TextField required type='password' label="Password" variant="outlined"
+        <TextField required fullWidth type='password' label="Password" autoComplete={register ? 'new-password' : 'current-password'}
             value={password} onChange={(e) => setPassword(e.currentTarget.value)}
         />
 
         {register &&
-            <TextField required type='password' label="Confirm Password" variant="outlined"
+            <TextField required fullWidth type='password' label="Confirm password" autoComplete="new-password"
                 value={confirmPassword} onChange={(e) => setConfirmPassword(e.currentTarget.value)}
                 error={confirmPassword !== '' && confirmPassword !== password}
                 helperText={confirmPassword !== '' && confirmPassword !== password ? "Passwords do not match." : ''}
             />}
 
-        <Button type="submit" variant="contained" startIcon={register ? <HowToRegIcon /> : <LoginIcon />} disabled={submitting}>
-            {register ? "Register" : "Login"}
+        <Button type="submit" variant="contained" size="large" fullWidth startIcon={register ? <HowToRegIcon /> : <LoginIcon />} disabled={submitting}>
+            {register ? "Register" : "Log in"}
         </Button>
 
-        <Typography>
+        <Typography textAlign="center" color="text.secondary">
             {register ? "Already have an account? " : "Don't have an account? "}
-            <Link component="button" type="button" onClick={() => { setRegister(!register); setMessage(''); setConfirmPassword(''); }}>
-                {register ? "Login here" : "Register here"}
+            <Link component="button" type="button" onClick={() => { setRegister(!register); setMessage(''); setConfirmPassword(''); }} sx={{ verticalAlign: 'baseline' }}>
+                {register ? "Log in here" : "Register here"}
             </Link>
         </Typography>
-    </Stack>
+    </AuthCard>
 }

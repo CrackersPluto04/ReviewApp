@@ -58,7 +58,7 @@ describe('RecognitionPage', () => {
         renderPage(authUser());
 
         expect(await screen.findByText('Camera recognition is a Premium feature')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'See Premium' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'See Premium' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Choose a photo' })).not.toBeInTheDocument();
     });
 

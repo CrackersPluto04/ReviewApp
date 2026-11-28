@@ -1,4 +1,5 @@
 import { NotificationDto, NotificationType } from "../types/types";
+import { UI_LOCALE } from "./format";
 
 /** The short label of the type chip on a notification card. Every Premium related type shares one label. */
 export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
@@ -48,10 +49,10 @@ export function getNotificationRoute(notification: NotificationDto, currentUsern
 }
 
 /**
- * Formats a notification's time. Stored in UTC, shown in the viewer's local time and locale.
+ * Formats a notification's time. Stored in UTC, shown in the viewer's local time, in English (`UI_LOCALE`).
  * @param isoDate The ISO 8601 timestamp from the API.
  * @returns A medium date with a short time.
  */
 export function formatNotificationDate(isoDate: string): string {
-    return new Date(isoDate).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    return new Date(isoDate).toLocaleString(UI_LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
 }

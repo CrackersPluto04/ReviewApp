@@ -20,11 +20,11 @@ export function SubscriptionDialog({ open, onClose }: SubscriptionDialogProps) {
     return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
         <DialogTitle>Subscription</DialogTitle>
 
-        <DialogContent dividers>
+        <DialogContent>
             {open && <SubscriptionPanel />}
         </DialogContent>
 
-        <DialogActions>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
             <Button onClick={() => { onClose(); navigate('/premium'); }}>See plans</Button>
             <Button onClick={onClose}>Close</Button>
         </DialogActions>

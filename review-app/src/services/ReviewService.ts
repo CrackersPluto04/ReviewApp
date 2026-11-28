@@ -1,5 +1,5 @@
 import { apiFetch } from "./apiClient";
-import { ReviewFilterParams, ReviewMediaDto } from "../types/types";
+import { FeedReviewDto, ReviewFilterParams, ReviewMediaDto } from "../types/types";
 
 /**
  * Wraps `api/Review`. Reading is open to anonymous visitors, with each review's visibility decided per viewer;
@@ -37,6 +37,28 @@ class ReviewService {
             }
         } catch (error) {
             console.error('GetMediaReviews error:', error);
+            return { success: false, message: 'Network error while reaching reviews.' }
+        }
+    }
+
+    /**
+     * Lists the newest public reviews that have written text, with their author and media (the home page feed).
+     * @param count How many to return; the API clamps it to 1-20.
+     * @returns `{ success: true, data }` with a `FeedReviewDto` array, newest first, or `{ success: false, message }`.
+     */
+    async getRecentReviews(count: number): Promise<{ success: true, data: FeedReviewDto[] } | { success: false, message: string }> {
+        try {
+            const response = await apiFetch(`${this.baseUrl}/recent?count=${count}`);
+
+            if (response.ok) {
+                const data: FeedReviewDto[] = await response.json();
+                return { success: true, data: data };
+            } else {
+                const errorData = await response.json().catch(() => null);
+                return { success: false, message: errorData?.error || 'Something went wrong while getting the recent reviews.' }
+            }
+        } catch (error) {
+            console.error('GetRecentReviews error:', error);
             return { success: false, message: 'Network error while reaching reviews.' }
         }
     }

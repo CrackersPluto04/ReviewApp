@@ -5,8 +5,6 @@ import { server } from '../support/server';
 import { apiError, capture, deferred, ok } from '../support/api';
 import { authUser, userProfile } from '../support/builders';
 import { currentLocation, renderApp } from '../support/render';
-import { stubAlert } from '../support/browser';
-import { knownIssue } from '../support/known-issue';
 
 function serveProfiles(byName: Record<string, ReturnType<typeof userProfile>>) {
     const endpoint = capture('get', 'User/:username', (_req, params) => {
@@ -20,13 +18,14 @@ function serveProfiles(byName: Record<string, ReturnType<typeof userProfile>>) {
 const header = () => screen.getByRole('main');
 const alice = authUser({ id: 1, username: 'alice' });
 
-// The owner's controls show once the session is known; that also refetches the profile (W16), so wait until it settles
+// The owner's controls show once the session is known; that also refetches the profile (the viewer changed), so
+// wait until it settles
 async function ownerReady() {
     await screen.findByTestId('ManageAccountsIcon');
     await new Promise(resolve => setTimeout(resolve, 100));
     await waitFor(() => {
         expect(screen.getByTestId('ManageAccountsIcon')).toBeInTheDocument();
-        expect(within(header()).queryByRole('progressbar')).not.toBeInTheDocument();
+        expect(within(header()).queryByRole('status', { name: 'Loading profile' })).not.toBeInTheDocument();
     });
 }
 
@@ -36,7 +35,7 @@ describe('ProfileLayout', () => {
         renderApp('/profile/bob/overview');
 
         expect(await within(header()).findByRole('heading', { name: 'bob' })).toBeInTheDocument();
-        expect(screen.getByText('Joined 2026-01-15')).toBeInTheDocument();
+        expect(screen.getByText('Joined Jan 15, 2026')).toBeInTheDocument();
         expect(screen.getByText('Film nerd.')).toBeInTheDocument();
         expect(screen.getByText('12')).toBeInTheDocument();
         expect(screen.getByText('3')).toBeInTheDocument();
@@ -80,12 +79,12 @@ describe('ProfileLayout', () => {
         expect(await screen.findByText('User not found.')).toBeInTheDocument();
     });
 
-    it('shows a spinner while loading', async () => {
+    it('shows a placeholder while loading', async () => {
         const response = deferred(() => HttpResponse.json(userProfile({ username: 'bob' })));
         server.use(capture('get', 'User/:username', () => response.promise).handler);
         renderApp('/profile/bob/overview');
 
-        expect(await within(header()).findByRole('progressbar')).toBeInTheDocument();
+        expect(await within(header()).findByRole('status', { name: 'Loading profile' })).toBeInTheDocument();
         response.release();
         await within(header()).findByRole('heading', { name: 'bob' });
     });
@@ -115,14 +114,13 @@ describe('ProfileLayout', () => {
             expect(screen.getByText('4')).toBeInTheDocument();
         });
 
-        it('asks an anonymous visitor to log in to follow', async () => {
-            const alert = stubAlert();
+        it('sends an anonymous visitor to the login to follow', async () => {
             serveProfiles({ bob: userProfile({ id: 7, username: 'bob' }) });
             const { user } = renderApp('/profile/bob/overview', { user: null });
 
             await user.click(await screen.findByRole('button', { name: 'Follow' }));
 
-            expect(alert).toHaveBeenCalledWith('You must be logged in to follow users.');
+            await waitFor(() => expect(currentLocation()).toBe('/login'));
         });
 
         it('has no owner controls', async () => {
@@ -134,7 +132,7 @@ describe('ProfileLayout', () => {
             expect(screen.queryByTestId('EditIcon')).not.toBeInTheDocument();
         });
 
-        knownIssue('W15', 'a failed follow is rolled back and explained, the profile stays', async () => {
+        it('a failed follow is rolled back and explained, the profile stays', async () => {
             serveProfiles({ bob: userProfile({ id: 7, username: 'bob', followersCount: 1 }) });
             server.use(capture('post', 'Follower/7/follow', apiError(400, 'You already follow this user.')).handler);
             const { user } = renderApp('/profile/bob/overview', { user: alice });
@@ -214,7 +212,7 @@ describe('ProfileLayout', () => {
             await ownerReady();
 
             await user.click(screen.getAllByTestId('EditIcon')[0].closest('button')!);
-            const dialog = await screen.findByRole('dialog', { name: 'Update Profile Picture' });
+            const dialog = await screen.findByRole('dialog', { name: 'Update profile picture' });
             await user.type(within(dialog).getByLabelText('Image URL'), 'https://img.example/new.png');
             await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
@@ -230,7 +228,7 @@ describe('ProfileLayout', () => {
 
             await user.click(screen.getByTestId('ManageAccountsIcon').closest('button')!);
             await user.click(screen.getByRole('menuitem', { name: 'Change username' }));
-            const dialog = await screen.findByRole('dialog', { name: 'Change Username' });
+            const dialog = await screen.findByRole('dialog', { name: 'Change username' });
             const field = within(dialog).getByLabelText('New username');
             // The dialog resets its draft in an effect after opening
             await new Promise(resolve => setTimeout(resolve, 100));
@@ -253,7 +251,7 @@ describe('ProfileLayout', () => {
 
             await user.click(screen.getByTestId('ManageAccountsIcon').closest('button')!);
             await user.click(screen.getByRole('menuitem', { name: 'Change username' }));
-            const dialog = await screen.findByRole('dialog', { name: 'Change Username' });
+            const dialog = await screen.findByRole('dialog', { name: 'Change username' });
             const field = within(dialog).getByLabelText('New username');
             await new Promise(resolve => setTimeout(resolve, 100));
             expect(field).toHaveValue('alice');
@@ -274,7 +272,7 @@ describe('ProfileLayout', () => {
             expect(screen.queryByRole('button', { name: /^(Follow|Unfollow)$/ })).not.toBeInTheDocument();
         });
 
-        knownIssue('W15', 'a failed bio save keeps the profile and the draft', async () => {
+        it('a failed bio save keeps the profile and the draft', async () => {
             serveProfiles({ alice: mine() });
             server.use(capture('patch', 'User/me', apiError(400, 'Bio is too long.')).handler);
             const { user } = renderApp('/profile/alice/overview', { user: alice });
@@ -287,7 +285,7 @@ describe('ProfileLayout', () => {
             expect(screen.getByPlaceholderText('Write something about yourself...')).toBeInTheDocument();
         });
 
-        knownIssue('W16', 'saving the avatar does not reload the whole profile', async () => {
+        it('saving the avatar does not reload the whole profile', async () => {
             const profiles = serveProfiles({ alice: mine() });
             server.use(capture('patch', 'User/me', ok({ message: 'Profile updated.' })).handler);
             const { user } = renderApp('/profile/alice/overview', { user: alice });
@@ -296,12 +294,11 @@ describe('ProfileLayout', () => {
             const before = profiles.calls.length;
 
             await user.click(screen.getAllByTestId('EditIcon')[0].closest('button')!);
-            const dialog = await screen.findByRole('dialog', { name: 'Update Profile Picture' });
+            const dialog = await screen.findByRole('dialog', { name: 'Update profile picture' });
             await user.type(within(dialog).getByLabelText('Image URL'), 'https://img.example/new.png');
             await user.click(within(dialog).getByRole('button', { name: 'Save' }));
             await new Promise(resolve => setTimeout(resolve, 200));
 
-            // The profile effect depends on the logged-in user object, so setUser refetches it (and remounts the tabs)
             expect(profiles.calls.length).toBe(before);
         });
     });

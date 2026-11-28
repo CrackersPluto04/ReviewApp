@@ -5,6 +5,7 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import { setUnlockHandler } from '../services/apiClient';
 import { UnlockedAchievementDto } from '../types/types';
 import { TIER_COLORS } from '../utils/achievements';
+import { DARK } from '../theme/palette';
 
 type AchievementToastProviderProps = {
     children: ReactNode;
@@ -60,8 +61,8 @@ export function AchievementToastProvider({ children }: AchievementToastProviderP
                     onClose={handleClose}
                     variant="filled"
                     icon={<EmojiEventsIcon fontSize="large" sx={{ color: TIER_COLORS[current.tier] }} />}
-                    // Dark in both themes so the tier colour of the trophy stands out
-                    sx={{ width: '100%', alignItems: 'center', bgcolor: 'grey.900', color: 'common.white', boxShadow: 6 }}
+                    // The dark theme's raised surface in both themes, so the tier colour of the trophy stands out
+                    sx={{ width: '100%', alignItems: 'center', bgcolor: DARK.surface.raised, color: DARK.text.primary, boxShadow: 6 }}
                 >
                     <AlertTitle sx={{ mb: 0 }}>Achievement unlocked!</AlertTitle>
                     {current.title} ({current.tier})

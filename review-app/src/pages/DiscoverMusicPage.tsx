@@ -1,15 +1,31 @@
-import { useEffect, useState } from "preact/hooks";
-import { useSearchParams } from "react-router-dom";
-import { mediaService } from "../services/MediaService";
-import { MediaDto, SpotifyParams } from "../types/types";
-import { Box, Typography, FormControl, InputLabel, Select, MenuItem, TextField, Button, CircularProgress } from "@mui/material";
-import { MediaCard } from "../components/MediaCard";
-import { MyPagination } from "../components/MyPagination";
+import { useEffect, useState } from 'preact/hooks';
+import { useSearchParams } from 'react-router-dom';
+import { Box } from '@mui/material';
+import { mediaService } from '../services/MediaService';
+import { PageHeader } from '../components/PageHeader';
+import { FilterPanel, NumberField, SelectField } from '../components/FilterPanel';
+import { DiscoverResults } from '../components/DiscoverResults';
+import { MediaDto } from '../types/types';
+import { usePagedList } from '../hooks/usePagedList';
+import { DEFAULT_MARKET, DEFAULT_MUSIC_GENRE, marketName, SPOTIFY_GENRES, SPOTIFY_MARKETS } from '../utils/discoverOptions';
+
+type Drafts = { genre: string; fromYear: string; toYear: string; market: string };
+
+const MARKET_OPTIONS = SPOTIFY_MARKETS
+    .map(code => ({ value: code, label: marketName(code) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+/** The API's `year` filter: a range when both ends are set, else the one year given, else none. */
+function yearFilter({ fromYear, toYear }: Drafts): string {
+    if (fromYear && toYear) return `${fromYear}-${toYear}`;
+    return fromYear || toYear;
+}
 
 /**
- * Browse music by genre, year range and market (`/discover/music`). Spotify has no discover call, so the API
- * turns the filters into a search. The applied filters live in the URL, so a filtered view can be linked and
- * survives a reload; edits stay in drafts until Apply is pressed, so typing does not refetch.
+ * Browse music by genre, year range and market (`/discover/music`), as a grid of album tiles. Spotify has no
+ * discover call, so the API turns the filters into a search. The applied filters live in the URL, so a filtered
+ * view can be linked and survives a reload; edits stay in drafts until Apply (or Enter), so typing does not
+ * refetch. Markets are listed by country name.
  *
  * URL parameters: `page` (1-based), `genre` (default `pop`), `year` (one year, or `from-to`), `market`
  * (default `US`).
@@ -17,173 +33,57 @@ import { MyPagination } from "../components/MyPagination";
 export function DiscoverMusicPage() {
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const [results, setResults] = useState<MediaDto[]>([]);
-    const [totalPages, setTotalPages] = useState(1);
-    const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState('');
+    const page = Number.parseInt(searchParams.get('page') || '1', 10);
+    const genre = searchParams.get('genre') || DEFAULT_MUSIC_GENRE;
+    const year = searchParams.get('year') || '';
+    const market = searchParams.get('market') || DEFAULT_MARKET;
 
-    const pageUrl = Number.parseInt(searchParams.get('page') || '1', 10);
-    const genreUrl = searchParams.get('genre') || 'pop';
-    const yearUrl = searchParams.get('year') || '';
-    const marketUrl = searchParams.get('market') || 'US';
+    const [fromYear, toYear = ''] = year.split('-');
+    const applied: Drafts = { genre, fromYear, toYear, market };
 
-    const yearParts = yearUrl.split('-');
-    const activeFromYear = yearParts[0] || '';
-    const activeToYear = yearParts.length > 1 ? yearParts[1] : '';
-
-    const [draftFilters, setDraftFilters] = useState({
-        genre: genreUrl,
-        fromYear: activeFromYear,
-        toYear: activeToYear,
-        market: marketUrl
-    });
+    const [drafts, setDrafts] = useState<Drafts>(applied);
 
     // Back / forward navigation and Clear change the URL: the inputs follow it
-    useEffect(() => {
-        setDraftFilters({
-            genre: genreUrl,
-            fromYear: activeFromYear,
-            toYear: activeToYear,
-            market: marketUrl
-        });
-    }, [genreUrl, yearUrl, marketUrl]);
+    useEffect(() => setDrafts(applied), [genre, year, market]);
 
-    useEffect(() => {
-        const fetchDiscover = async () => {
-            setLoading(true);
-            setErrorMessage('');
+    const results = usePagedList<MediaDto>(
+        () => mediaService.discoverMusic({ page, genre, year, market }),
+        `${page}|${genre}|${year}|${market}`,
+    );
 
-            const params: SpotifyParams = { page: pageUrl, genre: genreUrl, year: yearUrl, market: marketUrl };
-            const res = await mediaService.discoverMusic(params);
+    const update = (key: keyof Drafts) => (value: string) => setDrafts(prev => ({ ...prev, [key]: value }));
 
-            if (res.success) {
-                setResults(res.data.items);
-                setTotalPages(res.data.totalPages);
-            } else {
-                setErrorMessage(res.message);
-            }
-
-            setLoading(false);
-        };
-
-        fetchDiscover();
-    }, [pageUrl, genreUrl, yearUrl, marketUrl]);
-
-    const updateFilter = (key: string, value: string) => {
-        setDraftFilters(prev => ({ ...prev, [key]: value }));
-    };
-
-    const handlePageChange = (_event: any, newPage: number) => {
+    const handlePageChange = (_event: unknown, newPage: number) => {
         setSearchParams(prev => {
-            const newParams = new URLSearchParams(prev);
-            newParams.set('page', newPage.toString());
-            return newParams;
+            const next = new URLSearchParams(prev);
+            next.set('page', newPage.toString());
+            return next;
         });
+        window.scrollTo({ top: 0 });
     };
 
     const handleApply = () => {
-        const newParams = new URLSearchParams();
-
-        if (draftFilters.genre) newParams.set('genre', draftFilters.genre);
-        if (draftFilters.fromYear && draftFilters.toYear) {
-            newParams.set('year', `${draftFilters.fromYear}-${draftFilters.toYear}`);
-        } else if (draftFilters.fromYear) {
-            newParams.set('year', `${draftFilters.fromYear}`);
-        } else if (draftFilters.toYear) {
-            newParams.set('year', `${draftFilters.toYear}`);
-        }
-        if (draftFilters.market) newParams.set('market', draftFilters.market);
-
-        newParams.set('page', '1');
-
-        setSearchParams(newParams);
+        const next = new URLSearchParams();
+        if (drafts.genre) next.set('genre', drafts.genre);
+        const yearValue = yearFilter(drafts);
+        if (yearValue) next.set('year', yearValue);
+        if (drafts.market) next.set('market', drafts.market);
+        next.set('page', '1');
+        setSearchParams(next);
     };
 
-    const handleClear = () => {
-        setDraftFilters({ genre: 'pop', fromYear: '', toYear: '', market: 'US' });
-        setSearchParams({});
-    };
+    const handleClear = () => setSearchParams({});
 
-    return <Box sx={{ p: 3 }}>
-        <Typography variant="h4" mb={3}>
-            Discover Music
-        </Typography>
+    return <Box>
+        <PageHeader title="Discover Music" subtitle="Browse albums and tracks by genre, release years and market." />
 
-        <Box sx={{ display: 'flex', gap: 2, mb: 4, flexWrap: 'wrap' }}>
-            <FormControl sx={{ minWidth: 150 }}>
-                <InputLabel>Genre</InputLabel>
+        <FilterPanel onApply={handleApply} onClear={handleClear}>
+            <SelectField label="Genre" value={drafts.genre} onChange={update('genre')} options={SPOTIFY_GENRES} />
+            <SelectField label="Market" value={drafts.market} onChange={update('market')} options={MARKET_OPTIONS} />
+            <NumberField label="From year" value={drafts.fromYear} onChange={update('fromYear')} />
+            <NumberField label="To year" value={drafts.toYear} onChange={update('toYear')} />
+        </FilterPanel>
 
-                <Select value={draftFilters.genre} label="Genre" onChange={(e) => updateFilter('genre', (e.target as HTMLInputElement).value)}>
-                    {SPOTIFY_GENRES.map(g => (
-                        <MenuItem key={g} value={g}>{g.charAt(0).toUpperCase() + g.slice(1)}</MenuItem>
-                    ))}
-                </Select>
-            </FormControl>
-
-            <FormControl sx={{ minWidth: 100 }}>
-                <InputLabel>Market</InputLabel>
-
-                <Select value={draftFilters.market} label="Market" onChange={(e) => updateFilter('market', (e.target as HTMLInputElement).value)}>
-                    {SPOTIFY_MARKETS.map(m => (
-                        <MenuItem key={m} value={m}>{m}</MenuItem>
-                    ))}
-                </Select>
-            </FormControl>
-
-            <TextField
-                label="From (year)"
-                type="number"
-                value={draftFilters.fromYear}
-                onChange={(e) => updateFilter('fromYear', e.currentTarget.value)}
-                slotProps={{ htmlInput: { min: 0 } }}
-                sx={{ width: 120 }}
-            />
-            <TextField
-                label="To (year)"
-                type="number"
-                value={draftFilters.toYear}
-                onChange={(e) => updateFilter('toYear', e.currentTarget.value)}
-                slotProps={{ htmlInput: { min: 0 } }}
-                sx={{ width: 120 }}
-            />
-
-            <Button variant="contained" color="success" onClick={handleApply}>
-                Apply
-            </Button>
-
-            <Button variant="contained" color="error" onClick={handleClear}>
-                Clear
-            </Button>
-        </Box>
-
-        {totalPages > 1 && !loading &&
-            <MyPagination page={pageUrl} totalPages={totalPages} onPageChange={handlePageChange} size="medium" mt={2} mb={2} />}
-
-        {loading ? (
-            <Box display="flex" justifyContent="center" mt={4}><CircularProgress /></Box>
-        ) : results.length > 0 ? (
-            results.map((item) => (
-                <MediaCard key={item.id} media={item} />
-            ))
-        ) : (
-            <Typography textAlign="center" mt={4} color={errorMessage ? "error" : "text.secondary"}>
-                {errorMessage || "No results found for these filters."}
-            </Typography>
-        )}
-
-        {totalPages > 1 && !loading &&
-            <MyPagination page={pageUrl} totalPages={totalPages} onPageChange={handlePageChange} size="large" />}
+        <DiscoverResults results={results} page={page} label="Music" onPageChange={handlePageChange} onClear={handleClear} square />
     </Box>
 }
-
-const SPOTIFY_GENRES = [
-    "acoustic", "afrobeat", "alt-rock", "alternative", "ambient", "anime",
-    "classical", "country", "dance", "edm", "hip-hop", "indie", "jazz",
-    "k-pop", "metal", "pop", "r-n-b", "rock", "synth-pop", "techno"
-];
-
-const SPOTIFY_MARKETS = [
-    "US", "GB", "CA", "DE", "FR", "IT", "ES", "AU", "BR", "MX",
-    "JP", "KR", "SE", "NL", "RU", "IN", "ZA", "AR", "BE", "CH",
-    "HU", "RO", "PL", "AT", "GR"
-];

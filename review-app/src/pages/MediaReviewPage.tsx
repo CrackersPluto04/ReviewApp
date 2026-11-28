@@ -1,65 +1,104 @@
-import { useLocation, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { Box, Tabs, Tab, CircularProgress } from '@mui/material';
-import { MediaDetails } from '../components/MediaDetails';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Box, Button, Skeleton, Stack, Tab, Tabs } from '@mui/material';
+import SearchOffIcon from '@mui/icons-material/SearchOff';
+import { useEffect, useState } from 'preact/hooks';
+import { MediaHero } from '../components/MediaHero';
+import { MediaReviews } from '../components/MediaReviews';
 import { WriteEditReview } from '../components/WriteEditReview';
 import { PleaseLogin } from '../components/PleaseLogin';
+import { EmptyState } from '../components/StatusStates';
 import { MediaDto } from '../types/types';
 import { useAuth } from '../context/AuthContext';
 import { mediaService } from '../services/MediaService';
-import { useState, useEffect } from 'preact/hooks';
+
+const TYPE_NAMES = ['movie', 'series', 'music'];
+
+/** Whether a title (from the router state) is the one the URL names; the URL's type may be the number or its name. */
+function isTitle(media: MediaDto | undefined, mediaType?: string, externalApiId?: string): media is MediaDto {
+    return !!media && media.externalApiID === externalApiId
+        && (mediaType === String(media.mediaType) || mediaType === TYPE_NAMES[media.mediaType]);
+}
+
+type Fetched = { key: string; media?: MediaDto; error?: string };
 
 /**
- * One title with a Details and a Write/Edit Review tab (`/media/:mediaType/:externalApiId`, `?tab=`). The title
- * normally arrives in `location.state.media` from the card that was clicked; opening the URL directly (or
- * reloading) fetches it instead. The tab switch keeps that state, so it survives the change. Writing a review
- * needs a login.
+ * One title (`/media/:mediaType/:externalApiId`, `?tab=`): the {@link MediaHero} and two tabs, Reviews
+ * (`details`, the public reviews) and Your review (`review`, the form; needs a login). The title normally arrives
+ * in `location.state.media` from the card that was clicked; it is used only when it is the title the URL names, so
+ * moving to another title with the state of the previous one still loads the right one. Opening the URL directly
+ * (or reloading) fetches it; a title that can't be loaded shows why, with a retry. The tab switch keeps the
+ * router state, so it survives the change.
  */
 export function MediaReviewPage() {
     const { isLoggedIn } = useAuth();
     const { mediaType, externalApiId } = useParams();
     const [searchParams, setSearchParams] = useSearchParams();
     const location = useLocation();
-    const [media, setMedia] = useState<MediaDto>(location.state?.media);
-    const [loading, setLoading] = useState(!location.state?.media);
+    const navigate = useNavigate();
 
-    const activeTab = searchParams.get('tab') || 'details';
-    const handleTabChange = (_event: any, newValue: string) => {
+    const key = `${mediaType}/${externalApiId}`;
+    const stateMedia: MediaDto | undefined = location.state?.media;
+    const fromState = isTitle(stateMedia, mediaType, externalApiId);
+
+    const [fetched, setFetched] = useState<Fetched | null>(null);
+    const [attempt, setAttempt] = useState(0);
+
+    useEffect(() => {
+        if (fromState || !mediaType || !externalApiId) return;
+
+        let current = true;
+        setFetched(null);
+        mediaService.getMediaDetails(mediaType, externalApiId).then(result => {
+            if (current) setFetched(result.success ? { key, media: result.data } : { key, error: result.message });
+        });
+        return () => { current = false; };
+    }, [key, fromState, attempt]);
+
+    const media = fromState ? stateMedia : fetched?.key === key ? fetched.media : undefined;
+    const error = !fromState && fetched?.key === key ? fetched.error : undefined;
+
+    const activeTab = searchParams.get('tab') === 'review' ? 'review' : 'details';
+    const openTab = (tab: string) => {
         setSearchParams(prev => {
-            const newParams = new URLSearchParams(prev);
-            newParams.set('tab', newValue);
-            return newParams;
+            const next = new URLSearchParams(prev);
+            next.set('tab', tab);
+            return next;
         }, { state: location.state });
     };
 
-    useEffect(() => {
-        const fetchMediaDetails = async () => {
-            if (!media && mediaType && externalApiId) {
-                const result = await mediaService.getMediaDetails(mediaType, externalApiId);
+    if (error) {
+        return <EmptyState
+            icon={SearchOffIcon}
+            title="This title couldn't be loaded"
+            description={error}
+            action={<Stack direction="row" spacing={1.5} justifyContent="center">
+                <Button variant="contained" onClick={() => setAttempt(n => n + 1)}>Retry</Button>
+                <Button variant="outlined" onClick={() => navigate('/home')}>Go to the home page</Button>
+            </Stack>}
+        />
+    }
 
-                if (result.success) {
-                    setMedia(result.data);
-                }
-            }
-
-            setLoading(false);
-        };
-
-        fetchMediaDetails();
-    }, [mediaType, externalApiId]);
-
-    if (loading) {
-        return <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
-            <CircularProgress />
+    if (!media) {
+        return <Box role="status" aria-busy="true" aria-label="Loading title" sx={{ display: 'flex', gap: 5, p: { xs: 3, md: 5 }, borderRadius: 5, bgcolor: 'surface.sunken' }}>
+            <Skeleton variant="rounded" sx={{ width: { xs: 120, md: 220 }, height: { xs: 180, md: 330 }, borderRadius: 3, flexShrink: 0 }} />
+            <Box sx={{ flexGrow: 1 }}>
+                <Skeleton width="30%" />
+                <Skeleton width="60%" height={64} />
+                <Skeleton variant="rounded" width={180} height={40} sx={{ my: 2, borderRadius: 999 }} />
+                <Skeleton /><Skeleton /><Skeleton width="80%" />
+            </Box>
         </Box>
     }
 
-    return <Box sx={{ mt: 2 }}>
-        <Tabs value={activeTab} onChange={handleTabChange} centered sx={{ mb: 4 }}>
-            <Tab label="Details" value="details" />
-            <Tab label="Write/Edit Review" value="review" />
+    return <Box>
+        <MediaHero media={media} onReview={activeTab === 'details' ? () => openTab('review') : undefined} />
+
+        <Tabs value={activeTab} onChange={(_: Event, tab: string) => openTab(tab)} sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
+            <Tab label="Reviews" value="details" />
+            <Tab label="Your review" value="review" />
         </Tabs>
 
-        {activeTab === 'details' && <MediaDetails media={media} />}
+        {activeTab === 'details' && <MediaReviews media={media} onReview={() => openTab('review')} />}
 
         {activeTab === 'review' && (
             isLoggedIn

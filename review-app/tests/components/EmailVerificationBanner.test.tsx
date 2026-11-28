@@ -6,7 +6,6 @@ import { apiError, capture, deferred, ok } from '../support/api';
 import { authUser } from '../support/builders';
 import { renderWithApp } from '../support/render';
 import { HttpResponse } from 'msw';
-import { knownIssue } from '../support/known-issue';
 
 const unverified = () => authUser({ isEmailConfirmed: false });
 const banner = () => screen.queryByText(/Please verify your email address/);
@@ -32,7 +31,7 @@ describe('EmailVerificationBanner', () => {
         expect(banner()).not.toBeInTheDocument();
     });
 
-    knownIssue('W5', 'the reminder can be dismissed', async () => {
+    it('the reminder can be dismissed', async () => {
         const { user } = renderWithApp(<EmailVerificationBanner />, { user: unverified() });
         await screen.findByText(/Please verify/);
 
