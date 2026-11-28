@@ -1,261 +1,104 @@
-import { useState, useEffect } from "preact/hooks";
-import { useSearchParams } from "react-router-dom";
-import { mediaService } from "../services/MediaService";
-import { MediaDto, TmdbParams } from "../types/types";
-import { Box, Typography, FormControl, InputLabel, Select, MenuItem, Button, CircularProgress, TextField } from "@mui/material";
-import { MediaCard } from "../components/MediaCard";
-import { MyPagination } from "../components/MyPagination";
+import { useEffect, useState } from 'preact/hooks';
+import { useSearchParams } from 'react-router-dom';
+import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { mediaService } from '../services/MediaService';
+import { TmdbParams } from '../types/types';
+import { PageHeader } from '../components/PageHeader';
+import { FilterPanel, NumberField, SelectField } from '../components/FilterPanel';
+import { DiscoverResults } from '../components/DiscoverResults';
+import { usePagedMedia } from '../hooks/usePagedMedia';
+import { DEFAULT_SORT, DiscoverType, genreOptions, sortOptions, switchDiscoverType } from '../utils/discoverOptions';
+
+type Drafts = { sortBy: string; year: string; withGenres: string; minRuntime: string; maxRuntime: string };
 
 /**
- * Browse movies or series by sort order, genre, year and runtime (`/discover`, the TMDb discover endpoints).
- * The applied filters live in the URL, so a filtered view can be linked and survives a reload; edits stay in
- * drafts until Apply is pressed, so typing does not refetch.
+ * The URL of a discover view: the type first, then the filters that are set, then the page. Empty filters are
+ * left out so the URL stays short and Clear lands on `?type=...` alone.
+ */
+function discoverParams(type: DiscoverType, drafts: Drafts): URLSearchParams {
+    const params = new URLSearchParams({ type });
+    (['sortBy', 'year', 'withGenres', 'minRuntime', 'maxRuntime'] as const).forEach(key => {
+        if (drafts[key]) params.set(key, drafts[key]);
+    });
+    params.set('page', '1');
+    return params;
+}
+
+/**
+ * Browse movies or series by sort order, genre, year and runtime (`/discover`, the TMDb discover endpoints), as a
+ * grid of poster tiles. The applied filters live in the URL, so a filtered view can be linked and survives a
+ * reload; edits stay in drafts until Apply (or Enter), so typing does not refetch. The Movies / Series switch
+ * applies at once and carries the drafts over (`switchDiscoverType`: the same sort order, the genre where the
+ * other type has it), because the genre IDs and the date / title sort keys differ between the two.
  *
  * URL parameters: `type` (`movie` or `series`), `page` (1-based), `sortBy` (a TMDb `sort_by` value, default
  * `popularity.desc`), `year`, `withGenres` (a TMDb genre ID), `minRuntime` and `maxRuntime` (minutes).
- * The genre IDs and the date / title sort keys differ between movies and series, hence the two lists below.
  */
 export function DiscoverPage() {
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const [results, setResults] = useState<MediaDto[]>([]);
-    const [totalPages, setTotalPages] = useState(1);
-    const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState('');
+    const type: DiscoverType = searchParams.get('type') === 'series' ? 'series' : 'movie';
+    const page = Number.parseInt(searchParams.get('page') || '1', 10);
+    const applied: Drafts = {
+        sortBy: searchParams.get('sortBy') || DEFAULT_SORT,
+        year: searchParams.get('year') || '',
+        withGenres: searchParams.get('withGenres') || '',
+        minRuntime: searchParams.get('minRuntime') || '',
+        maxRuntime: searchParams.get('maxRuntime') || '',
+    };
+    const appliedKey = JSON.stringify(applied);
 
-    const typeUrl = searchParams.get('type') || 'movie';
-    const pageUrl = Number.parseInt(searchParams.get('page') || '1', 10);
-    const sortByUrl = searchParams.get('sortBy') || 'popularity.desc';
-    const yearUrl = searchParams.get('year') || '';
-    const withGenresUrl = searchParams.get('withGenres') || '';
-    const minRuntimeUrl = searchParams.get('minRuntime') || '';
-    const maxRuntimeUrl = searchParams.get('maxRuntime') || '';
+    const [drafts, setDrafts] = useState<Drafts>(applied);
 
-    const [draftFilters, setDraftFilters] = useState({
-        type: typeUrl,
-        sortBy: sortByUrl,
-        year: yearUrl,
-        withGenres: withGenresUrl,
-        minRuntime: minRuntimeUrl,
-        maxRuntime: maxRuntimeUrl
-    });
+    // Back / forward navigation, the header links and Clear change the URL: the inputs follow it (also when only
+    // the type changed, which leaves the applied filters as they were but resets typed, unapplied ones)
+    useEffect(() => setDrafts(applied), [type, appliedKey]);
 
-    // Back / forward navigation and Clear change the URL: the inputs follow it
-    useEffect(() => {
-        setDraftFilters({
-            type: typeUrl,
-            sortBy: sortByUrl,
-            year: yearUrl,
-            withGenres: withGenresUrl,
-            minRuntime: minRuntimeUrl,
-            maxRuntime: maxRuntimeUrl
-        });
-    }, [typeUrl, sortByUrl, yearUrl, withGenresUrl, minRuntimeUrl, maxRuntimeUrl]);
+    const results = usePagedMedia(() => {
+        const params: TmdbParams = { page, ...applied };
+        return type === 'movie' ? mediaService.discoverMovies(params) : mediaService.discoverSeries(params);
+    }, `${type}|${page}|${appliedKey}`);
 
-    useEffect(() => {
-        const fetchDiscover = async () => {
-            setLoading(true);
-            setErrorMessage('');
+    const update = (key: keyof Drafts) => (value: string) => setDrafts(prev => ({ ...prev, [key]: value }));
 
-            const params: TmdbParams = { page: pageUrl, sortBy: sortByUrl, year: yearUrl, withGenres: withGenresUrl, minRuntime: minRuntimeUrl, maxRuntime: maxRuntimeUrl };
-            const res = typeUrl === 'movie'
-                ? await mediaService.discoverMovies(params)
-                : await mediaService.discoverSeries(params);
-
-            if (res.success) {
-                setResults(res.data.items);
-                setTotalPages(res.data.totalPages);
-            } else
-                setErrorMessage(res.message);
-
-            setLoading(false);
-        };
-
-        fetchDiscover();
-    }, [typeUrl, pageUrl, sortByUrl, yearUrl, withGenresUrl, minRuntimeUrl, maxRuntimeUrl]);
-
-    const updateFilter = (key: string, value: string) => {
-        setDraftFilters(prev => ({ ...prev, [key]: value }));
+    const handleTypeChange = (_: Event, next: DiscoverType | null) => {
+        if (!next || next === type) return;
+        setSearchParams(discoverParams(next, { ...drafts, ...switchDiscoverType(drafts, next) }));
     };
 
-    const handlePageChange = (_event: any, newPage: number) => {
+    const handlePageChange = (_event: unknown, newPage: number) => {
         setSearchParams(prev => {
-            const newParams = new URLSearchParams(prev);
-            newParams.set('page', newPage.toString());
-            return newParams;
+            const next = new URLSearchParams(prev);
+            next.set('page', newPage.toString());
+            return next;
         });
+        window.scrollTo({ top: 0 });
     };
 
-    const handleApply = () => {
-        const newParams = new URLSearchParams();
+    const handleClear = () => setSearchParams({ type });
 
-        if (draftFilters.type) newParams.set('type', draftFilters.type);
-        if (draftFilters.sortBy) newParams.set('sortBy', draftFilters.sortBy);
-        if (draftFilters.year) newParams.set('year', draftFilters.year);
-        if (draftFilters.withGenres) newParams.set('withGenres', draftFilters.withGenres);
-        if (draftFilters.minRuntime) newParams.set('minRuntime', draftFilters.minRuntime);
-        if (draftFilters.maxRuntime) newParams.set('maxRuntime', draftFilters.maxRuntime);
+    const label = type === 'movie' ? 'Movies' : 'Series';
 
-        newParams.set('page', '1');
+    return <Box>
+        <PageHeader
+            title={`Discover ${label}`}
+            subtitle={`Browse ${label.toLowerCase()} by popularity, genre, year and runtime.`}
+            actions={
+                <ToggleButtonGroup exclusive size="small" color="primary" value={type} onChange={handleTypeChange} aria-label="Media type">
+                    <ToggleButton value="movie" sx={{ px: 2.5 }}>Movies</ToggleButton>
+                    <ToggleButton value="series" sx={{ px: 2.5 }}>Series</ToggleButton>
+                </ToggleButtonGroup>
+            }
+        />
 
-        setSearchParams(newParams);
-    };
+        <FilterPanel onApply={() => setSearchParams(discoverParams(type, drafts))} onClear={handleClear}>
+            <SelectField label="Sort by" value={drafts.sortBy} onChange={update('sortBy')} options={sortOptions(type)} />
+            <SelectField label="Genre" value={drafts.withGenres} onChange={update('withGenres')} options={genreOptions(type)} emptyLabel="Any genre" />
+            <NumberField label="Year" value={drafts.year} onChange={update('year')} />
+            <NumberField label="Min runtime (min)" value={drafts.minRuntime} onChange={update('minRuntime')} />
+            <NumberField label="Max runtime (min)" value={drafts.maxRuntime} onChange={update('maxRuntime')} />
+        </FilterPanel>
 
-    const handleClear = () => {
-        setDraftFilters({
-            type: draftFilters.type,
-            sortBy: 'popularity.desc',
-            year: '',
-            withGenres: '',
-            minRuntime: '',
-            maxRuntime: ''
-        });
-
-        setSearchParams({ type: draftFilters.type });
-    };
-
-    return <Box sx={{ p: 3 }}>
-        <Typography variant="h4" mb={3}>
-            Discover {typeUrl === 'movie' ? 'Movies' : 'Series'}
-        </Typography>
-
-        <Box sx={{ display: 'flex', gap: 2, mb: 4, flexWrap: 'wrap' }}>
-            <FormControl sx={{ minWidth: 120 }}>
-                <InputLabel>Type</InputLabel>
-
-                <Select value={draftFilters.type} label="Type" onChange={(e) => updateFilter('type', (e.target as HTMLInputElement).value)}>
-                    <MenuItem value="movie">Movies</MenuItem>
-                    <MenuItem value="series">Series</MenuItem>
-                </Select>
-            </FormControl>
-
-            <FormControl sx={{ minWidth: 180 }}>
-                <InputLabel>Sort By</InputLabel>
-
-                <Select value={draftFilters.sortBy} label="Sort By" onChange={(e) => updateFilter('sortBy', (e.target as HTMLInputElement).value)}>
-                    <MenuItem value="popularity.desc">Most Popular</MenuItem>
-                    <MenuItem value="popularity.asc">Least Popular</MenuItem>
-
-                    <MenuItem value={draftFilters.type === 'movie' ? "primary_release_date.desc" : "first_air_date.desc"}>
-                        Newest Releases
-                    </MenuItem>
-                    <MenuItem value={draftFilters.type === 'movie' ? "primary_release_date.asc" : "first_air_date.asc"}>
-                        Oldest Releases
-                    </MenuItem>
-
-                    <MenuItem value={draftFilters.type === 'movie' ? "title.asc" : "name.asc"}>A-Z</MenuItem>
-                    <MenuItem value={draftFilters.type === 'movie' ? "title.desc" : "name.desc"}>Z-A</MenuItem>
-                </Select>
-            </FormControl>
-
-            <FormControl sx={{ minWidth: 150 }}>
-                <InputLabel>Genre</InputLabel>
-
-                <Select value={draftFilters.withGenres} label="Genre" onChange={(e) => updateFilter('withGenres', (e.target as HTMLInputElement).value)}>
-                    <MenuItem value=""><em>Any</em></MenuItem>
-
-                    {draftFilters.type === 'movie' && TMDB_MOVIE_GENRES.map(g => (
-                        <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>
-                    ))}
-
-                    {draftFilters.type === 'series' && TMDB_SERIES_GENRES.map(g => (
-                        <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>
-                    ))}
-                </Select>
-            </FormControl>
-
-            <TextField
-                label="Year"
-                type="number"
-                value={draftFilters.year}
-                onChange={(e) => updateFilter('year', e.currentTarget.value)}
-                slotProps={{ htmlInput: { min: 0 } }}
-                sx={{ width: 100 }}
-            />
-
-            <TextField
-                label="Min Runtime"
-                type="number"
-                value={draftFilters.minRuntime}
-                onChange={(e) => updateFilter('minRuntime', e.currentTarget.value)}
-                slotProps={{ htmlInput: { min: 0 } }}
-                sx={{ width: 100 }}
-            />
-            <TextField
-                label="Max Runtime"
-                type="number"
-                value={draftFilters.maxRuntime}
-                onChange={(e) => updateFilter('maxRuntime', e.currentTarget.value)}
-                slotProps={{ htmlInput: { min: 0 } }}
-                sx={{ width: 100 }}
-            />
-
-            <Button variant="contained" onClick={handleApply}>
-                Apply
-            </Button>
-
-            <Button variant="outlined" onClick={handleClear}>
-                Clear
-            </Button>
-        </Box>
-
-        {totalPages > 1 && !loading &&
-            <MyPagination page={pageUrl} totalPages={totalPages} onPageChange={handlePageChange} size="medium" mt={2} mb={2} />}
-
-        {loading ? (
-            <Box display="flex" justifyContent="center" mt={4}><CircularProgress /></Box>
-        ) : results.length > 0 ? (
-            results.map((item) => (
-                <MediaCard key={item.id} media={item} />
-            ))
-        ) : (
-            <Typography textAlign="center" mt={4} color={errorMessage ? "error" : "text.secondary"}>
-                {errorMessage || "No results found for these filters."}
-            </Typography>
-        )}
-
-        {totalPages > 1 && !loading &&
-            <MyPagination page={pageUrl} totalPages={totalPages} onPageChange={handlePageChange} size="large" />}
+        <DiscoverResults results={results} page={page} label={label} onPageChange={handlePageChange} onClear={handleClear} />
     </Box>
 }
-
-const TMDB_MOVIE_GENRES = [
-    { id: '28', name: 'Action' },
-    { id: '12', name: 'Adventure' },
-    { id: '16', name: 'Animation' },
-    { id: '35', name: 'Comedy' },
-    { id: '80', name: 'Crime' },
-    { id: '99', name: 'Documentary' },
-    { id: '18', name: 'Drama' },
-    { id: '10751', name: 'Family' },
-    { id: '14', name: 'Fantasy' },
-    { id: '36', name: 'History' },
-    { id: '27', name: 'Horror' },
-    { id: '10402', name: 'Music' },
-    { id: '9648', name: 'Mystery' },
-    { id: '10749', name: 'Romance' },
-    { id: '878', name: 'Sci-Fi' },
-    { id: '10770', name: 'TV Movie' },
-    { id: '53', name: 'Thriller' },
-    { id: '10752', name: 'War' },
-    { id: '37', name: 'Western' }
-];
-
-const TMDB_SERIES_GENRES = [
-    { id: '10759', name: 'Action & Adventure' },
-    { id: '16', name: 'Animation' },
-    { id: '35', name: 'Comedy' },
-    { id: '80', name: 'Crime' },
-    { id: '99', name: 'Documentary' },
-    { id: '18', name: 'Drama' },
-    { id: '10751', name: 'Family' },
-    { id: '10762', name: 'Kids' },
-    { id: '9648', name: 'Mystery' },
-    { id: '10763', name: 'News' },
-    { id: '10764', name: 'Reality' },
-    { id: '10765', name: 'Sci-Fi & Fantasy' },
-    { id: '10766', name: 'Soap' },
-    { id: '10767', name: 'Talk' },
-    { id: '10768', name: 'War & Politics' },
-    { id: '37', name: 'Western' }
-];

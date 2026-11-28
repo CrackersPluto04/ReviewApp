@@ -16,7 +16,7 @@ describe('App routes', () => {
     it.each([
         ['/login', () => screen.findByRole('heading', { name: 'Login to your account' })],
         ['/home', () => screen.findByRole('heading', { name: /Welcome to THE Review App!/ })],
-        ['/search', () => screen.findByText('Type something above to start searching!')],
+        ['/search', () => screen.findByText('Search movies, series and music')],
         ['/premium', () => screen.findByRole('heading', { name: 'THE Review App Premium' })],
         ['/subscription/return?status=cancelled', () => screen.findByRole('heading', { name: 'Checkout cancelled' })],
         ['/verify-email', () => screen.findByRole('heading', { name: 'Email verification' })],

@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Link, Skeleton, Stack, Typography } from '@mui/material';
+import { Box, Button, Link, Skeleton, Stack, Typography } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import ExploreIcon from '@mui/icons-material/Explore';
@@ -9,10 +9,12 @@ import { SearchBar } from '../components/SearchBar';
 import { SlidingRow } from '../components/SlidingRow';
 import { MediaCard } from '../components/MediaCard';
 import { FeedReviewCard } from '../components/FeedReviewCard';
+import { LoadError } from '../components/StatusStates';
 import { mediaService } from '../services/MediaService';
 import { reviewService } from '../services/ReviewService';
 import { useAuth } from '../context/AuthContext';
 import { FeedReviewDto, MediaDto } from '../types/types';
+import { DEFAULT_MARKET, DEFAULT_MUSIC_GENRE, DEFAULT_SORT } from '../utils/discoverOptions';
 
 /** How many titles a popular row shows: the first ones of the default discover list, as on Android. */
 export const POPULAR_ROW_SIZE = 15;
@@ -82,11 +84,7 @@ type SectionBodyProps<T> = {
 function SectionBody<T>({ section, skeleton, empty, children }: SectionBodyProps<T>) {
     if (section.loading) return <>{skeleton}</>;
 
-    if (section.error) {
-        return <Alert severity="error" action={<Button color="inherit" size="small" onClick={section.retry}>Retry</Button>}>
-            {section.error}
-        </Alert>
-    }
+    if (section.error) return <LoadError message={section.error} onRetry={section.retry} />;
 
     if (section.items.length === 0)
         return <Typography color="text.secondary" sx={{ py: 3 }}>{empty}</Typography>;
@@ -141,9 +139,9 @@ export function HomePage() {
     const location = useLocation();
     const { isLoggedIn } = useAuth();
 
-    const movies = useSection(() => firstOfPage(mediaService.discoverMovies({ page: 1, sortBy: 'popularity.desc' })));
-    const series = useSection(() => firstOfPage(mediaService.discoverSeries({ page: 1, sortBy: 'popularity.desc' })));
-    const music = useSection(() => firstOfPage(mediaService.discoverMusic({ page: 1, genre: 'pop', market: 'US' })));
+    const movies = useSection(() => firstOfPage(mediaService.discoverMovies({ page: 1, sortBy: DEFAULT_SORT })));
+    const series = useSection(() => firstOfPage(mediaService.discoverSeries({ page: 1, sortBy: DEFAULT_SORT })));
+    const music = useSection(() => firstOfPage(mediaService.discoverMusic({ page: 1, genre: DEFAULT_MUSIC_GENRE, market: DEFAULT_MARKET })));
     const reviews = useSection<FeedReviewDto>(() => reviewService.getRecentReviews(RECENT_REVIEW_COUNT));
 
     return <Stack spacing={6}>

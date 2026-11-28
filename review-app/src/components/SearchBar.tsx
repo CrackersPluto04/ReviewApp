@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Box, TextField, Button, FormControl, MenuItem, Select } from '@mui/material';
+import { Box, Button, InputAdornment, MenuItem, Select, TextField } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
 import { useNavigate } from 'react-router-dom';
 
 type SearchBarProps = {
@@ -12,7 +13,10 @@ type SearchBarProps = {
     showTypeSelect?: boolean;
 }
 
-/** The media search form. Submitting goes to `/search` (page 1) with the query and type; blank input does nothing. */
+/**
+ * The media search form, a `search` landmark. Submitting goes to `/search` (page 1) with the query and type;
+ * blank input does nothing.
+ */
 export function SearchBar({ defaultType = 'all', placeholder = "Search...", defaultQuery = "", showTypeSelect = false }: SearchBarProps) {
     const navigate = useNavigate();
     const [query, setQuery] = useState(defaultQuery);
@@ -29,20 +33,19 @@ export function SearchBar({ defaultType = 'all', placeholder = "Search...", defa
         navigate(`/search?q=${encodeURIComponent(query)}&type=${selectedType}&page=1`);
     };
 
-    return <Box component="form" onSubmit={handleSearch} sx={{ display: 'flex', gap: 2, w: '100%' }}>
+    return <Box component="form" role="search" onSubmit={handleSearch} sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
         {showTypeSelect && (
-            <FormControl sx={{ minWidth: 120 }}>
-                <Select
-                    value={selectedType}
-                    onChange={(e: any) => setSelectedType(e.target.value)}
-                    sx={{ height: '100%', borderRadius: 1 }}
-                >
-                    <MenuItem value="all">All Media</MenuItem>
-                    <MenuItem value="movie">Movies</MenuItem>
-                    <MenuItem value="series">Series</MenuItem>
-                    <MenuItem value="music">Music</MenuItem>
-                </Select>
-            </FormControl>
+            <Select
+                value={selectedType}
+                onChange={(e: any) => setSelectedType(e.target.value)}
+                inputProps={{ 'aria-label': 'Media type' }}
+                sx={{ minWidth: 130, flexShrink: 0 }}
+            >
+                <MenuItem value="all">All media</MenuItem>
+                <MenuItem value="movie">Movies</MenuItem>
+                <MenuItem value="series">Series</MenuItem>
+                <MenuItem value="music">Music</MenuItem>
+            </Select>
         )}
 
         <TextField
@@ -51,9 +54,13 @@ export function SearchBar({ defaultType = 'all', placeholder = "Search...", defa
             placeholder={placeholder}
             value={query}
             onChange={(e) => setQuery(e.currentTarget.value)}
+            slotProps={{
+                input: { startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: 'text.secondary' }} /></InputAdornment> },
+                htmlInput: { 'aria-label': 'Search media', enterKeyHint: 'search' },
+            }}
         />
 
-        <Button type="submit" variant="contained" size="large" sx={{ borderRadius: 2 }}>
+        <Button type="submit" variant="contained" size="large" sx={{ flexShrink: 0 }}>
             Search
         </Button>
     </Box>
