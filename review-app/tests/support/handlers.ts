@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { server } from './server';
 import { apiUrl, capture } from './api';
-import { paged } from './builders';
+import { paged, userStats } from './builders';
 
 /**
  * Handlers for the requests that many components make on their own (every MediaCard loads its score,
@@ -53,6 +53,29 @@ export function serveHome(options: {
     };
     server.use(...Object.values(endpoints).map(e => e.handler));
     return { ...endpoints, stats: serveStats() };
+}
+
+// The profile Overview tab's blocks for any username: the stats, the user's reviews (top rated and recent are the
+// same endpoint with another sort), the achievements and the collections (for the Favourites preview). Empty by
+// default; each one can be replaced to test a block on its own.
+export function serveOverview(options: {
+    stats?: Response | (() => Response | Promise<Response>);
+    reviews?: Response | ((req: { url: URL }) => Response | Promise<Response>);
+    achievements?: Response | (() => Response | Promise<Response>);
+    collections?: Response | (() => Response | Promise<Response>);
+} = {}) {
+    const json = (body: unknown) => () => HttpResponse.json(body as any);
+    const endpoints = {
+        stats: capture('get', 'User/:username/stats', options.stats ?? json(userStats({
+            reviewCount: 0, writtenReviewCount: 0, averageScore: null, movieReviewCount: 0, seriesReviewCount: 0, musicReviewCount: 0,
+            scoreDistribution: new Array(10).fill(0), collectionCount: 0, unlockedTierCount: 0,
+        }))),
+        reviews: capture('get', 'User/:username/reviews', options.reviews ?? json(paged([]))),
+        achievements: capture('get', 'Achievement/:username', options.achievements ?? json([])),
+        collections: capture('get', 'User/:username/collections', options.collections ?? json([])),
+    };
+    server.use(...Object.values(endpoints).map(e => e.handler));
+    return { ...endpoints, mediaStats: serveStats() };
 }
 
 export function serveSearch(what: 'all' | 'movie' | 'series' | 'music', respond: (req: Request) => Response) {

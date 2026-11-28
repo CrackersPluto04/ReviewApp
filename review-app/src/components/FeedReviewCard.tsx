@@ -8,16 +8,19 @@ import { ScoreBadge } from './ScoreBadge';
 
 type FeedReviewCardProps = {
     review: FeedReviewDto;
+    /** Shows the author's avatar and name before the date; off on a profile, where the author is the page's user. */
+    showAuthor?: boolean;
 };
 
 /**
- * The text a feed card shows: the review text, or else the pros, or else the cons (the feed only lists reviews
- * that have at least one of them).
+ * The text a card shows: the review text, or else the pros, or else the cons; empty when there is none of them
+ * (the home feed lists only reviews with some text, a profile's reviews may have none).
  */
 function snippet(review: FeedReviewDto): string {
     if (review.reviewText?.trim()) return review.reviewText;
     if (review.pros?.trim()) return `Pros: ${review.pros}`;
-    return `Cons: ${review.cons ?? ''}`;
+    if (review.cons?.trim()) return `Cons: ${review.cons}`;
+    return '';
 }
 
 /**
@@ -25,14 +28,17 @@ function snippet(review: FeedReviewDto): string {
  * poster and title, the author with the date, a three-line snippet, the score with its tier and the reply
  * count. The card opens the review page; the poster and title open the media page and the author opens their
  * profile, each as a real link so they work from the keyboard too.
+ * The profile overview reuses it without the author.
  * @param review The review as `GET api/Review/recent` returns it.
+ * @param showAuthor Whether the author is shown (default true).
  */
-export function FeedReviewCard({ review }: FeedReviewCardProps) {
+export function FeedReviewCard({ review, showAuthor = true }: FeedReviewCardProps) {
     const navigate = useNavigate();
     const reviewPath = `/review/${review.id}`;
     const mediaPath = `/media/${review.mediaType}/${review.externalApiID}`;
     const profilePath = `/profile/${encodeURIComponent(review.username)}`;
     const date = formatDay(review.createdAt);
+    const text = snippet(review);
 
     // A link inside the card navigates itself; letting its click reach the card would navigate a second time
     const stop = (e: MouseEvent) => e.stopPropagation();
@@ -59,27 +65,31 @@ export function FeedReviewCard({ review }: FeedReviewCardProps) {
                 <ScoreBadge score={review.score} />
             </Stack>
 
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-                <Avatar src={review.profilePictureUrl ?? undefined} alt={review.username} sx={{ width: 22, height: 22 }} />
-                <Typography variant="body2" color="text.secondary" noWrap>
-                    <Link component={RouterLink} to={profilePath} onClick={stop} underline="hover" color="inherit" fontWeight="medium">
-                        {review.username}
-                    </Link>
-                    {' · '}{date}
-                </Typography>
-            </Stack>
+            {showAuthor ? (
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+                    <Avatar src={review.profilePictureUrl ?? undefined} alt={review.username} sx={{ width: 22, height: 22 }} />
+                    <Typography variant="body2" color="text.secondary" noWrap>
+                        <Link component={RouterLink} to={profilePath} onClick={stop} underline="hover" color="inherit" fontWeight="medium">
+                            {review.username}
+                        </Link>
+                        {' · '}{date}
+                    </Typography>
+                </Stack>
+            ) : (
+                <Typography variant="body2" color="text.secondary">{date}</Typography>
+            )}
 
             <Link
                 component={RouterLink}
                 to={reviewPath}
                 onClick={stop}
                 underline="none"
-                color="text.primary"
+                color={text ? 'text.primary' : 'text.secondary'}
                 variant="body2"
                 aria-label={`Read ${review.username}'s review of ${review.title}`}
                 sx={{ overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere' }}
             >
-                {snippet(review)}
+                {text || <Box component="span" sx={{ fontStyle: 'italic' }}>No written review.</Box>}
             </Link>
 
             <Stack direction="row" spacing={0.5} alignItems="center" sx={{ color: 'text.secondary', mt: 'auto' }}>

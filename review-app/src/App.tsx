@@ -13,6 +13,7 @@ import { DiscoverMusicPage } from './pages/DiscoverMusicPage';
 import { ProfileLayout } from './pages/ProfileLayout';
 import { CollectionsTab } from './components/CollectionsTab';
 import { ReviewsTab } from './components/ReviewsTab';
+import { OverviewTab } from './components/OverviewTab';
 import { AchievementsTab } from './components/AchievementsTab';
 import { AchievementToastProvider } from './context/AchievementToastContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -127,7 +128,7 @@ export function AppRoutes() {
 				{/* Nested routes for the profile layout */}
 				<Route index element={<Navigate to="overview" replace />} />
 
-				<Route path="overview" element={<div>Overview Tab (Coming Soon)</div>} />
+				<Route path="overview" element={<OverviewTab />} />
 				<Route path="reviews" element={<ReviewsTab />} />
 				<Route path="collections" element={<CollectionsTab />} />
 				<Route path="achievements" element={<AchievementsTab />} />

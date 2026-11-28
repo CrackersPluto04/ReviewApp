@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/preact';
 import { HttpResponse } from 'msw';
 import { server } from '../support/server';
 import { apiError, capture, deferred, ok } from '../support/api';
 import { authUser, userProfile } from '../support/builders';
 import { currentLocation, renderApp } from '../support/render';
+import { serveOverview } from '../support/handlers';
 
 function serveProfiles(byName: Record<string, ReturnType<typeof userProfile>>) {
     const endpoint = capture('get', 'User/:username', (_req, params) => {
@@ -30,6 +31,9 @@ async function ownerReady() {
 }
 
 describe('ProfileLayout', () => {
+    // The default tab is the overview, which loads its own blocks
+    beforeEach(() => serveOverview());
+
     it('shows a profile with its counts, bio and tabs', async () => {
         const profiles = serveProfiles({ bob: userProfile({ username: 'bob', bio: 'Film nerd.', createdAt: '2026-01-15', followersCount: 12, followingCount: 3 }) });
         renderApp('/profile/bob/overview');
@@ -40,7 +44,7 @@ describe('ProfileLayout', () => {
         expect(screen.getByText('12')).toBeInTheDocument();
         expect(screen.getByText('3')).toBeInTheDocument();
         expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
-        expect(screen.getByText('Overview Tab (Coming Soon)')).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { name: 'Top achievements' })).toBeInTheDocument();
         expect(profiles.last.url.pathname).toBe('/api/User/bob');
     });
 
@@ -48,7 +52,7 @@ describe('ProfileLayout', () => {
         serveProfiles({ bob: userProfile({ username: 'bob' }) });
         renderApp('/profile/bob');
 
-        await screen.findByText('Overview Tab (Coming Soon)');
+        await screen.findByRole('heading', { name: 'Top achievements' });
         expect(currentLocation()).toBe('/profile/bob/overview');
     });
 
@@ -64,7 +68,7 @@ describe('ProfileLayout', () => {
         serveProfiles({ bob: userProfile({ username: 'bob' }) });
         server.use(capture('get', 'Achievement/bob', ok([])).handler);
         const { user } = renderApp('/profile/bob/overview');
-        await screen.findByText('Overview Tab (Coming Soon)');
+        await screen.findByRole('heading', { name: 'Top achievements' });
 
         await user.click(screen.getByRole('tab', { name: 'Achievements' }));
 
