@@ -37,8 +37,8 @@ type ReviewFilterProps = {
 };
 
 /**
- * The sort and filter panel of a review list (sort order, score range, written reviews only), sticky beside
- * the list. Edits stay in a draft until Apply, so every slider move doesn't refetch; a change of the applied
+ * The sort and filter panel of a review list (sort order, score range, written reviews only); `ReviewList`
+ * keeps it sticky beside the list. Edits stay in a draft until Apply, so every slider move doesn't refetch; a change of the applied
  * filters replaces the draft.
  */
 export function ReviewFilter({ filters, handleApply, handleClear, disabled = false }: ReviewFilterProps) {
@@ -55,27 +55,25 @@ export function ReviewFilter({ filters, handleApply, handleClear, disabled = fal
         handleClear();
     };
 
-    return <Box sx={{ position: { md: 'sticky' }, top: { md: 88 } }}>
-        <FilterPanel stacked title="Sort & filter" onApply={() => handleApply(draft)} onClear={handleClearClick} disabled={disabled}>
-            <SelectField label="Sort by" value={draft.sortBy} onChange={value => update('sortBy', value)} options={SORT_OPTIONS} />
+    return <FilterPanel stacked title="Sort & filter" onApply={() => handleApply(draft)} onClear={handleClearClick} disabled={disabled}>
+        <SelectField label="Sort by" value={draft.sortBy} onChange={value => update('sortBy', value)} options={SORT_OPTIONS} />
 
-            <Box sx={{ px: 1 }}>
-                <Typography variant="body2" fontWeight={600} gutterBottom>
-                    Score range: {draft.scoreRange[0]} - {draft.scoreRange[1]}
-                </Typography>
-                <Slider
-                    value={draft.scoreRange}
-                    onChange={(_e, value) => update('scoreRange', value as number[])}
-                    step={0.5} min={1} max={10} marks={SCORE_MARKS}
-                    valueLabelDisplay="auto"
-                    getAriaLabel={index => index === 0 ? 'Lowest score' : 'Highest score'}
-                />
-            </Box>
-
-            <FormControlLabel
-                control={<Switch checked={draft.hasWrittenText} onChange={e => update('hasWrittenText', e.currentTarget.checked)} />}
-                label="Only written reviews"
+        <Box sx={{ px: 1 }}>
+            <Typography variant="body2" fontWeight={600} gutterBottom>
+                Score range: {draft.scoreRange[0]} - {draft.scoreRange[1]}
+            </Typography>
+            <Slider
+                value={draft.scoreRange}
+                onChange={(_e, value) => update('scoreRange', value as number[])}
+                step={0.5} min={1} max={10} marks={SCORE_MARKS}
+                valueLabelDisplay="auto"
+                getAriaLabel={index => index === 0 ? 'Lowest score' : 'Highest score'}
             />
-        </FilterPanel>
-    </Box>
+        </Box>
+
+        <FormControlLabel
+            control={<Switch checked={draft.hasWrittenText} onChange={e => update('hasWrittenText', e.currentTarget.checked)} />}
+            label="Only written reviews"
+        />
+    </FilterPanel>
 }

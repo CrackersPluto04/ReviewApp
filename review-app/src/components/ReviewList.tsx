@@ -119,8 +119,9 @@ export function ReviewList({ load, scope, mode, empty, clearParams = {}, routerS
         </Typography>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 320px' }, gap: { xs: 1, md: 4 }, alignItems: 'start' }}>
-            {/* The filters come first on narrow screens, above the list they filter */}
-            <Box sx={{ order: { xs: 0, md: 1 } }}>
+            {/* The filters come first on narrow screens, above the list they filter. The grid item itself is
+                sticky: the grid aligns items to the start, so a sticky box inside it would have no room to move */}
+            <Box sx={{ order: { xs: 0, md: 1 }, position: { md: 'sticky' }, top: { md: 88 } }}>
                 <ReviewFilter filters={applied} handleApply={handleApply} handleClear={handleClear} />
             </Box>
             <Box sx={{ order: { xs: 1, md: 0 }, minWidth: 0 }}>{list}</Box>
