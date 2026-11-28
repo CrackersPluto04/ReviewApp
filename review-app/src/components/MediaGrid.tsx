@@ -15,17 +15,18 @@ type MediaGridProps = {
 };
 
 /**
- * Fills the row with as many tiles of at least this width as fit; `min` keeps a single tile from overflowing a
- * very narrow screen.
+ * Fixed column counts per breakpoint instead of auto-fill: the lists come in pages of 20 (TMDb), 10 (Spotify)
+ * and groups of 5 (the mixed search, the recognition's "Show more"), so a column count that divides them fills
+ * every row of a full page. Auto-fill left the last row one to four tiles short, depending on the zoom.
  */
-const COLUMNS = 'repeat(auto-fill, minmax(min(100%, 164px), 1fr))';
+const COLUMNS = { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' };
 
 /**
  * Search and discover results as a responsive grid of poster tiles (`MediaCard variant="poster"`). While loading
  * it shows tiles of the same shape, so the page doesn't jump when the results arrive; the loading grid is a
  * busy `status` region named "Loading <label>".
  */
-export function MediaGrid({ items, loading = false, label, skeletonCount = 12, square = false }: MediaGridProps) {
+export function MediaGrid({ items, loading = false, label, skeletonCount = 10, square = false }: MediaGridProps) {
     const grid = { display: 'grid', gridTemplateColumns: COLUMNS, gap: { xs: 2, md: 2.5 }, listStyle: 'none', p: 0, m: 0 } as const;
 
     if (loading) {

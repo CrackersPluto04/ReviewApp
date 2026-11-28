@@ -81,7 +81,7 @@ export function SearchPage() {
         {!query ? (
             <EmptyState icon={SearchIcon} title="Search movies, series and music" description="Type a title above to start." />
         ) : results.loading ? (
-            <MediaGrid items={[]} loading label="Search results" skeletonCount={type === 'all' ? 6 : 12} square={type === 'music'} />
+            <MediaGrid items={[]} loading label="Search results" skeletonCount={type === 'all' ? 5 : 10} square={type === 'music'} />
         ) : results.error ? (
             <LoadError message={results.error} onRetry={results.retry} />
         ) : results.items.length === 0 ? (
