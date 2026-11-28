@@ -15,6 +15,8 @@ import { EmptyState } from "../components/StatusStates";
 import { formatDay } from "../utils/format";
 
 const MAX_BIO = 150;
+/** The tab routes nested under the layout, in tab order. */
+const PROFILE_TABS = ['overview', 'reviews', 'collections', 'achievements'];
 
 type CountButtonProps = { count: number; label: string; onClick: () => void };
 
@@ -58,7 +60,9 @@ export function ProfileLayout() {
     const [isEditingBio, setIsEditingBio] = useState(false);
     const [draftBio, setDraftBio] = useState('');
 
-    const currentTab = location.pathname.split('/').pop() || 'collections';
+    // `/profile/:username` itself (before the index route redirects) ends in the username, not a tab
+    const lastSegment = location.pathname.split('/').pop() ?? '';
+    const currentTab = PROFILE_TABS.includes(lastSegment) ? lastSegment : 'overview';
     const isBioOver = draftBio.length > MAX_BIO;
     const viewerId = user?.id;
 
