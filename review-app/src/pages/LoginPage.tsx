@@ -154,7 +154,7 @@ export function LoginPage() {
                 Verify and log in
             </Button>
 
-            <Stack direction="row" spacing={1} justifyContent="center">
+            <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap" useFlexGap>
                 <Button type="button" onClick={handleResendCode} disabled={resendCooldown > 0}>
                     {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
                 </Button>

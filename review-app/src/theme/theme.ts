@@ -60,7 +60,7 @@ const MIN_TOUCH_TARGET = 44;
 /**
  * Makes a control at least {@link MIN_TOUCH_TARGET} by {@link MIN_TOUCH_TARGET} to the finger without changing its
  * look: an invisible, centred pseudo-element extends the hit area. For controls that are deliberately compact
- * (chips, small buttons and icon buttons, page numbers), where growing the visible box would crowd their rows
+ * (buttons, chips, small icon buttons, page numbers), where growing the visible box would crowd their rows
  * (e.g. a poster card's actions).
  */
 const expandedHitArea = {
@@ -189,8 +189,8 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
             MuiButton: {
                 defaultProps: { disableElevation: true },
                 styleOverrides: {
-                    root: { borderRadius: RADIUS.pill, paddingInline: 18 },
-                    sizeSmall: { paddingInline: 12, ...expandedHitArea },
+                    root: { borderRadius: RADIUS.pill, paddingInline: 18, ...expandedHitArea },
+                    sizeSmall: { paddingInline: 12 },
                     sizeLarge: { paddingInline: 26, paddingBlock: 10 },
                     outlined: { borderWidth: 1.5, '&:hover': { borderWidth: 1.5 } },
                 },

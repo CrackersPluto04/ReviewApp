@@ -140,7 +140,7 @@ export function CameraCapture({ onCapture, onUnavailable }: CameraCaptureProps) 
 
         {error && <Alert severity="error" role="alert">{error}</Alert>}
 
-        <Stack direction="row" spacing={2}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 2 }} sx={{ width: { xs: '100%', sm: 'auto' } }}>
             <Button variant="contained" size="large" startIcon={<PhotoCameraIcon />} onClick={handleTakePhoto} disabled={!ready || capturing}
                 sx={{ borderRadius: 5, textTransform: 'none' }}>
                 Take photo
