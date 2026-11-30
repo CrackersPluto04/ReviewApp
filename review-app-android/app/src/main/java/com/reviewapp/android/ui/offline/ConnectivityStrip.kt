@@ -40,6 +40,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.data.sync.Connectivity
 import com.reviewapp.android.data.sync.OfflineStatus
 import com.reviewapp.android.di.appContainer
@@ -101,8 +102,9 @@ fun ConnectivityStrip(
         val current = shown ?: return@AnimatedVisibility
         val colors = MaterialTheme.colorScheme
         Surface(
-            color = if (current.problem) colors.errorContainer else colors.inverseSurface,
-            contentColor = if (current.problem) colors.onErrorContainer else colors.inverseOnSurface,
+            // Problems (offline, unreachable, needs attention) in the error tint, progress and waiting in the info tint
+            color = if (current.problem) colors.errorContainer else AppTheme.extendedColors.infoContainer,
+            contentColor = if (current.problem) colors.onErrorContainer else AppTheme.extendedColors.onInfoContainer,
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (current.opensChanges) Modifier.clickable(onClickLabel = "See waiting changes", onClick = onOpenChanges) else Modifier),

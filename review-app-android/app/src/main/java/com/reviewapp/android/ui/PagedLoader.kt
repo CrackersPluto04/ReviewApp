@@ -25,6 +25,10 @@ data class PagedList<T>(
     val offlineEnd: Boolean = false,
     /** The items are the device's offline copy from this time (epoch millis), not a fresh answer. */
     val updatedAt: Long? = null,
+    /** A pull to refresh is loading the first page again while the current items stay ([PagedLoader.refresh]). */
+    val isRefreshing: Boolean = false,
+    /** Why the last refresh failed; the items it would have replaced stayed. Cleared by the next load. */
+    val refreshError: String? = null,
 ) {
     /** The first page is loading, so the screen shows a spinner instead of the list. */
     val isInitialLoading: Boolean get() = isLoading && items.isEmpty()
@@ -55,6 +59,19 @@ class PagedLoader<T>(
         job?.cancel()
         _state.value = PagedList(isLoading = true)
         job = scope.launch { load(1) }
+    }
+
+    /**
+     * Pull to refresh: loads the first page again while the current items stay visible
+     * ([PagedList.isRefreshing]) and replaces them with the answer. A failure keeps them and only sets
+     * [PagedList.refreshError] (nothing for a request without an answer: the list is still what the device has).
+     * With nothing loaded yet it is a plain [reload].
+     */
+    fun refresh() {
+        if (_state.value.items.isEmpty()) return reload()
+        job?.cancel()
+        _state.update { it.copy(isRefreshing = true, isLoading = false, refreshError = null) }
+        job = scope.launch { load(1, refreshing = true) }
     }
 
     /** Forgets everything; the next [loadIfNeeded] starts over. */
@@ -96,12 +113,13 @@ class PagedLoader<T>(
         else current.copy(items = remaining, totalCount = (current.totalCount - 1).coerceAtLeast(0))
     }
 
-    private suspend fun load(page: Int) {
+    private suspend fun load(page: Int, refreshing: Boolean = false) {
         when (val result = fetch(page)) {
             // Without an answer after the first page the list stops at what is there instead of failing; on the
             // first page there is nothing to show, so that is an error
             is ApiResult.Error -> _state.update {
                 when {
+                    refreshing -> it.copy(isRefreshing = false, refreshError = if (result.isNetwork) null else result.message)
                     result.isNetwork && page > 1 -> it.copy(isLoading = false, endReached = true, offlineEnd = true)
                     result.isNetwork -> it.copy(isLoading = false, error = OFFLINE_NOT_SAVED)
                     else -> it.copy(isLoading = false, error = result.message)
@@ -117,6 +135,8 @@ class PagedLoader<T>(
                     totalCount = result.data.totalCount,
                     endReached = !result.data.hasMore || result.data.items.isEmpty(),
                     isLoading = false,
+                    isRefreshing = false,
+                    refreshError = null,
                     error = null,
                     offlineEnd = false,
                     // The oldest copy shown decides how old the list is

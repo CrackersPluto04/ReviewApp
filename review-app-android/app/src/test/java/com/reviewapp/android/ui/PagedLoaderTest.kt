@@ -82,4 +82,60 @@ class PagedLoaderTest {
         loader.loadMore(); advanceUntilIdle()
         assertEquals(300L, loader.state.value.updatedAt)
     }
+
+    @Test
+    fun refresh_KeepsTheItemsWhileLoadingAndReplacesThemAfter() = runTest {
+        val answers = mutableListOf<ApiResult<Page<Int>>>(
+            ApiResult.Success(Page(listOf(1, 2), 1, 2, 4)),
+            ApiResult.Success(Page(listOf(3, 4), 2, 2, 4)),
+            ApiResult.Success(Page(listOf(9, 1), 1, 2, 4)),
+        )
+        val loader = loader(answers)
+        loader.reload(); advanceUntilIdle()
+        loader.loadMore(); advanceUntilIdle()
+
+        loader.refresh()
+        assertTrue(loader.state.value.isRefreshing)
+        assertEquals(listOf(1, 2, 3, 4), loader.state.value.items)
+        assertFalse(loader.state.value.isInitialLoading)
+
+        advanceUntilIdle()
+        val state = loader.state.value
+        assertFalse(state.isRefreshing)
+        assertEquals(listOf(9, 1), state.items)
+        assertEquals(1, state.page)
+        assertFalse(state.endReached)
+    }
+
+    @Test
+    fun refresh_FailureKeepsTheItems() = runTest {
+        val answers = mutableListOf<ApiResult<Page<Int>>>(
+            ApiResult.Success(Page(listOf(1, 2), 1, 1, 2)),
+            ApiResult.Error("Server error.", code = 500),
+            offline,
+        )
+        val loader = loader(answers)
+        loader.reload(); advanceUntilIdle()
+
+        loader.refresh(); advanceUntilIdle()
+        assertEquals(listOf(1, 2), loader.state.value.items)
+        assertEquals("Server error.", loader.state.value.refreshError)
+        assertNull(loader.state.value.error)
+        assertFalse(loader.state.value.isRefreshing)
+
+        // Without an answer the list simply stays what the device has
+        loader.refresh(); advanceUntilIdle()
+        assertEquals(listOf(1, 2), loader.state.value.items)
+        assertNull(loader.state.value.refreshError)
+    }
+
+    @Test
+    fun refresh_WithNothingLoaded_IsAReload() = runTest {
+        val loader = loader(mutableListOf(ApiResult.Success(Page(listOf(5), 1, 1, 1))))
+
+        loader.refresh()
+        assertTrue(loader.state.value.isInitialLoading)
+        advanceUntilIdle()
+        assertEquals(listOf(5), loader.state.value.items)
+    }
 }

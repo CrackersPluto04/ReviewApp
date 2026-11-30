@@ -1,6 +1,23 @@
 package com.reviewapp.android.ui.collection
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.reviewapp.android.domain.model.MediaType
+import com.reviewapp.android.ui.components.Poster
+import com.reviewapp.android.ui.theme.Motion
+import com.reviewapp.android.ui.theme.rememberAppHaptics
+import com.reviewapp.android.ui.theme.rememberReducedMotion
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +49,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -42,6 +58,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.data.AuthState
 import com.reviewapp.android.data.SessionManager
 import com.reviewapp.android.data.remote.ApiResult
@@ -209,7 +226,10 @@ fun CollectionActionsHost(
     }
 }
 
-/** Heart (Favourites toggle) and add-to-collection buttons, only for logged-in users. */
+/**
+ * Heart (Favourites toggle) and add-to-collection buttons, only for logged-in users. The heart gives a toggle
+ * haptic and a short pop when it fills (none under "Remove animations").
+ */
 @Composable
 fun MediaCollectionButtons(media: Media, modifier: Modifier = Modifier) {
     val actions = LocalCollectionActions.current ?: return
@@ -217,22 +237,36 @@ fun MediaCollectionButtons(media: Media, modifier: Modifier = Modifier) {
     if (!state.isLoggedIn) return
 
     val isFavourite = state.isFavourite(media)
+    val haptics = rememberAppHaptics()
+    val reducedMotion = rememberReducedMotion()
+    val pop = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { actions.openSheet(media) }) {
             Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = "Add to collection")
         }
-        IconButton(onClick = { actions.toggleFavourite(media) }) {
+        IconButton(onClick = {
+            haptics.toggle(!isFavourite)
+            if (!isFavourite && !reducedMotion) {
+                scope.launch {
+                    pop.snapTo(0.7f)
+                    pop.animateTo(1f, Motion.bouncy())
+                }
+            }
+            actions.toggleFavourite(media)
+        }) {
             Icon(
                 if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 contentDescription = if (isFavourite) "Remove from Favourites" else "Add to Favourites",
-                tint = if (isFavourite) FavouriteRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (isFavourite) AppTheme.extendedColors.favourite else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = pop.value
+                    scaleY = pop.value
+                },
             )
         }
     }
 }
-
-/** The filled heart of a favourited media. */
-val FavouriteRed = Color(0xFFE53935)
 
 /** The sheet of the user's collections with a checkbox for each (the media's membership) and "New collection". */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -242,43 +276,57 @@ private fun AddToCollectionSheet(mine: MyCollections, sheet: CollectionSheet, vi
         onDismissRequest = viewModel::closeSheet,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        val haptics = rememberAppHaptics()
         Column(Modifier.navigationBarsPadding()) {
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Text("Save to collection", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text(
-                    sheet.media.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Poster(
+                    sheet.media.posterUrl,
+                    sheet.media.mediaType,
+                    Modifier.size(width = 40.dp, height = if (sheet.media.mediaType == MediaType.Music) 40.dp else 60.dp),
                 )
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Text("Save to collection", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    Text(
+                        sheet.media.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+            HorizontalDivider(Modifier.padding(top = 16.dp))
             when {
                 !mine.isLoaded && mine.error != null -> ErrorState(mine.error, viewModel::retryLoad, Modifier.fillMaxWidth())
                 !mine.isLoaded -> LoadingState()
-                else -> LazyColumn(Modifier.padding(top = 8.dp)) {
+                else -> LazyColumn(Modifier.padding(vertical = 8.dp)) {
                     items(mine.collections, key = { it.id }) { collection ->
                         val checked = mine.contains(sheet.media.key, collection.id)
+                        val toggle = {
+                            haptics.toggle(!checked)
+                            viewModel.toggleInCollection(collection)
+                        }
                         ListItem(
                             headlineContent = { Text(collection.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(collection.visibility.label) },
                             leadingContent = {
-                                Checkbox(checked = checked, onCheckedChange = { viewModel.toggleInCollection(collection) })
+                                if (collection.isDefault) {
+                                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = AppTheme.extendedColors.favourite)
+                                } else {
+                                    Icon(collection.visibility.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             },
-                            trailingContent = {
-                                Icon(
-                                    if (collection.isDefault) Icons.Filled.Favorite else collection.visibility.icon,
-                                    contentDescription = collection.visibility.label,
-                                    tint = if (collection.isDefault) FavouriteRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
+                            // The row is the toggle, so the checkbox only shows the state
+                            trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            modifier = Modifier.clickable { viewModel.toggleInCollection(collection) },
+                            modifier = Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = { toggle() }),
                         )
                     }
                     item(key = "new") {
                         ListItem(
-                            headlineContent = { Text("New collection") },
-                            leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
+                            headlineContent = { Text("New collection", color = MaterialTheme.colorScheme.primary) },
+                            leadingContent = { Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             modifier = Modifier.clickable { viewModel.showCreateDialog(true) },
                         )

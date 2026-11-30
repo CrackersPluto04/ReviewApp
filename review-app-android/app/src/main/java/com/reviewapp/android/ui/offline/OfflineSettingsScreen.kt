@@ -27,8 +27,7 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import com.reviewapp.android.ui.components.AppCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -44,7 +43,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,10 +55,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.data.local.CacheBudget
 import com.reviewapp.android.data.sync.LibraryDownloadState
 import com.reviewapp.android.data.sync.OfflineMode
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.PremiumUpsell
 import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.util.formatAgo
@@ -84,7 +83,7 @@ fun OfflineSettingsScreen(
     LaunchedEffect(viewModel) { viewModel.messages.collect { snackbarHostState.showSnackbar(it) } }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Offline mode") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("Offline mode", onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -215,23 +214,25 @@ private fun OfflineSwitch(enabled: Boolean, onToggle: (Boolean) -> Unit) {
     )
 }
 
-/** The [OfflineStatusView] as a card, with an icon that follows its tone. */
+/** The [OfflineStatusView] as a card tinted by its tone (success, warning or info), with a matching icon. */
 @Composable
 private fun StatusCard(view: OfflineStatusView) {
-    val (icon, tint) = when (view.tone) {
-        StatusTone.Good -> Icons.Outlined.CheckCircle to AppTheme.extendedColors.success
-        StatusTone.Warning -> Icons.Outlined.WarningAmber to AppTheme.extendedColors.warning
-        StatusTone.Neutral -> Icons.Outlined.Info to MaterialTheme.colorScheme.primary
+    val x = AppTheme.extendedColors
+    val (icon, container, content) = when (view.tone) {
+        StatusTone.Good -> Triple(Icons.Outlined.CheckCircle, x.successContainer, x.onSuccessContainer)
+        StatusTone.Warning -> Triple(Icons.Outlined.WarningAmber, x.warningContainer, x.onWarningContainer)
+        StatusTone.Neutral -> Triple(Icons.Outlined.Info, x.infoContainer, x.onInfoContainer)
     }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    AppCard(
+        containerColor = container,
+        border = null,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(end = 12.dp, top = 2.dp).size(22.dp))
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.padding(end = 12.dp, top = 2.dp).size(22.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(view.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(view.message, style = MaterialTheme.typography.bodyMedium)
+                Text(view.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = content)
+                Text(view.message, style = MaterialTheme.typography.bodyMedium, color = content)
             }
         }
     }
@@ -372,7 +373,7 @@ private fun DisableDialog(pendingChanges: Int, onConfirm: () -> Unit, onDismiss:
 private fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { DialogTitle(title) },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
@@ -384,7 +385,7 @@ private fun ConfirmDialog(title: String, text: String, confirm: String, onConfir
 private fun BudgetDialog(current: CacheBudget, onSelect: (CacheBudget) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Cache size") },
+        title = { DialogTitle("Cache size") },
         text = {
             Column {
                 Text(

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.ui.components.MessageBanner
 import com.reviewapp.android.ui.components.PasswordField
 import com.reviewapp.android.ui.theme.AppTheme
@@ -56,7 +57,7 @@ private fun FormDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { DialogTitle(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 content()

@@ -3,6 +3,7 @@ package com.reviewapp.android.ui.notifications
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Badge
+import com.reviewapp.android.ui.components.LimitFontScale
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,7 +76,8 @@ fun NotificationBell(unseenCount: Int, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         BadgedBox(
             badge = {
-                if (unseenCount > 0) Badge { Text(if (unseenCount > 99) "99+" else unseenCount.toString()) }
+                // The badge is a fixed small pill: larger digits would spill out of it
+                if (unseenCount > 0) Badge { LimitFontScale(max = 1.3f) { Text(if (unseenCount > 99) "99+" else unseenCount.toString()) } }
             },
         ) {
             Icon(

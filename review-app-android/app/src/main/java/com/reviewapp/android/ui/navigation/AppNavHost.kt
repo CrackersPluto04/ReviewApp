@@ -2,6 +2,16 @@ package com.reviewapp.android.ui.navigation
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.reviewapp.android.ui.components.LimitFontScale
+import com.reviewapp.android.ui.theme.AppTheme
+import com.reviewapp.android.ui.theme.Motion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,6 +66,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navDeepLink
 import androidx.navigation.navOptions
+import com.reviewapp.android.BuildConfig
 import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaType
 import com.reviewapp.android.ui.achievements.UnlockBannerHost
@@ -88,6 +99,7 @@ import com.reviewapp.android.ui.settings.AccountSettingsScreen
 import com.reviewapp.android.ui.subscription.PremiumRequiredHost
 import com.reviewapp.android.ui.subscription.PremiumScreen
 import com.reviewapp.android.ui.subscription.SubscriptionReturnScreen
+import com.reviewapp.android.ui.theme.ThemePreviewScreen
 import com.reviewapp.android.ui.usersearch.UserSearchScreen
 import kotlin.reflect.KClass
 
@@ -155,7 +167,9 @@ fun ReviewAppRoot() {
                         viewModel = connectivityViewModel,
                     )
                     if (showBottomBar) {
-                        NavigationBar {
+                        // The paper tone with a hairline above it, like the web's bottom navigation
+                        HorizontalDivider(color = AppTheme.extendedColors.border)
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
                             TopLevelTab.entries.forEach { tab ->
                                 val selected = tab == selectedTab
                                 NavigationBarItem(
@@ -172,11 +186,19 @@ fun ReviewAppRoot() {
                                             Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null)
                                         }
                                     },
-                                    label = { Text(tab.label) },
+                                    label = {
+                                        // Five labels share the width: past 1.3x they would be cut off ("Movi"), as the system bars cap theirs
+                                        LimitFontScale(max = 1.3f) {
+                                            Text(tab.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                                        }
+                                    },
+                                    alwaysShowLabel = true,
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
                                         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     ),
                                 )
                             }
@@ -270,7 +292,18 @@ private fun AppNavHost(navController: NavHostController, unseenNotifications: In
         onOpenSettings = { navController.navigate(AccountSettingsRoute) { launchSingleTop = true } },
     )
 
-    NavHost(navController = navController, startDestination = HomeRoute, modifier = modifier) {
+    // A pushed screen fades in while sliding a little from the side and the one below fades; going back (also the
+    // predictive back gesture, which plays the pop transitions) mirrors it. Tabs use the same, short enough not
+    // to feel like a push.
+    NavHost(
+        navController = navController,
+        startDestination = HomeRoute,
+        modifier = modifier,
+        enterTransition = { fadeIn(Motion.fade(Motion.LONG_MS)) + slideInHorizontally(Motion.move()) { it / 12 } },
+        exitTransition = { fadeOut(Motion.fade(Motion.MEDIUM_MS)) },
+        popEnterTransition = { fadeIn(Motion.fade(Motion.LONG_MS)) },
+        popExitTransition = { fadeOut(Motion.fade(Motion.MEDIUM_MS)) + slideOutHorizontally(Motion.move()) { it / 12 } },
+    ) {
         composable<HomeRoute> {
             HomeScreen(
                 onSearch = { query -> navController.navigate(SearchRoute(query)) },
@@ -279,6 +312,15 @@ private fun AppNavHost(navController: NavHostController, unseenNotifications: In
                 onOpenReviewMedia = { review -> openMediaById(review.mediaType, review.externalApiId) },
                 onOpenProfile = openProfile,
                 onOpenUserSearch = { navController.navigate(UserSearchRoute) },
+                onOpenDiscover = { type ->
+                    val tab = when (type) {
+                        MediaType.Movie -> TopLevelTab.Movies
+                        MediaType.Series -> TopLevelTab.Series
+                        MediaType.Music -> TopLevelTab.Music
+                    }
+                    navController.navigateToTab(tab, reselect = false)
+                },
+                onLogin = goToLogin,
                 unseenNotifications = unseenNotifications,
                 onOpenNotifications = { navController.navigate(NotificationsRoute) { launchSingleTop = true } },
                 onOpenRecognition = openRecognition,
@@ -341,7 +383,14 @@ private fun AppNavHost(navController: NavHostController, unseenNotifications: In
                 onBack = goBack,
                 onOpenPremium = openPremium,
                 onOpenOffline = { navController.navigate(OfflineSettingsRoute) { launchSingleTop = true } },
+                onOpenThemePreview = if (BuildConfig.DEBUG) {
+                    { navController.navigate(ThemePreviewRoute) { launchSingleTop = true } }
+                } else null,
             )
+        }
+        // Registered in debug builds only, so a release build has no way to reach it
+        if (BuildConfig.DEBUG) {
+            composable<ThemePreviewRoute> { ThemePreviewScreen(onBack = goBack) }
         }
         composable<OfflineSettingsRoute> {
             OfflineSettingsScreen(

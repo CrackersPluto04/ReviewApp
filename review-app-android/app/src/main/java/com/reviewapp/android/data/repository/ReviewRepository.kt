@@ -48,6 +48,15 @@ data class ReviewFilter(
 ) {
     /** Whether nothing is filtered and the sort is the default, i.e. there is nothing to reset. */
     val isDefault: Boolean get() = this == ReviewFilter()
+
+    /**
+     * How many filters differ from the default, for the "Filters (n)" button (the web's `countReviewFilters`):
+     * another sort order, a narrowed score range (one filter, whichever end moved) and written reviews only.
+     */
+    val activeCount: Int
+        get() = (if (sortBy != DiscoverOptions.DEFAULT_REVIEW_SORT) 1 else 0) +
+            (if (minScore > MIN_SCORE || maxScore < MAX_SCORE) 1 else 0) +
+            (if (writtenOnly) 1 else 0)
 }
 
 /** Emitted after the current user created, edited ([message] set) or deleted ([deleted] with [reviewId], no message) a review. */

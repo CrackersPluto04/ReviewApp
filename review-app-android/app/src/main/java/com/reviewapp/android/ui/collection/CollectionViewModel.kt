@@ -42,6 +42,8 @@ data class CollectionUiState(
     val isDeleting: Boolean = false,
     /** The item whose removal awaits confirmation. */
     val itemToRemove: CollectionItem? = null,
+    /** Pull to refresh is reloading the collection while it stays on screen. */
+    val isRefreshing: Boolean = false,
 ) {
     val isOwner: Boolean get() = collection?.isOwner == true
 
@@ -61,10 +63,12 @@ sealed interface CollectionEvent {
 /**
  * One collection's screen: loading, the drag-and-drop reordering, removing items and editing or deleting the
  * collection. Writes go through [CollectionRepository], so offline they are queued like any other change.
+ * [requestSync] asks the offline sync to run (a no-op while the offline mode is off), used by the owner's refresh.
  */
 class CollectionViewModel(
     private val collectionId: Int,
     private val collectionRepository: CollectionRepository,
+    private val requestSync: () -> Unit,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CollectionUiState())
@@ -102,6 +106,28 @@ class CollectionViewModel(
                     _state.update { it.copy(isLoading = false, error = result.message, notFound = result.code == 404) }
                 }
             }
+        }
+    }
+
+    /**
+     * Pull to refresh: loads the collection again while it stays on screen (a failure keeps it). The screen
+     * disables the gesture while a tile is dragged, so a reload never takes an item out of the user's hand.
+     */
+    fun refresh() {
+        if (_state.value.isRefreshing || dragStartIndex != null) return
+        if (_state.value.isOwner) requestSync()
+        loadJob?.cancel()
+        _state.update { it.copy(isRefreshing = true) }
+        loadJob = viewModelScope.launch {
+            val result = collectionRepository.details(collectionId)
+            _state.update {
+                if (result is ApiResult.Success) {
+                    it.copy(collection = result.data.collection, items = result.data.items, error = null, isRefreshing = false)
+                } else {
+                    it.copy(isRefreshing = false)
+                }
+            }
+            if (result is ApiResult.Error && !result.isNetwork) _events.send(CollectionEvent.Message(result.message))
         }
     }
 
@@ -192,7 +218,7 @@ class CollectionViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val c = appContainer()
-                CollectionViewModel(createSavedStateHandle().toRoute<CollectionRoute>().collectionId, c.collectionRepository)
+                CollectionViewModel(createSavedStateHandle().toRoute<CollectionRoute>().collectionId, c.collectionRepository, c.syncEngine::requestSync)
             }
         }
     }

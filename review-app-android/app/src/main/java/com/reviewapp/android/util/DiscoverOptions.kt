@@ -19,10 +19,10 @@ object DiscoverOptions {
         val dateField = if (type == MediaType.Series) "first_air_date" else "primary_release_date"
         val nameField = if (type == MediaType.Series) "name" else "title"
         return listOf(
-            Option("popularity.desc", "Most Popular"),
-            Option("popularity.asc", "Least Popular"),
-            Option("$dateField.desc", "Newest Releases"),
-            Option("$dateField.asc", "Oldest Releases"),
+            Option("popularity.desc", "Most popular"),
+            Option("popularity.asc", "Least popular"),
+            Option("$dateField.desc", "Newest releases"),
+            Option("$dateField.asc", "Oldest releases"),
             Option("$nameField.asc", "A-Z"),
             Option("$nameField.desc", "Z-A"),
         )
@@ -68,20 +68,20 @@ object DiscoverOptions {
     const val DEFAULT_REVIEW_SORT = "created_desc"
 
     val reviewSortOptions: List<Option> = listOf(
-        Option("created_desc", "Newest First"),
-        Option("created_asc", "Oldest First"),
-        Option("updated_desc", "Recently Updated"),
-        Option("updated_asc", "Least Recently Updated"),
-        Option("score_desc", "Highest Score"),
-        Option("score_asc", "Lowest Score"),
+        Option("created_desc", "Newest first"),
+        Option("created_asc", "Oldest first"),
+        Option("updated_desc", "Recently updated"),
+        Option("updated_asc", "Least recently updated"),
+        Option("score_desc", "Highest score"),
+        Option("score_asc", "Lowest score"),
     )
 
     /** Same default as the web's collections tab, so Favourites (the first one made) comes first. */
     const val DEFAULT_COLLECTION_SORT = "createdAt_asc"
 
     val collectionSortOptions: List<Option> = listOf(
-        Option("createdAt_asc", "Oldest First"),
-        Option("createdAt_desc", "Newest First"),
+        Option("createdAt_asc", "Oldest first"),
+        Option("createdAt_desc", "Newest first"),
         Option("name_asc", "Name A-Z"),
         Option("name_desc", "Name Z-A"),
     )

@@ -21,7 +21,12 @@ data class TmdbDiscoverFilters(
     val year: Int? = null,
     val minRuntime: Int? = null,
     val maxRuntime: Int? = null,
-)
+) {
+    /** How many filters differ from the defaults, for the "Filters" button (the web's `countDiscoverFilters`, each end of the runtime range counts). */
+    val activeCount: Int
+        get() = listOf(sortBy != DiscoverOptions.DEFAULT_TMDB_SORT, genreId != null, year != null, minRuntime != null, maxRuntime != null)
+            .count { it }
+}
 
 /** The filters of the music discover list. */
 data class MusicDiscoverFilters(
@@ -30,6 +35,11 @@ data class MusicDiscoverFilters(
     val yearTo: Int? = null,
     val market: String = DiscoverOptions.DEFAULT_MARKET,
 ) {
+    /** How many filters differ from the defaults, for the "Filters" button (the web's `countMusicFilters`, each end of the year range counts). */
+    val activeCount: Int
+        get() = listOf(genre != DiscoverOptions.DEFAULT_MUSIC_GENRE, yearFrom != null, yearTo != null, market != DiscoverOptions.DEFAULT_MARKET)
+            .count { it }
+
     /** The API takes `YYYY` or `YYYY-YYYY`. */
     val yearParam: String?
         get() = when {

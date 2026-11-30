@@ -1,17 +1,15 @@
 package com.reviewapp.android.ui.notifications
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,22 +23,22 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CreditCardOff
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.MarkEmailUnread
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,7 +48,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,8 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,21 +70,30 @@ import com.reviewapp.android.domain.model.AppNotification
 import com.reviewapp.android.domain.model.NotificationSort
 import com.reviewapp.android.domain.model.NotificationStatus
 import com.reviewapp.android.domain.model.NotificationType
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.AppCard
+import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.ui.components.DropdownFilterChip
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.FilterChipRow
 import com.reviewapp.android.ui.components.InfiniteListEffect
+import com.reviewapp.android.ui.components.ListCardSkeleton
 import com.reviewapp.android.ui.components.ListFooter
-import com.reviewapp.android.ui.components.LoadingState
+import com.reviewapp.android.ui.components.RefreshableBox
+import com.reviewapp.android.ui.components.SyncBadge
 import com.reviewapp.android.ui.components.UserAvatar
+import com.reviewapp.android.ui.components.loadingSemantics
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.util.Option
 import com.reviewapp.android.util.formatDateTime
 
 private val sortOptions = NotificationSort.entries.map { Option(it.name, it.label) }
 
-/** The current user's notifications (the web's `NotificationsDialog`, full screen as in the wireframe). */
+/**
+ * The current user's notifications (the web's `NotificationsDialog` as a full screen): the Seen / Unseen chips
+ * and the sort, then the cards; pull to refresh loads the first page again in place.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
@@ -113,20 +120,10 @@ fun NotificationsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(if (state.isLoggedIn) "Notifications (${state.list.totalCount})" else "Notifications")
-                        if (state.isLoggedIn) {
-                            Text(
-                                if (unseenCount == 0) "You are all caught up" else "$unseenCount unseen",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = { BackButton(onBack) },
+            DetailTopBar(
+                title = if (state.isLoggedIn) "Notifications (${state.list.totalCount})" else "Notifications",
+                subtitle = if (!state.isLoggedIn) null else if (unseenCount == 0) "You are all caught up" else "$unseenCount unseen",
+                onBack = onBack,
                 actions = {
                     if (state.isLoggedIn) {
                         IconButton(onClick = viewModel::markAllSeen, enabled = unseenCount > 0 && !state.isBusy) {
@@ -141,53 +138,69 @@ fun NotificationsScreen(
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         if (!state.isLoggedIn) {
-            LoggedOut(onLogin, modifier)
+            Box(modifier, contentAlignment = Alignment.Center) {
+                EmptyState(
+                    "Log in to see your notifications.",
+                    icon = Icons.Outlined.Notifications,
+                    action = { Button(onClick = onLogin) { Text("Log in or sign up") } },
+                )
+            }
             return@Scaffold
         }
         val list = state.list
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        RefreshableBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = viewModel::refresh,
+            enabled = list.loaded,
             modifier = modifier,
         ) {
-            item(key = "filters") {
-                FilterChipRow(Modifier.padding(horizontal = 16.dp)) {
-                    FilterChip(selected = state.seenOn, onClick = viewModel::toggleSeenFilter, label = { Text("Seen") })
-                    FilterChip(selected = state.unseenOn, onClick = viewModel::toggleUnseenFilter, label = { Text("Unseen") })
-                    DropdownFilterChip(
-                        label = "Sort by",
-                        options = sortOptions,
-                        selected = state.sort.name,
-                        onSelect = { name -> viewModel.selectSort(NotificationSort.entries.firstOrNull { it.name == name } ?: NotificationSort.Newest) },
-                        highlighted = state.sort != NotificationSort.Newest,
-                    )
-                }
-            }
-            when {
-                !list.loaded && list.isLoading -> item { LoadingState() }
-                list.items.isEmpty() && list.error != null -> item { ErrorState(list.error, viewModel::retry) }
-                list.isEmpty -> item {
-                    EmptyState(
-                        when (state.status) {
-                            NotificationStatus.All -> "You have no notifications yet."
-                            NotificationStatus.Seen -> "No seen notifications."
-                            NotificationStatus.Unseen -> "No unseen notifications."
-                        },
-                    )
-                }
-                else -> {
-                    items(list.items, key = { it.id }) { notification ->
-                        NotificationCard(
-                            notification = notification,
-                            hasTarget = viewModel.hasTarget(notification),
-                            onToggleSeen = { viewModel.toggleSeen(notification) },
-                            onDelete = { viewModel.delete(notification) },
-                            onOpen = { viewModel.open(notification) },
-                            modifier = Modifier.padding(horizontal = 16.dp).animateItem(),
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "filters") {
+                    FilterChipRow(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp)) {
+                        FilterChip(selected = state.seenOn, onClick = viewModel::toggleSeenFilter, label = { Text("Seen") })
+                        FilterChip(selected = state.unseenOn, onClick = viewModel::toggleUnseenFilter, label = { Text("Unseen") })
+                        DropdownFilterChip(
+                            label = "Sort by",
+                            options = sortOptions,
+                            selected = state.sort.name,
+                            onSelect = { name -> viewModel.selectSort(NotificationSort.entries.firstOrNull { it.name == name } ?: NotificationSort.Newest) },
+                            highlighted = state.sort != NotificationSort.Newest,
                         )
                     }
-                    item(key = "footer") { ListFooter(list.isLoading, list.error, viewModel::retry, updatedAt = list.updatedAt) }
+                }
+                when {
+                    !list.loaded && list.isLoading -> items(4, key = { "skeleton-$it" }) {
+                        ListCardSkeleton(Modifier.padding(horizontal = 16.dp).loadingSemantics())
+                    }
+                    list.items.isEmpty() && list.error != null -> item { ErrorState(list.error, viewModel::retry) }
+                    list.isEmpty -> item {
+                        EmptyState(
+                            when (state.status) {
+                                NotificationStatus.All -> "You have no notifications yet."
+                                NotificationStatus.Seen -> "No seen notifications."
+                                NotificationStatus.Unseen -> "No unseen notifications."
+                            },
+                            icon = Icons.Outlined.NotificationsNone,
+                        )
+                    }
+                    else -> {
+                        items(list.items, key = { it.id }) { notification ->
+                            NotificationCard(
+                                notification = notification,
+                                hasTarget = viewModel.hasTarget(notification),
+                                onToggleSeen = { viewModel.toggleSeen(notification) },
+                                onDelete = { viewModel.delete(notification) },
+                                onOpen = { viewModel.open(notification) },
+                                modifier = Modifier.padding(horizontal = 16.dp).animateItem(),
+                            )
+                        }
+                        item(key = "footer") { ListFooter(list.isLoading, list.error, viewModel::retry, updatedAt = list.updatedAt) }
+                    }
                 }
             }
         }
@@ -196,8 +209,8 @@ fun NotificationsScreen(
     if (state.askDeleteSeen) {
         AlertDialog(
             onDismissRequest = { viewModel.askDeleteSeen(false) },
-            title = { Text("Delete seen notifications?") },
-            text = { Text("Delete every seen notification? This cannot be undone.") },
+            title = { DialogTitle("Delete seen notifications?") },
+            text = { Text("Delete every seen notification? This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = viewModel::deleteSeen) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
@@ -229,8 +242,9 @@ private fun OverflowMenu(enabled: Boolean, onDeleteSeen: () -> Unit) {
 }
 
 /**
- * One notification. Unseen ones are tinted and bold; a card with a target opens it on tap, and the arrow button
- * does the same ("Take me there").
+ * One notification, laid out like the web's phone card: the icon or actor, the title (bold with a dot while
+ * unseen, the card tinted and outlined in the accent) and its type and time, the message, then the actions under it (seen toggle, delete
+ * and "Take me there" when it has a target, which a tap on the card also does).
  */
 @Composable
 private fun NotificationCard(
@@ -243,56 +257,71 @@ private fun NotificationCard(
 ) {
     val unseen = !notification.isSeen
     val colors = MaterialTheme.colorScheme
-    val containerColor = if (unseen) colors.primary.copy(alpha = 0.10f).compositeOver(colors.surfaceContainerHighest)
-    else colors.surfaceContainerHighest
-    val cardColors = CardDefaults.cardColors(containerColor = containerColor)
-    val content: @Composable () -> Unit = {
-        // The accent stripe needs the row's full height; it stays (transparent) when seen so nothing shifts
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(4.dp).fillMaxHeight().background(if (unseen) colors.primary else Color.Transparent))
-            Column(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 12.dp, end = 4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    NotificationIcon(notification)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
+    AppCard(
+        onClick = if (hasTarget) onOpen else null,
+        // A light primary tint and an accent outline, like the web's unseen card; the text keeps the normal colors
+        containerColor = if (unseen) colors.primary.copy(alpha = 0.08f).compositeOver(colors.surfaceContainerLow) else colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, if (unseen) colors.primary.copy(alpha = 0.45f) else AppTheme.extendedColors.border),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        val textColor = colors.onSurface
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 6.dp)) {
+            Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.Top) {
+                NotificationIcon(notification)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (unseen) {
+                            Box(
+                                Modifier
+                                    .padding(end = 8.dp)
+                                    .size(8.dp)
+                                    .background(colors.primary, CircleShape)
+                                    .semantics { contentDescription = "Unseen" },
+                            )
+                        }
                         Text(
                             notification.title,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = if (unseen) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (unseen) FontWeight.Bold else FontWeight.Medium,
+                            color = textColor,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
-                            listOfNotNull(notification.type.label, formatDateTime(notification.createdAt)).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                        com.reviewapp.android.ui.components.SyncBadge(notification.syncState, Modifier.padding(top = 2.dp))
                     }
-                    IconButton(onClick = onToggleSeen) {
-                        Icon(
-                            if (unseen) Icons.Outlined.MarkEmailRead else Icons.Outlined.MarkEmailUnread,
-                            contentDescription = if (unseen) "Mark as seen" else "Mark as unseen",
-                        )
-                    }
-                    IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = "Delete") }
+                    Text(
+                        listOfNotNull(notification.type.label, formatDateTime(notification.createdAt)).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                    SyncBadge(notification.syncState, Modifier.padding(top = 2.dp))
                 }
-                Row(Modifier.padding(top = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(notification.message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    if (hasTarget) {
-                        Spacer(Modifier.width(8.dp))
-                        FilledTonalIconButton(onClick = onOpen) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Take me there")
-                        }
+            }
+            Text(
+                notification.message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = textColor,
+                modifier = Modifier.padding(top = 10.dp, end = 8.dp),
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onToggleSeen) {
+                    Icon(
+                        if (unseen) Icons.Outlined.MarkEmailRead else Icons.Outlined.MarkEmailUnread,
+                        contentDescription = if (unseen) "Mark as seen" else "Mark as unseen",
+                        tint = textColor,
+                    )
+                }
+                IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = "Delete", tint = textColor) }
+                Spacer(Modifier.weight(1f))
+                if (hasTarget) {
+                    FilledTonalButton(onClick = onOpen) {
+                        Text("Take me there")
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
                 }
             }
         }
-    }
-    if (hasTarget) {
-        Card(onClick = onOpen, colors = cardColors, modifier = modifier.fillMaxWidth()) { content() }
-    } else {
-        Card(colors = cardColors, modifier = modifier.fillMaxWidth()) { content() }
     }
 }
 
@@ -318,18 +347,5 @@ private fun NotificationIcon(notification: AppNotification) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
-    }
-}
-
-/** The screen's content for a logged-out user. */
-@Composable
-private fun LoggedOut(onLogin: () -> Unit, modifier: Modifier) {
-    Column(
-        modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Log in to see your notifications.", style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onLogin) { Text("Login / Register") }
     }
 }

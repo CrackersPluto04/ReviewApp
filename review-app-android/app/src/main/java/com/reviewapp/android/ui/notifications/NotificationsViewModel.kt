@@ -36,6 +36,8 @@ data class NotificationsUiState(
     val askDeleteSeen: Boolean = false,
     /** Mark all seen / delete all seen in progress. */
     val isBusy: Boolean = false,
+    /** Pull to refresh is loading the first page again while the list stays on screen. */
+    val isRefreshing: Boolean = false,
 ) {
     /** The API filter the chips stand for. */
     val status: NotificationStatus get() = NotificationStatus.from(seenOn, unseenOn)
@@ -53,10 +55,12 @@ sealed interface NotificationsEvent {
 /**
  * The web's `NotificationsDialog`: the current user's notifications with Seen / Unseen filters and
  * sorting. Every action changes the list and the badge at once and puts them back if it fails.
+ * [requestSync] asks the offline sync to run (a no-op while the offline mode is off), used by pull to refresh.
  */
 class NotificationsViewModel(
     private val repository: NotificationRepository,
     private val sessionManager: SessionManager,
+    private val requestSync: () -> Unit,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(NotificationsUiState())
@@ -93,6 +97,31 @@ class NotificationsViewModel(
         loadJob?.cancel()
         updateList { NotificationListState().loading() }
         loadPage()
+    }
+
+    /**
+     * Pull to refresh: the first page with the current filter replaces the list once it arrives (a failure keeps
+     * the list and says so unless there was no connection), the badge count is fetched again and the offline
+     * sync is asked to run.
+     */
+    fun refresh() {
+        if (_state.value.isRefreshing || !_state.value.list.loaded) return
+        requestSync()
+        loadJob?.cancel()
+        _state.update { it.copy(isRefreshing = true) }
+        val current = _state.value
+        loadJob = viewModelScope.launch {
+            launch { repository.refreshUnseen() }
+            when (val result = repository.list(current.status, current.sort, afterId = null)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(isRefreshing = false, list = NotificationListState().merged(result.data).copy(updatedAt = result.cachedAt))
+                }
+                is ApiResult.Error -> {
+                    _state.update { it.copy(isRefreshing = false, list = it.list.copy(isLoading = false)) }
+                    if (!result.isNetwork) _events.send(NotificationsEvent.Message(result.message))
+                }
+            }
+        }
     }
 
     /** Loads the next page when there is one. */
@@ -224,7 +253,7 @@ class NotificationsViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val c = appContainer()
-                NotificationsViewModel(c.notificationRepository, c.sessionManager)
+                NotificationsViewModel(c.notificationRepository, c.sessionManager, c.syncEngine::requestSync)
             }
         }
     }

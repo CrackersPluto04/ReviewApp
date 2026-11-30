@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -26,24 +27,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,19 +60,26 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.domain.model.MediaType
 import com.reviewapp.android.domain.model.Reply
 import com.reviewapp.android.domain.model.ReviewDetail
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.offline.LocalIsOnline
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
+import com.reviewapp.android.ui.components.InfoNotice
 import com.reviewapp.android.ui.components.LoadingState
 import com.reviewapp.android.ui.components.ProfileReviewCard
 import com.reviewapp.android.ui.components.UserAvatar
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.util.Validation
 import com.reviewapp.android.util.formatDate
 import com.reviewapp.android.util.pluralize
@@ -115,7 +124,7 @@ fun ReviewScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Review") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("Review", onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (state.detail != null && state.canReply) {
@@ -188,7 +197,7 @@ fun ReviewScreen(
                             onClick = { if (row.parentId == null) viewModel.loadTop() else viewModel.loadChildren(row.parentId) },
                             modifier = Modifier.padding(start = 8.dp + indentOf(row.parentId)),
                         ) { Text("Load more replies") }
-                        ThreadRow.Empty -> EmptyState("No replies yet.")
+                        ThreadRow.Empty -> EmptyState("No replies yet.", icon = Icons.Outlined.Forum)
                     }
                 }
             }
@@ -219,6 +228,9 @@ private fun AuthorRow(detail: ReviewDetail, onOpenProfile: (String) -> Unit) {
             "${detail.username}'s review",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
         )
     }
 }
@@ -226,30 +238,20 @@ private fun AuthorRow(detail: ReviewDetail, onOpenProfile: (String) -> Unit) {
 /** Shown when a notification or link pointed at a reply that is gone; the review itself still opens. */
 @Composable
 private fun FocusMissingNotice() {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-    ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Info, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "The reply you were looking for was deleted or is no longer available.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
+    InfoNotice(
+        "The reply you were looking for was deleted or is no longer available.",
+        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+    )
 }
 
 /** "Replies (N)" and, instead of the reply bar, why one cannot reply: a private review or a logged-out user. */
 @Composable
 private fun RepliesHeader(state: ReviewUiState, onLogin: () -> Unit) {
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             "Replies (${state.thread.replyCount})",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
         )
         when {
             !state.isReplyable -> Text(
@@ -257,7 +259,7 @@ private fun RepliesHeader(state: ReviewUiState, onLogin: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            !state.isLoggedIn -> Card(Modifier.fillMaxWidth()) {
+            !state.isLoggedIn -> AppCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Log in to join the conversation.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Button(onClick = onLogin) { Text("Log in") }
@@ -287,13 +289,13 @@ private fun ReplyItem(
         Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .padding(start = if (nested) 40.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
+            .padding(start = if (nested) 31.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
             .clip(MaterialTheme.shapes.medium)
-            .background(if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent),
+            .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
     ) {
         // A thin rule ties replies to replies to their parent, like the web's left border
         if (nested) {
-            Box(Modifier.width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
+            Box(Modifier.width(2.dp).fillMaxHeight().background(AppTheme.extendedColors.border))
         }
         Column(Modifier.weight(1f).padding(start = 8.dp, top = 8.dp, bottom = 4.dp)) {
             Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -311,9 +313,16 @@ private fun ReplyItem(
                         Modifier.clip(MaterialTheme.shapes.small).clickable { onOpenProfile(username) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        UserAvatar(username, reply.profilePictureUrl, size = 28.dp)
+                        UserAvatar(username, reply.profilePictureUrl, size = 32.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text(username, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            username,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 180.dp),
+                        )
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -335,11 +344,11 @@ private fun ReplyItem(
                 }
             }
             if (!reply.isDeleted) {
-                Text(reply.content, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp, end = 8.dp))
+                Text(reply.content, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 40.dp, top = 2.dp, end = 8.dp))
             }
             val hasChildren = reply.isTopLevel && reply.childCount > 0
             if (canReply || hasChildren) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 32.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (canReply) {
                         TextButton(onClick = onReply, contentPadding = CompactButtonPadding) { Text("Reply") }
                     }
@@ -354,7 +363,10 @@ private fun ReplyItem(
     }
 }
 
-/** The reply box at the bottom with the "Replying to ..." chip, the character counter and the send button. */
+/**
+ * The reply box at the bottom: a raised bar with the "Replying to ..." chip, a pill field, the send button and,
+ * once something is typed, the character counter (and the error, if any) under the field.
+ */
 @Composable
 private fun ReplyBar(
     state: ReviewUiState,
@@ -363,48 +375,73 @@ private fun ReplyBar(
     onClearTarget: () -> Unit,
     onSend: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp, modifier = Modifier.imePadding()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            state.replyTarget?.let { target ->
-                InputChip(
-                    selected = false,
-                    onClick = onClearTarget,
-                    label = { Text("Replying to ${target.username ?: "a deleted reply"}") },
-                    trailingIcon = { Icon(Icons.Filled.Close, contentDescription = "Cancel reply", Modifier.size(18.dp)) },
-                )
-            }
-            // Replies are online only (the target review may be hidden by the time a queued one would be sent)
-            val isOnline = LocalIsOnline.current
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = state.draft,
-                    onValueChange = onDraftChange,
-                    enabled = isOnline,
-                    placeholder = {
-                        Text(
-                            when {
-                                !isOnline -> "Replying needs a connection"
-                                else -> state.replyTarget?.username?.let { "Reply to $it..." } ?: "Write a reply..."
-                            },
-                        )
-                    },
-                    maxLines = 5,
-                    isError = state.draftError != null || state.postError != null,
-                    supportingText = {
-                        val error = state.postError ?: state.draftError
-                        Row {
-                            if (error != null) Text(error, modifier = Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
-                            Text("${state.draft.trim().length} / ${Validation.MAX_REPLY_LENGTH}")
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.imePadding()) {
+        Column {
+            HorizontalDivider()
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                state.replyTarget?.let { target ->
+                    InputChip(
+                        selected = false,
+                        onClick = onClearTarget,
+                        label = { Text("Replying to ${target.username ?: "a deleted reply"}") },
+                        trailingIcon = { Icon(Icons.Filled.Close, contentDescription = "Cancel reply", Modifier.size(18.dp)) },
+                    )
+                }
+                // Replies are online only (the target review may be hidden by the time a queued one would be sent)
+                val isOnline = LocalIsOnline.current
+                val error = state.postError ?: state.draftError
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextField(
+                        value = state.draft,
+                        onValueChange = onDraftChange,
+                        enabled = isOnline,
+                        placeholder = {
+                            Text(
+                                when {
+                                    !isOnline -> "Replying needs a connection"
+                                    else -> state.replyTarget?.username?.let { "Reply to $it..." } ?: "Write a reply..."
+                                },
+                            )
+                        },
+                        maxLines = 5,
+                        isError = error != null,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                            errorIndicatorColor = Color.Transparent,
+                        ),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                    )
+                    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                        if (state.isPosting) {
+                            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        } else {
+                            FilledIconButton(onClick = onSend, enabled = state.canSend && isOnline, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send reply")
+                            }
                         }
-                    },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                )
-                if (state.isPosting) {
-                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
-                } else {
-                    IconButton(onClick = onSend, enabled = state.canSend && isOnline) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send reply")
+                    }
+                }
+                if (error != null || state.draft.isNotEmpty()) {
+                    Row(Modifier.padding(start = 16.dp, end = 72.dp, top = 4.dp)) {
+                        Text(
+                            error.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "${state.draft.trim().length} / ${Validation.MAX_REPLY_LENGTH}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (state.draftError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -418,7 +455,7 @@ private fun ReviewDialogs(state: ReviewUiState, viewModel: ReviewViewModel) {
     state.replyToDelete?.let {
         AlertDialog(
             onDismissRequest = { if (!state.isDeleting) viewModel.askDeleteReply(null) },
-            title = { Text("Delete reply?") },
+            title = { DialogTitle("Delete reply?") },
             text = { Text("Are you sure you want to delete this reply? This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = viewModel::deleteReply, enabled = !state.isDeleting) {
@@ -434,7 +471,7 @@ private fun ReviewDialogs(state: ReviewUiState, viewModel: ReviewViewModel) {
         val title = state.detail?.review?.mediaTitle.orEmpty()
         AlertDialog(
             onDismissRequest = { if (!state.isDeleting) viewModel.askDeleteReview(false) },
-            title = { Text("Delete review?") },
+            title = { DialogTitle("Delete review?") },
             text = { Text("Your review of $title will be deleted with its replies. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = viewModel::deleteReview, enabled = !state.isDeleting) {

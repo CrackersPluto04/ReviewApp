@@ -30,7 +30,13 @@ fun formatScore(score: Double): String =
 fun snapScore(value: Double): Double =
     (Math.round(value / SCORE_STEP) * SCORE_STEP).coerceIn(MIN_SCORE, MAX_SCORE)
 
-private val displayDateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+/**
+ * The language of dates, times and prices, whatever the phone's language is: English, like the rest of the
+ * interface and the web app (`UI_LOCALE` in `src/utils/format.ts`). The time zone stays the device's.
+ */
+val UI_LOCALE: Locale = Locale.US
+
+private val displayDateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(UI_LOCALE)
 
 /**
  * Formats the API's dates for display. It accepts `yyyy-MM-dd`, full ISO date-times and, for
@@ -53,7 +59,7 @@ fun isDifferentDay(first: String, second: String): Boolean = first.take(10) != s
 fun pluralize(count: Int, singular: String, plural: String = singular + "s") =
     "$count ${if (count == 1) singular else plural}"
 
-private val displayDateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+private val displayDateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(UI_LOCALE)
 
 /**
  * Formats an ISO instant (e.g. a notification's `2026-10-14T12:34:56.1234567Z`) as a local date

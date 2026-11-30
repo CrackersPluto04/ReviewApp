@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -29,16 +33,22 @@ import com.reviewapp.android.domain.model.ScoreStats
 import com.reviewapp.android.ui.components.BackButton
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
-import com.reviewapp.android.ui.components.LoadingState
-import com.reviewapp.android.ui.components.MediaCard
-import com.reviewapp.android.ui.components.MediaList
+import com.reviewapp.android.ui.components.MediaGrid
+import com.reviewapp.android.ui.components.MediaPosterCard
+import com.reviewapp.android.ui.components.MediaPosterCardSkeleton
 import com.reviewapp.android.ui.components.OfflineNotice
 import com.reviewapp.android.ui.components.SearchField
 import com.reviewapp.android.ui.components.SectionTitle
+import com.reviewapp.android.ui.components.fullWidth
+import com.reviewapp.android.ui.components.loadingSemantics
+
+/** The width of a tile in the "Any" tab's rows, like the home rows. */
+private val ROW_TILE_WIDTH = 150.dp
 
 /**
- * Search results: a search field in the top bar, the media type tabs, and either the grouped "Any" results or one
- * type's infinite list. Without a connection the results come from the offline library and a notice says so.
+ * Search results: the search box in the top bar, the media type tabs, and either the grouped "Any" results (a row
+ * of poster cards per type with "See all") or one type's infinite poster grid. Without a connection the results
+ * come from the offline library and a notice says so.
  */
 @Composable
 fun SearchScreen(
@@ -66,16 +76,16 @@ fun SearchScreen(
                             focusManager.clearFocus()
                             viewModel.submit()
                         },
-                        label = "Search results for",
                         modifier = Modifier.weight(1f),
                     )
                 }
-                PrimaryTabRow(selectedTabIndex = state.tab.ordinal) {
+                PrimaryTabRow(selectedTabIndex = state.tab.ordinal, containerColor = MaterialTheme.colorScheme.surface) {
                     SearchTab.entries.forEach { tab ->
                         Tab(
                             selected = state.tab == tab,
                             onClick = { viewModel.selectTab(tab) },
                             text = { Text(tab.label) },
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -97,7 +107,7 @@ fun SearchScreen(
         } else {
             val list by viewModel.listState(tab).collectAsStateWithLifecycle()
             val offline = list.updatedAt != null
-            MediaList(
+            MediaGrid(
                 list = list,
                 scoreStats = scoreStats,
                 onNeedStats = viewModel::requestStats,
@@ -105,8 +115,9 @@ fun SearchScreen(
                 onLoadMore = { viewModel.loadMore(tab) },
                 onRetry = { viewModel.retry(tab) },
                 emptyMessage = if (offline) OFFLINE_EMPTY else "No ${tab.label.lowercase()} found for \"${state.query}\".",
+                emptyIcon = Icons.Outlined.SearchOff,
                 modifier = contentModifier,
-                header = if (offline) ({ item { OfflineNotice(OFFLINE_RESULTS) } }) else null,
+                header = if (offline) ({ fullWidth { OfflineNotice(OFFLINE_RESULTS) } }) else null,
             )
         }
     }
@@ -116,7 +127,7 @@ private const val OFFLINE_RESULTS =
     "You're offline. These are matches from your offline library: your reviews, collections and titles you've opened."
 private const val OFFLINE_EMPTY = "Nothing in your offline library matches. Searching new titles needs a connection."
 
-/** Up to 5 results of each type, grouped, with a "See all" link to the type's tab. */
+/** Up to 5 results of each type, grouped as rows of poster cards, each with a "See all" to the type's tab. */
 @Composable
 private fun SearchAllContent(
     all: SearchAllState,
@@ -128,28 +139,38 @@ private fun SearchAllContent(
     modifier: Modifier,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier,
     ) {
-        if (all.offline) item { OfflineNotice(OFFLINE_RESULTS) }
+        if (all.offline) item { OfflineNotice(OFFLINE_RESULTS, Modifier.padding(horizontal = 16.dp)) }
         when {
-            all.isLoading -> item { LoadingState() }
-            all.error != null -> item { ErrorState(all.error, onRetry) }
-            all.items.isEmpty() -> item { EmptyState(if (all.offline) OFFLINE_EMPTY else "No results found.") }
+            all.isLoading -> item {
+                Row(Modifier.padding(horizontal = 16.dp).loadingSemantics(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    repeat(3) { MediaPosterCardSkeleton(Modifier.width(ROW_TILE_WIDTH)) }
+                }
+            }
+            all.error != null -> item { ErrorState(all.error, onRetry, Modifier.fillMaxWidth()) }
+            all.items.isEmpty() -> item {
+                EmptyState(if (all.offline) OFFLINE_EMPTY else "No results found.", icon = Icons.Outlined.SearchOff)
+            }
             else -> SearchTab.entries.filter { it.mediaType != null }.forEach { tab ->
                 val group = all.items.filter { it.mediaType == tab.mediaType }
                 if (group.isEmpty()) return@forEach
-                item(key = "header-${tab.name}") {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        SectionTitle(tab.label, Modifier.weight(1f))
-                        TextButton(onClick = { onSeeAll(tab) }) {
-                            Text("See all ${tab.label}", style = MaterialTheme.typography.labelLarge)
+                item(key = "group-${tab.name}") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionTitle(tab.label, Modifier.padding(start = 16.dp, end = 4.dp)) {
+                            TextButton(onClick = { onSeeAll(tab) }) { Text("See all ${tab.label.lowercase()}") }
+                        }
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(group, key = { it.key }) { media ->
+                                MediaPosterCard(media, scoreStats[media.key], onNeedStats, onOpenMedia, Modifier.width(ROW_TILE_WIDTH))
+                            }
                         }
                     }
-                }
-                items(group, key = { it.key }) { media ->
-                    MediaCard(media, scoreStats[media.key], onNeedStats, onOpenMedia)
                 }
             }
         }

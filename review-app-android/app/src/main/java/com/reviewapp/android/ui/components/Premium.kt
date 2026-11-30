@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,17 +22,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.reviewapp.android.ui.theme.AppTheme
 
-/** The gold of the Premium badge, the same as the gold achievement tier (and the web's PREMIUM_COLOR). */
-val PremiumGold = Color(0xFFD4AF37)
 
 /** The public badge of subscribers (profile header, subscription card). */
 @Composable
 fun PremiumBadge(modifier: Modifier = Modifier) {
     Surface(
         color = Color.Transparent,
-        contentColor = PremiumGold,
-        border = BorderStroke(1.dp, PremiumGold),
+        contentColor = AppTheme.extendedColors.premiumText,
+        border = BorderStroke(1.dp, AppTheme.extendedColors.premium),
         shape = MaterialTheme.shapes.small,
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = "Premium member" },
     ) {
@@ -62,13 +59,12 @@ fun PremiumUpsell(
     title: String = "This is a Premium feature",
     message: String = "Subscribe to Premium to unlock it, along with every other Premium feature.",
 ) {
-    Card(
+    AppCard(
         modifier = modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, PremiumGold),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, AppTheme.extendedColors.premium),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(36.dp))
+            Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = AppTheme.extendedColors.premium, modifier = Modifier.size(36.dp))
             Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

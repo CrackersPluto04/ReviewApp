@@ -30,6 +30,7 @@ import com.reviewapp.android.util.AchievementFilter
 import com.reviewapp.android.util.DiscoverOptions
 import com.reviewapp.android.util.Validation
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -106,6 +107,8 @@ data class ProfileUiState(
     val achievements: AchievementsState = AchievementsState(),
     /** A follow / unfollow request is running; further taps are ignored. */
     val isFollowBusy: Boolean = false,
+    /** Pull to refresh is reloading the profile, collections and achievements (the reviews have their own flag). */
+    val isRefreshing: Boolean = false,
     val edits: ProfileEdits = ProfileEdits(),
 ) {
     /** The logged-in user is looking at their own profile (owner-only actions show). */
@@ -125,6 +128,8 @@ sealed interface ProfileEvent {
  * A user's profile with the Reviews, Collections and Achievements tabs. [fixedUsername] is the route's
  * user; when it's null (the Profile tab) it follows the logged-in user and shows a login prompt when
  * logged out. [initialTab] opens the profile on that tab (e.g. from an achievement notification).
+ * [requestSync] asks the offline sync to run (a no-op while the offline mode is off); the owner's pull to refresh
+ * uses it so changes made elsewhere arrive in the offline copy too.
  */
 class ProfileViewModel(
     private val fixedUsername: String?,
@@ -136,6 +141,7 @@ class ProfileViewModel(
     private val replyRepository: ReplyRepository,
     private val achievementRepository: AchievementRepository,
     private val settingsStore: SettingsStore,
+    private val requestSync: () -> Unit,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ProfileUiState(tab = initialTab ?: ProfileTab.Reviews))
@@ -256,6 +262,39 @@ class ProfileViewModel(
         achievementsJob?.cancel()
         updateAchievements { AchievementsState(filter = it.filter) }
         if (_state.value.tab == ProfileTab.Achievements) loadAchievements()
+    }
+
+    /**
+     * Pull to refresh: the profile, the first page of reviews, the collections and (once loaded) the achievements
+     * again, each keeping what is shown until it answers; a failure keeps the old content. The owner's refresh
+     * also asks the offline sync to run.
+     */
+    fun refresh() {
+        val user = username ?: return
+        if (_state.value.isRefreshing) return
+        _state.update { it.copy(isRefreshing = true) }
+        if (_state.value.isOwner) requestSync()
+        reviewsLoader.refresh()
+        val loadAchievements = _state.value.achievements.loaded
+        viewModelScope.launch {
+            val profile = async { userRepository.profile(user) }
+            val collections = async { collectionRepository.userCollections(user, _state.value.collections.sortBy) }
+            val achievements = if (loadAchievements) async { achievementRepository.achievements(user) } else null
+            val profileResult = profile.await()
+            val collectionsResult = collections.await()
+            val achievementsResult = achievements?.await()
+            _state.update { state ->
+                state.copy(
+                    isRefreshing = false,
+                    profile = (profileResult as? ApiResult.Success)?.data ?: state.profile,
+                    collections = (collectionsResult as? ApiResult.Success)
+                        ?.let { state.collections.copy(items = it.data, error = null) } ?: state.collections,
+                    achievements = (achievementsResult as? ApiResult.Success)
+                        ?.let { state.achievements.copy(items = it.data, error = null) } ?: state.achievements,
+                )
+            }
+            if (profileResult is ApiResult.Error && !profileResult.isNetwork) _events.send(ProfileEvent.Message(profileResult.message))
+        }
     }
 
     private fun loadProfile(quiet: Boolean) {
@@ -487,7 +526,7 @@ class ProfileViewModel(
                     savedState.get<String>(ProfileRoute::username.name),
                     ProfileTab.fromName(savedState.get<String>(ProfileRoute::tab.name)),
                     c.sessionManager, c.userRepository, c.reviewRepository, c.collectionRepository,
-                    c.replyRepository, c.achievementRepository, c.settingsStore,
+                    c.replyRepository, c.achievementRepository, c.settingsStore, c.syncEngine::requestSync,
                 )
             }
         }
