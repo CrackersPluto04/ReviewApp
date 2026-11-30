@@ -181,6 +181,15 @@ fun ScoreTier.color(): Color = when (this) {
     ScoreTier.Poor -> MaterialTheme.colorScheme.error
 }
 
+/** Text on a filled [color] chip of the tier (the poster cards' score chip). */
+@Composable
+@ReadOnlyComposable
+fun ScoreTier.onColor(): Color = when (this) {
+    ScoreTier.Great -> AppTheme.extendedColors.onSuccess
+    ScoreTier.Mixed -> AppTheme.extendedColors.onWarning
+    ScoreTier.Poor -> MaterialTheme.colorScheme.onError
+}
+
 /** The medal color of an achievement tier (the web's `TIER_COLORS`), the same in both modes. */
 val AchievementTier.color: Color
     @Composable @ReadOnlyComposable get() = when (this) {

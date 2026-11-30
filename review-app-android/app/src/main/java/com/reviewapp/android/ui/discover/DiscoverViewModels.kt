@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Shared part of both discover pages: the filters and an infinite list that restarts whenever
- * they change (no Apply button, unlike the web app).
+ * they change (the screens apply a whole filter sheet at once).
  */
 abstract class BaseDiscoverViewModel<F>(
     initialFilters: F,
@@ -60,6 +60,9 @@ abstract class BaseDiscoverViewModel<F>(
 
     fun loadMore() = loader.loadMore()
     fun retry() = loader.retry()
+
+    /** Pull to refresh: the first page again, keeping the current tiles until it answers. */
+    fun refresh() = loader.refresh()
 
     /** Asks for [media]'s average score; the repository batches the requests. */
     fun requestStats(media: Media) = reviewRepository.requestStats(media.mediaType, media.externalApiId)

@@ -83,7 +83,7 @@ import com.reviewapp.android.ui.components.FeedReviewCard
 import com.reviewapp.android.ui.components.MediaCard
 import com.reviewapp.android.ui.components.MessageBanner
 import com.reviewapp.android.ui.components.OfflineNotice
-import com.reviewapp.android.ui.components.PosterTile
+import com.reviewapp.android.ui.components.MediaPosterCard
 import com.reviewapp.android.ui.components.PremiumBadge
 import com.reviewapp.android.ui.components.PremiumUpsell
 import com.reviewapp.android.ui.components.ReviewCard
@@ -350,7 +350,7 @@ private fun Cards() {
         onOpenProfile = {},
     )
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PosterTile(SampleMedia, onClick = {})
+        MediaPosterCard(SampleMedia, ScoreStats(8.4, 12), onNeedStats = {}, onClick = {}, modifier = Modifier.width(150.dp))
         AppCard(Modifier.weight(1f)) {
             Text("AppCard: paper, hairline border, soft shadow in light mode.", Modifier.padding(12.dp))
         }
@@ -370,8 +370,8 @@ private fun States() {
 @Composable
 private fun Skeletons() {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PosterTileSkeleton()
-        PosterTileSkeleton()
+        PosterTileSkeleton(width = 150.dp)
+        PosterTileSkeleton(width = 150.dp)
     }
     ReviewCardSkeleton()
     ListRowSkeleton()

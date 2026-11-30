@@ -12,11 +12,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -48,7 +51,9 @@ import com.reviewapp.android.domain.model.UserSummary
 import com.reviewapp.android.ui.components.BackButton
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
+import com.reviewapp.android.ui.components.ListRowSkeleton
 import com.reviewapp.android.ui.components.OfflineNotice
+import com.reviewapp.android.ui.components.loadingSemantics
 import com.reviewapp.android.ui.offline.LocalIsOnline
 import com.reviewapp.android.ui.components.UserAvatar
 import kotlinx.coroutines.FlowPreview
@@ -150,11 +155,16 @@ fun UserSearchScreen(
                         },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        // The same filled pill as the media search box
+                        shape = MaterialTheme.shapes.small,
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
                         ),
-                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                        modifier = Modifier.fillMaxWidth().padding(end = 16.dp).focusRequester(focusRequester),
                     )
                 },
             )
@@ -166,8 +176,9 @@ fun UserSearchScreen(
                 OfflineNotice("Searching users needs a connection. The people you follow are on your profile.")
             }
             state.error != null -> ErrorState(state.error!!, viewModel::retry, modifier)
-            state.searched && state.results.isEmpty() -> EmptyState("No users found.", modifier)
-            state.query.isBlank() -> EmptyState("Search for other users by their username.", modifier)
+            state.isLoading && state.results.isEmpty() -> Column(modifier.loadingSemantics()) { repeat(4) { ListRowSkeleton() } }
+            state.searched && state.results.isEmpty() -> EmptyState("No users found.", modifier, icon = Icons.Outlined.PersonSearch)
+            state.query.isBlank() -> EmptyState("Search for other users by their username.", modifier, icon = Icons.Outlined.PersonSearch)
             else -> LazyColumn(modifier) {
                 items(state.results, key = { it.id }) { user ->
                     ListItem(

@@ -48,6 +48,8 @@ data class MediaDetailsUiState(
     val mediaError: String? = null,
     val filter: ReviewFilter = ReviewFilter(),
     val ownReview: OwnReviewState = OwnReviewState.Loading,
+    /** Pull to refresh is reloading the media (the reviews have their own flag in their list). */
+    val isRefreshing: Boolean = false,
 )
 
 /**
@@ -126,6 +128,23 @@ class MediaDetailsViewModel(
                 is ApiResult.Error -> _state.update { it.copy(isLoadingMedia = false, mediaError = result.message) }
             }
         }
+    }
+
+    /**
+     * Pull to refresh: the media, its average score and the first page of reviews again, each keeping what is
+     * shown until it answers (a failed media reload keeps the page as it was).
+     */
+    fun refresh() {
+        _state.update { it.copy(isRefreshing = true) }
+        viewModelScope.launch {
+            val result = mediaRepository.getMedia(mediaType, externalApiId)
+            _state.update {
+                if (result is ApiResult.Success) it.copy(media = result.data, mediaError = null, isRefreshing = false)
+                else it.copy(isRefreshing = false)
+            }
+        }
+        reviewRepository.requestStats(mediaType, externalApiId, force = true)
+        reviewsLoader.refresh()
     }
 
     private fun loadOwnReview() {

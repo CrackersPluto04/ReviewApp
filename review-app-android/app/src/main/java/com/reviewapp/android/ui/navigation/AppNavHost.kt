@@ -308,6 +308,15 @@ private fun AppNavHost(navController: NavHostController, unseenNotifications: In
                 onOpenReviewMedia = { review -> openMediaById(review.mediaType, review.externalApiId) },
                 onOpenProfile = openProfile,
                 onOpenUserSearch = { navController.navigate(UserSearchRoute) },
+                onOpenDiscover = { type ->
+                    val tab = when (type) {
+                        MediaType.Movie -> TopLevelTab.Movies
+                        MediaType.Series -> TopLevelTab.Series
+                        MediaType.Music -> TopLevelTab.Music
+                    }
+                    navController.navigateToTab(tab, reselect = false)
+                },
+                onLogin = goToLogin,
                 unseenNotifications = unseenNotifications,
                 onOpenNotifications = { navController.navigate(NotificationsRoute) { launchSingleTop = true } },
                 onOpenRecognition = openRecognition,
