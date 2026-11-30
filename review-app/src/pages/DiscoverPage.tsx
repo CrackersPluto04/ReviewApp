@@ -8,9 +8,10 @@ import { FilterPanel, NumberField, SelectField } from '../components/FilterPanel
 import { DiscoverResults } from '../components/DiscoverResults';
 import { MediaDto } from '../types/types';
 import { usePagedList } from '../hooks/usePagedList';
-import { DEFAULT_SORT, DiscoverType, genreOptions, sortOptions, switchDiscoverType } from '../utils/discoverOptions';
+import { countDiscoverFilters, DEFAULT_SORT, DiscoverFilters, DiscoverType, genreOptions, sortOptions, switchDiscoverType } from '../utils/discoverOptions';
+import { CollapsibleFilters } from '../components/CollapsibleFilters';
 
-type Drafts = { sortBy: string; year: string; withGenres: string; minRuntime: string; maxRuntime: string };
+type Drafts = DiscoverFilters;
 
 /**
  * The URL of a discover view: the type first, then the filters that are set, then the page. Empty filters are
@@ -34,6 +35,8 @@ function discoverParams(type: DiscoverType, drafts: Drafts): URLSearchParams {
  *
  * URL parameters: `type` (`movie` or `series`), `page` (1-based), `sortBy` (a TMDb `sort_by` value, default
  * `popularity.desc`), `year`, `withGenres` (a TMDb genre ID), `minRuntime` and `maxRuntime` (minutes).
+ *
+ * On smaller screens the filters collapse (`CollapsibleFilters`), the button showing how many are active.
  */
 export function DiscoverPage() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -92,13 +95,15 @@ export function DiscoverPage() {
             }
         />
 
-        <FilterPanel onApply={() => setSearchParams(discoverParams(type, drafts))} onClear={handleClear}>
-            <SelectField label="Sort by" value={drafts.sortBy} onChange={update('sortBy')} options={sortOptions(type)} />
-            <SelectField label="Genre" value={drafts.withGenres} onChange={update('withGenres')} options={genreOptions(type)} emptyLabel="Any genre" />
-            <NumberField label="Year" value={drafts.year} onChange={update('year')} />
-            <NumberField label="Min runtime (min)" value={drafts.minRuntime} onChange={update('minRuntime')} />
-            <NumberField label="Max runtime (min)" value={drafts.maxRuntime} onChange={update('maxRuntime')} />
-        </FilterPanel>
+        <CollapsibleFilters activeCount={countDiscoverFilters(applied)}>
+            <FilterPanel onApply={() => setSearchParams(discoverParams(type, drafts))} onClear={handleClear}>
+                <SelectField label="Sort by" value={drafts.sortBy} onChange={update('sortBy')} options={sortOptions(type)} />
+                <SelectField label="Genre" value={drafts.withGenres} onChange={update('withGenres')} options={genreOptions(type)} emptyLabel="Any genre" />
+                <NumberField label="Year" value={drafts.year} onChange={update('year')} />
+                <NumberField label="Min runtime (min)" value={drafts.minRuntime} onChange={update('minRuntime')} />
+                <NumberField label="Max runtime (min)" value={drafts.maxRuntime} onChange={update('maxRuntime')} />
+            </FilterPanel>
+        </CollapsibleFilters>
 
         <DiscoverResults results={results} page={page} label={label} onPageChange={handlePageChange} onClear={handleClear} />
     </Box>

@@ -307,7 +307,7 @@ export function RecognitionPage() {
                 )}
             </Box>
             {step.kind === 'preview'
-                ? <Stack direction="row" spacing={2}>
+                ? <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 2 }} sx={{ width: { xs: '100%', sm: 'auto' } }}>
                     <Button variant="contained" size="large" onClick={handleUsePhoto} disabled={outOfRecognitions}>
                         Use photo
                     </Button>

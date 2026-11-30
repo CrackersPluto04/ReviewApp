@@ -73,7 +73,8 @@ export function ReviewCard({ rev, mode = 'media', onDelete, replyFocus }: Review
             )}
 
             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                <Stack direction="row" spacing={2} alignItems="flex-start" justifyContent="space-between">
+                {/* Phones: the score and the owner's actions go under the lead instead of squeezing it */}
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1, sm: 2 }} alignItems="flex-start" justifyContent="space-between">
                     {/* The lead, the date and the visibility share one row, wrapping only when the title is long */}
                     <Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap sx={{ minWidth: 0, columnGap: 1.5, rowGap: 0.5 }}>
                         {mode === 'media' ? (
@@ -115,7 +116,7 @@ export function ReviewCard({ rev, mode = 'media', onDelete, replyFocus }: Review
                 </Typography>
 
                 {(rev.pros || rev.cons) && (
-                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: rev.pros && rev.cons ? '1fr 1fr' : '1fr' }, gap: 1.5, mt: 2 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: rev.pros && rev.cons ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }, gap: 1.5, mt: 2 }}>
                         {rev.pros && <ProsCons kind="pros">{rev.pros}</ProsCons>}
                         {rev.cons && <ProsCons kind="cons">{rev.cons}</ProsCons>}
                     </Box>

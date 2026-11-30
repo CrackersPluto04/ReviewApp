@@ -28,7 +28,8 @@ function renderDialog(onClose = vi.fn()) {
 }
 
 const card = (title: string) => screen.getByRole('listitem', { name: new RegExp(`notification: ${title}$`) });
-const badgeText = () => screen.getByText(/unseen$|You are all caught up/);
+// The dialog's live status line (a "Mark as unseen" tooltip that opens after a click would match the text too)
+const badgeText = () => screen.getByText(/unseen$|You are all caught up/, { selector: '[aria-live="polite"]' });
 
 describe('NotificationsDialog', () => {
     it('loads the newest notifications of every status', async () => {

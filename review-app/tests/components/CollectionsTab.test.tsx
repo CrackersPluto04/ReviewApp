@@ -8,7 +8,7 @@ import { apiError, capture, noContent, ok } from '../support/api';
 import { authUser, collection, collectionMedia, favourites, movie } from '../support/builders';
 import { renderWithApp } from '../support/render';
 import { serveStats } from '../support/handlers';
-import { stubConfirm } from '../support/browser';
+import { stubConfirm, stubScreen } from '../support/browser';
 
 const PATH = '/profile/:username/collections';
 
@@ -138,5 +138,31 @@ describe('CollectionsTab', () => {
         await user.click(screen.getByRole('button', { name: 'carol' }));
 
         expect(await screen.findByRole('heading', { name: 'Carol\'s list' })).toBeInTheDocument();
+    });
+
+    it.each(['small', 'medium'] as const)('on %s screens, picks the collection from a row of chips', async screenClass => {
+        stubScreen(screenClass);
+        serveStats();
+        const fav = favourites({ id: 1, mediaCount: 1, isOwner: true });
+        const scifi = collection({ id: 2, name: 'Sci-fi', mediaCount: 2, isOwner: true, visibilityLevel: 0 });
+        serveCollections({ bob: [fav, scifi] });
+        serveDetails({
+            1: { collection: fav, mediaItems: [collectionMedia({ media: movie({ title: 'Arrival' }) })] },
+            2: { collection: scifi, mediaItems: [] },
+        });
+        const { user } = renderWithApp(<CollectionsTab />, { path: PATH, route: '/profile/bob/collections' }, );
+
+        expect(await screen.findByRole('heading', { name: 'Favourites' })).toBeInTheDocument();
+        const chips = within(screen.getByRole('group', { name: 'Collections' }));
+        expect(chips.getByRole('button', { name: /^Favourites · 1 title/ })).toHaveAttribute('aria-pressed', 'true');
+        const other = chips.getByRole('button', { name: /^Sci-fi · 2 titles/ });
+        expect(within(other).getByLabelText('Private')).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: 'Collections' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'New collection' })).toBeInTheDocument();
+
+        await user.click(other);
+
+        expect(await screen.findByRole('heading', { name: 'Sci-fi' })).toBeInTheDocument();
+        expect(other).toHaveAttribute('aria-pressed', 'true');
     });
 });

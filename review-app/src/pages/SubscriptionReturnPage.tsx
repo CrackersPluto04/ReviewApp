@@ -120,7 +120,7 @@ export function SubscriptionReturnPage() {
         )}
 
         {state !== 'checking' && (
-            <Stack direction="row" spacing={1}>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="center">
                 <Button variant={state === 'success' ? 'outlined' : 'contained'} onClick={() => navigate('/premium')}>
                     {state === 'cancelled' ? 'Back to Premium' : 'View my subscription'}
                 </Button>

@@ -13,6 +13,19 @@ export type ReviewFilters = {
 /** No filter: every score, newest first. */
 export const DEFAULT_REVIEW_FILTERS: ReviewFilters = { sortBy: 'created_desc', scoreRange: [1, 10], hasWrittenText: false };
 
+/**
+ * How many review filters differ from {@link DEFAULT_REVIEW_FILTERS}, for the "Filters" button of smaller
+ * screens: another sort order, a narrowed score range (one filter, whichever end moved) and written reviews only.
+ * @param filters The applied filters.
+ * @returns The count of active filters.
+ */
+export function countReviewFilters(filters: ReviewFilters): number {
+    const [min, max] = filters.scoreRange;
+    return (filters.sortBy !== DEFAULT_REVIEW_FILTERS.sortBy ? 1 : 0)
+        + (min > 1 || max < 10 ? 1 : 0)
+        + (filters.hasWrittenText ? 1 : 0);
+}
+
 /** The sort keys the review list endpoints accept. */
 const SORT_OPTIONS = [
     { value: 'created_desc', label: 'Newest first' },
@@ -38,8 +51,8 @@ type ReviewFilterProps = {
 
 /**
  * The sort and filter panel of a review list (sort order, score range, written reviews only); `ReviewList`
- * keeps it sticky beside the list. Edits stay in a draft until Apply, so every slider move doesn't refetch; a change of the applied
- * filters replaces the draft.
+ * keeps it sticky beside the list on large screens and collapses it above the list on smaller ones. Edits stay in a
+ * draft until Apply, so every slider move doesn't refetch; a change of the applied filters replaces the draft.
  */
 export function ReviewFilter({ filters, handleApply, handleClear, disabled = false }: ReviewFilterProps) {
     const [draft, setDraft] = useState<ReviewFilters>(filters);

@@ -138,3 +138,32 @@ export function marketName(code: string): string {
         return code;
     }
 }
+
+/** The applied filters of the movie / series discover page, as read from its URL (empty = not set). */
+export type DiscoverFilters = { sortBy: string; year: string; withGenres: string; minRuntime: string; maxRuntime: string };
+
+/**
+ * How many movie / series discover filters differ from the defaults, for the "Filters" button of smaller screens:
+ * a sort order other than {@link DEFAULT_SORT}, and each of year, genre and the two runtimes that is set.
+ * @param filters The applied filters.
+ * @returns The count of active filters.
+ */
+export function countDiscoverFilters(filters: DiscoverFilters): number {
+    return (filters.sortBy && filters.sortBy !== DEFAULT_SORT ? 1 : 0)
+        + [filters.year, filters.withGenres, filters.minRuntime, filters.maxRuntime].filter(Boolean).length;
+}
+
+/** The applied filters of music discovery: genre, market and the two ends of the year range. */
+export type MusicFilters = { genre: string; market: string; fromYear: string; toYear: string };
+
+/**
+ * How many music discover filters differ from the defaults: a genre other than {@link DEFAULT_MUSIC_GENRE}, a
+ * market other than {@link DEFAULT_MARKET}, and each end of the year range that is set.
+ * @param filters The applied filters.
+ * @returns The count of active filters.
+ */
+export function countMusicFilters(filters: MusicFilters): number {
+    return (filters.genre && filters.genre !== DEFAULT_MUSIC_GENRE ? 1 : 0)
+        + (filters.market && filters.market !== DEFAULT_MARKET ? 1 : 0)
+        + [filters.fromYear, filters.toYear].filter(Boolean).length;
+}

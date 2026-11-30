@@ -53,7 +53,8 @@ export function AchievementToastProvider({ children }: AchievementToastProviderP
             autoHideDuration={5000}
             onClose={handleClose}
             anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-            sx={{ mt: 7 }}
+            // Below the sticky header of every screen class (a breakpoint value, so it wins over MUI's own `top`)
+            sx={{ top: { xs: 'calc(var(--app-header-height) + 12px)' } }}
             slotProps={{ transition: { onExited: () => setCurrent(undefined) } }}
         >
             {current && (

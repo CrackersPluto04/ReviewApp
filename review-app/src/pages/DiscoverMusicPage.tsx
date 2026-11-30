@@ -7,9 +7,10 @@ import { FilterPanel, NumberField, SelectField } from '../components/FilterPanel
 import { DiscoverResults } from '../components/DiscoverResults';
 import { MediaDto } from '../types/types';
 import { usePagedList } from '../hooks/usePagedList';
-import { DEFAULT_MARKET, DEFAULT_MUSIC_GENRE, marketName, SPOTIFY_GENRES, SPOTIFY_MARKETS } from '../utils/discoverOptions';
+import { countMusicFilters, DEFAULT_MARKET, DEFAULT_MUSIC_GENRE, marketName, MusicFilters, SPOTIFY_GENRES, SPOTIFY_MARKETS } from '../utils/discoverOptions';
+import { CollapsibleFilters } from '../components/CollapsibleFilters';
 
-type Drafts = { genre: string; fromYear: string; toYear: string; market: string };
+type Drafts = MusicFilters;
 
 const MARKET_OPTIONS = SPOTIFY_MARKETS
     .map(code => ({ value: code, label: marketName(code) }))
@@ -29,6 +30,8 @@ function yearFilter({ fromYear, toYear }: Drafts): string {
  *
  * URL parameters: `page` (1-based), `genre` (default `pop`), `year` (one year, or `from-to`), `market`
  * (default `US`).
+ *
+ * On smaller screens the filters collapse (`CollapsibleFilters`), the button showing how many are active.
  */
 export function DiscoverMusicPage() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -77,12 +80,14 @@ export function DiscoverMusicPage() {
     return <Box>
         <PageHeader title="Discover Music" subtitle="Browse albums and tracks by genre, release years and market." />
 
-        <FilterPanel onApply={handleApply} onClear={handleClear}>
-            <SelectField label="Genre" value={drafts.genre} onChange={update('genre')} options={SPOTIFY_GENRES} />
-            <SelectField label="Market" value={drafts.market} onChange={update('market')} options={MARKET_OPTIONS} />
-            <NumberField label="From year" value={drafts.fromYear} onChange={update('fromYear')} />
-            <NumberField label="To year" value={drafts.toYear} onChange={update('toYear')} />
-        </FilterPanel>
+        <CollapsibleFilters activeCount={countMusicFilters(applied)}>
+            <FilterPanel onApply={handleApply} onClear={handleClear}>
+                <SelectField label="Genre" value={drafts.genre} onChange={update('genre')} options={SPOTIFY_GENRES} />
+                <SelectField label="Market" value={drafts.market} onChange={update('market')} options={MARKET_OPTIONS} />
+                <NumberField label="From year" value={drafts.fromYear} onChange={update('fromYear')} />
+                <NumberField label="To year" value={drafts.toYear} onChange={update('toYear')} />
+            </FilterPanel>
+        </CollapsibleFilters>
 
         <DiscoverResults results={results} page={page} label="Music" onPageChange={handlePageChange} onClear={handleClear} square />
     </Box>

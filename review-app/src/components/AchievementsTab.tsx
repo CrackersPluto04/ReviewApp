@@ -9,13 +9,18 @@ import { AchievementSort, AchievementStatus, CATEGORY_OPTIONS, SORT_OPTIONS, STA
 import { AchievementCard } from "./AchievementCard";
 import { AchievementFilterBar } from "./AchievementFilterBar";
 import { EmptyState, LoadError } from "./StatusStates";
+import { CollapsibleFilters } from "./CollapsibleFilters";
+
+/** Cards of at least 200 px, as many as fit; two on phones, where 200 px would leave one card per row. */
+const CARD_COLUMNS = { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(200px, 1fr))' };
 
 /**
  * The achievements tab of a profile (`/profile/:username/achievements`, public). It loads every achievement
  * once and filters and sorts client-side, because the list is small. While loading it shows card placeholders, a
  * failure offers Retry, and the header shows how many tiers are earned with a progress bar. The filter state (`status` and `category`,
  * both repeatable, and `sort`) lives in the URL so it can be linked; chip clicks replace the history entry
- * instead of adding one each.
+ * instead of adding one each. On smaller screens the filters collapse (`CollapsibleFilters`), the button counting
+ * the selected chips and a changed sort.
  */
 export function AchievementsTab() {
     const { username } = useParams();
@@ -112,18 +117,20 @@ export function AchievementsTab() {
             )}
         </Box>
 
-        <AchievementFilterBar
-            statuses={statuses}
-            categories={categories}
-            sort={sort}
-            onToggleStatus={s => toggleParam('status', s)}
-            onToggleCategory={c => toggleParam('category', c)}
-            onSortChange={handleSortChange}
-            onReset={handleReset}
-        />
+        <CollapsibleFilters activeCount={statuses.length + categories.length + (sort === 'default' ? 0 : 1)}>
+            <AchievementFilterBar
+                statuses={statuses}
+                categories={categories}
+                sort={sort}
+                onToggleStatus={s => toggleParam('status', s)}
+                onToggleCategory={c => toggleParam('category', c)}
+                onSortChange={handleSortChange}
+                onReset={handleReset}
+            />
+        </CollapsibleFilters>
 
         {loading ? (
-            <Box role="status" aria-busy="true" aria-label="Loading achievements" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 2 }}>
+            <Box role="status" aria-busy="true" aria-label="Loading achievements" sx={{ display: 'grid', gridTemplateColumns: CARD_COLUMNS, gap: 2 }}>
                 {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant="rounded" height={260} sx={{ borderRadius: '14px' }} />)}
             </Box>
         ) : errorMessage ? (
@@ -140,7 +147,7 @@ export function AchievementsTab() {
             // Keyed by the filters so cards remount unflipped when the selection changes
             <Box
                 key={filterKey}
-                sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 2 }}
+                sx={{ display: 'grid', gridTemplateColumns: CARD_COLUMNS, gap: 2 }}
             >
                 {visibleAchievements.map(a => (
                     <AchievementCard key={a.groupCode} achievement={a} />

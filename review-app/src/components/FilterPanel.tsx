@@ -2,6 +2,7 @@ import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import TuneIcon from '@mui/icons-material/Tune';
 import { ComponentChildren } from 'preact';
 import { Option } from '../utils/discoverOptions';
+import { useFilterContainer } from './CollapsibleFilters';
 
 type FilterPanelProps = {
     /** Turns the drafts into the applied filters; also runs on Enter in any field. */
@@ -21,29 +22,46 @@ type FilterPanelProps = {
 /**
  * The filter area of the discover pages and review lists: the fields on a recessed surface with Apply and Clear.
  * It is a form, so Enter in a field applies, like the Apply button.
+ *
+ * Inside {@link CollapsibleFilters} it fits its container: no heading of its own (the toggle or the sheet names
+ * it), in the bottom sheet no surface of its own and full-width buttons, and applying or clearing closes the sheet.
  */
 export function FilterPanel({ onApply, onClear, children, title = 'Filters', disabled = false, stacked = false }: FilterPanelProps) {
+    const { placement, close } = useFilterContainer();
+    const inSheet = placement === 'sheet';
+
     const submit = (e: Event) => {
         e.preventDefault();
         onApply();
+        close();
+    };
+
+    const clear = () => {
+        onClear();
+        close();
     };
 
     return <Box
         component="form"
         aria-label={title}
         onSubmit={submit}
-        sx={{ p: { xs: 2, md: 2.5 }, mb: 3, borderRadius: 3, bgcolor: 'surface.sunken', border: 1, borderColor: 'surface.border' }}
+        sx={inSheet
+            ? { pt: 1 }
+            : { p: { xs: 2, md: 2.5 }, mb: placement === 'inline' ? 3 : 0, borderRadius: 3, bgcolor: 'surface.sunken', border: 1, borderColor: 'surface.border' }}
     >
-        <Typography variant="overline" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.5, lineHeight: 1 }}>
-            <TuneIcon fontSize="small" /> {title}
-        </Typography>
+        {placement === 'inline' && (
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.5, lineHeight: 1 }}>
+                <TuneIcon fontSize="small" /> {title}
+            </Typography>
+        )}
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: stacked ? '1fr' : 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 2, alignItems: 'start' }}>
+        {/* `stacked` is for a side column; collapsed above a list (medium screens) the fields share the width */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: (stacked && placement === 'inline') || inSheet ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 2, alignItems: 'start' }}>
             {children}
         </Box>
 
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 2 }}>
-            <Button variant="text" onClick={onClear} disabled={disabled}>Clear</Button>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: inSheet ? 3 : 2, '& > *': inSheet ? { flex: 1 } : {} }}>
+            <Button variant={inSheet ? 'outlined' : 'text'} onClick={clear} disabled={disabled}>Clear</Button>
             <Button type="submit" variant="contained" disabled={disabled}>Apply</Button>
         </Box>
     </Box>

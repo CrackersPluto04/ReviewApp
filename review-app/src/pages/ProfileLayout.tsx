@@ -163,9 +163,9 @@ export function ProfileLayout() {
     };
 
     if (loading) {
-        return <Box role="status" aria-busy="true" aria-label="Loading profile" sx={{ display: 'flex', gap: 4, p: { xs: 3, md: 4 }, borderRadius: 5, bgcolor: 'surface.sunken', mb: 3 }}>
-            <Skeleton variant="circular" width={128} height={128} sx={{ flexShrink: 0 }} />
-            <Box sx={{ flexGrow: 1 }}>
+        return <Box role="status" aria-busy="true" aria-label="Loading profile" sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'center', sm: 'flex-start' }, gap: { xs: 2.5, sm: 4 }, p: { xs: 3, md: 4 }, borderRadius: 5, bgcolor: 'surface.sunken', mb: 3 }}>
+            <Skeleton variant="circular" sx={{ width: { xs: 96, sm: 128 }, height: { xs: 96, sm: 128 }, flexShrink: 0 }} />
+            <Box sx={{ flexGrow: 1, maxWidth: '100%' }}>
                 <Skeleton width={220} height={56} />
                 <Skeleton width={140} />
                 <Skeleton width={260} height={40} />
@@ -188,7 +188,7 @@ export function ProfileLayout() {
             {/* Avatar, identity and About side by side from lg up; below that About wraps onto its own row */}
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: { sm: 'wrap', lg: 'nowrap' }, alignItems: { xs: 'center', sm: 'flex-start' }, gap: { xs: 2.5, sm: 4 } }}>
                 <Box sx={{ position: 'relative', flexShrink: 0 }}>
-                    <Avatar src={profileData.profilePictureUrl} sx={{ width: 128, height: 128, fontSize: '3rem', border: 4, borderColor: 'surface.paper' }}>
+                    <Avatar src={profileData.profilePictureUrl} sx={{ width: { xs: 96, sm: 128 }, height: { xs: 96, sm: 128 }, fontSize: { xs: '2.25rem', sm: '3rem' }, border: 4, borderColor: 'surface.paper' }}>
                         {username?.charAt(0).toUpperCase()}
                     </Avatar>
                     {isOwner && (
@@ -286,7 +286,6 @@ export function ProfileLayout() {
             value={currentTab}
             onChange={(_: Event, tab: string) => navigate(`/profile/${encodeURIComponent(username!)}/${tab}`)}
             variant="scrollable"
-            allowScrollButtonsMobile
             sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}
         >
             <Tab label="Overview" value="overview" />

@@ -15,6 +15,7 @@ import { formatPrice } from "../utils/subscription";
 import { UI_LOCALE } from "../utils/format";
 import { SubscriptionPanel } from "../components/SubscriptionPanel";
 import { LoadError } from "../components/StatusStates";
+import { STICKY_TOP } from "../theme/layout";
 
 const FREE_FEATURES = [
     'Reviews, replies and scores',
@@ -98,13 +99,13 @@ export function PremiumPage() {
         {loadError && <LoadError message={loadError} onRetry={() => setAttempt(n => n + 1)} />}
 
         {!plan && !loadError && (
-            <Box role="status" aria-busy="true" aria-label="Loading plans" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
+            <Box role="status" aria-busy="true" aria-label="Loading plans" sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 3 }}>
                 <Skeleton variant="rounded" height={380} sx={{ borderRadius: '20px' }} />
                 <Skeleton variant="rounded" height={380} sx={{ borderRadius: '20px' }} />
             </Box>
         )}
 
-        {plan && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3, alignItems: 'stretch' }}>
+        {plan && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 3, alignItems: 'stretch' }}>
             <Paper variant="outlined" component="section" aria-label="Free plan" sx={PLAN_CARD}>
                 <Typography variant="overline" color="text.secondary">Free</Typography>
                 <Typography variant="h3" component="p">
@@ -178,7 +179,7 @@ export function PremiumPage() {
             </Paper>
         )}
 
-        {isLoggedIn && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
+        {isLoggedIn && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 3 }}>
             <FeatureCard icon={<CameraAltIcon />} title="Camera recognition">
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
                     Take a photo of a figure, poster, album cover or other collectible and get the movies, series and music it relates to.
@@ -199,7 +200,7 @@ export function PremiumPage() {
             </FeatureCard>
         </Box>}
 
-        <Box id="terms" sx={{ scrollMarginTop: 88 }}>
+        <Box id="terms" sx={{ scrollMarginTop: STICKY_TOP }}>
             <Typography variant="subtitle2">Terms of Service</Typography>
             <Typography variant="caption" color="text.secondary">
                 The full terms are not published yet. Premium is currently in test mode: no real payments are taken.

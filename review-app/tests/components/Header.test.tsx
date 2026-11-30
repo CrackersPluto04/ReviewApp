@@ -3,9 +3,9 @@ import { screen, waitFor, within } from '@testing-library/preact';
 import { Header } from '../../src/components/Header';
 import { server } from '../support/server';
 import { capture, deferred, ok } from '../support/api';
-import { authUser, premiumAuthUser } from '../support/builders';
+import { authUser, compactUser, premiumAuthUser } from '../support/builders';
 import { currentLocation, currentLocationState, renderWithApp } from '../support/render';
-import { stubLocation, stubMatchMedia } from '../support/browser';
+import { stubLocation, stubMatchMedia, stubScreen } from '../support/browser';
 import { HttpResponse } from 'msw';
 
 function renderHeader(options: Parameters<typeof renderWithApp>[1] = {}) {
@@ -176,6 +176,98 @@ describe('Header', () => {
 
             await waitFor(() => expect(location.href).toBe('/'));
             expect(logout.calls).toHaveLength(1);
+        });
+    });
+
+    describe('on medium screens', () => {
+        it('shows Recognize and Premium as named icon links', async () => {
+            stubScreen('medium');
+            const { user } = renderHeader({ user: authUser(), route: '/premium' });
+
+            expect(screen.getByRole('link', { name: 'Movies' })).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'Premium' })).toHaveAttribute('aria-current', 'page');
+            await user.click(await screen.findByRole('link', { name: 'Recognize' }));
+            expect(currentLocation()).toBe('/recognize');
+        });
+
+        it('opens the user search from a button and closes it with Escape', async () => {
+            stubScreen('medium');
+            const { user } = renderHeader({ user: null });
+            expect(screen.queryByPlaceholderText('Find users...')).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole('button', { name: 'Find users' }));
+
+            const field = screen.getByPlaceholderText('Find users...');
+            await waitFor(() => expect(field).toHaveFocus());
+            expect(screen.queryByRole('link', { name: 'Movies' })).not.toBeInTheDocument();
+
+            await user.keyboard('{Escape}');
+
+            expect(screen.queryByPlaceholderText('Find users...')).not.toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'Movies' })).toBeInTheDocument();
+        });
+
+        it('closes the search after a user is chosen', async () => {
+            stubScreen('medium');
+            server.use(capture('get', 'User/search', ok([compactUser({ username: 'bob' })])).handler);
+            const { user } = renderHeader({ user: null });
+
+            await user.click(screen.getByRole('button', { name: 'Find users' }));
+            await user.type(screen.getByPlaceholderText('Find users...'), 'bo');
+            await user.click(await screen.findByText('bob'));
+
+            expect(currentLocation()).toBe('/profile/bob/overview');
+            await waitFor(() => expect(screen.queryByPlaceholderText('Find users...')).not.toBeInTheDocument());
+        });
+
+        it('closes the search with its back button', async () => {
+            stubScreen('medium');
+            const { user } = renderHeader({ user: null });
+
+            await user.click(screen.getByRole('button', { name: 'Find users' }));
+            await user.click(screen.getByRole('button', { name: 'Close search' }));
+
+            expect(screen.getByRole('button', { name: 'Find users' })).toBeInTheDocument();
+        });
+    });
+
+    describe('on small screens', () => {
+        it('leaves the main navigation to the bottom bar', async () => {
+            stubScreen('small');
+            renderHeader({ user: authUser() });
+
+            expect(await screen.findByRole('button', { name: 'Account menu' })).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Find users' })).toBeInTheDocument();
+            expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('link', { name: 'Premium' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Theme' })).not.toBeInTheDocument();
+        });
+
+        it('moves Recognize, Premium and the theme into the account menu', async () => {
+            stubScreen('small');
+            const { user } = renderHeader({ user: authUser() });
+            await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+
+            await user.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
+            expect(localStorage.getItem('theme')).toBe('dark');
+
+            await user.click(screen.getByRole('button', { name: 'Account menu' }));
+            expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
+            expect(screen.getByRole('menuitem', { name: 'Get Premium' })).toBeInTheDocument();
+            await user.click(screen.getByRole('menuitem', { name: 'Recognize' }));
+            expect(currentLocation()).toBe('/recognize');
+        });
+
+        it('keeps the theme and the search for visitors, and leaves Log in to the bottom bar', async () => {
+            stubScreen('small');
+            const { user } = renderHeader({ user: null });
+
+            expect(screen.getByRole('button', { name: 'Find users' })).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole('button', { name: 'Theme' }));
+            expect(screen.getByRole('menuitemradio', { name: 'System' })).toBeInTheDocument();
         });
     });
 });

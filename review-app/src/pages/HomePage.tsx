@@ -184,13 +184,13 @@ export function HomePage() {
                 section={reviews}
                 empty="No reviews yet. Be the first to write one!"
                 skeleton={
-                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, mt: 1.5 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2, mt: 1.5 }}>
                         {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} variant="rounded" height={140} sx={{ borderRadius: 3 }} />)}
                     </Box>
                 }
             >
                 {items => (
-                    <Box component="ul" aria-label="Recent reviews" sx={{ listStyle: 'none', p: 0, m: 0, mt: 1.5, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
+                    <Box component="ul" aria-label="Recent reviews" sx={{ listStyle: 'none', p: 0, m: 0, mt: 1.5, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
                         {items.map(review => <li key={review.id}><FeedReviewCard review={review} /></li>)}
                     </Box>
                 )}

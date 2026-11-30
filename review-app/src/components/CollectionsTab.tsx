@@ -1,4 +1,4 @@
-import { Box, Button, List, ListItemButton, ListItemIcon, ListItemText, MenuItem, Paper, Skeleton, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, Chip, List, ListItemButton, ListItemIcon, ListItemText, MenuItem, Paper, Skeleton, Stack, TextField, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
@@ -10,6 +10,7 @@ import { CollectionDto } from "../types/types";
 import { CreateEditCollectionDialog } from "./CreateEditCollectionDialog";
 import { CollectionDetails } from "./CollectionDetails";
 import { LoadError } from "./StatusStates";
+import { STICKY_TOP, useScreenClass } from "../theme/layout";
 
 const SORT_OPTIONS = [
     { value: 'createdAt_desc', label: 'Newest first' },
@@ -20,9 +21,10 @@ const SORT_OPTIONS = [
 
 /**
  * The collections tab of a profile (`/profile/:username/collections`): the user's collections that the viewer may
- * see, with the selected collection's contents beside them (below them on narrow screens). A load keeps the
- * selection while it is one of the listed collections and otherwise selects the first one, so moving to another
- * user's profile never shows the previous user's collection. The owner gets a button to create a collection; the
+ * see, with the selected collection's contents beside them on large screens; on smaller ones the collections are a
+ * scrollable row of chips (name and title count) above the contents. A load keeps the selection while it is one
+ * of the listed collections and otherwise selects the first one, so moving to another user's profile never shows
+ * the previous user's collection. The owner gets a button to create a collection; the
  * list is reloaded after an edit, a delete or a removed title, so the names and counts stay right.
  */
 export function CollectionsTab() {
@@ -75,55 +77,95 @@ export function CollectionsTab() {
     };
 
     const isOwner = collections[0]?.isOwner;
+    const compact = useScreenClass() !== 'large';
 
-    return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '280px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
-        <Paper variant="outlined" sx={{ p: 2, bgcolor: 'surface.sunken', position: { md: 'sticky' }, top: { md: 88 } }}>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
-                <TextField select size="small" label="Sort by" value={sortBy} onChange={e => setSortBy((e.target as HTMLInputElement).value)} sx={{ flexGrow: 1 }}>
-                    {SORT_OPTIONS.map(o => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
-                </TextField>
-            </Stack>
+    const sortField = <TextField select size="small" label="Sort by" value={sortBy} onChange={e => setSortBy((e.target as HTMLInputElement).value)} sx={{ flexGrow: 1, minWidth: 0 }}>
+        {SORT_OPTIONS.map(o => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+    </TextField>;
 
-            {loading ? (
-                <Box role="status" aria-busy="true" aria-label="Loading collections">
-                    {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} variant="rounded" height={52} sx={{ mb: 1, borderRadius: '8px' }} />)}
-                </Box>
-            ) : errorMessage ? (
-                <LoadError message={errorMessage} onRetry={() => { setLoading(true); fetchCollections(); }} />
-            ) : collections.length === 0 ? (
-                <Typography textAlign="center" color="text.secondary" sx={{ py: 2 }}>No collections yet.</Typography>
-            ) : (
-                <List disablePadding aria-label="Collections">
-                    {collections.map(col => {
-                        const selected = selectedCollectionId === col.id;
-                        return <ListItemButton
-                            key={col.id}
-                            selected={selected}
-                            onClick={() => setSelectedCollectionId(col.id)}
-                            sx={{ borderRadius: '10px', mb: 0.5 }}
-                        >
-                            <ListItemIcon sx={{ minWidth: 36, color: col.isDefault ? 'error.main' : selected ? 'primary.main' : 'text.secondary' }}>
-                                {col.isDefault ? <FavoriteIcon fontSize="small" /> : <FolderOutlinedIcon fontSize="small" />}
-                            </ListItemIcon>
-                            <ListItemText
-                                primary={col.name}
-                                secondary={`${col.mediaCount} ${col.mediaCount === 1 ? 'title' : 'titles'}`}
-                                slotProps={{ primary: { fontWeight: selected ? 700 : 500, noWrap: true } }}
+    const newButton = isOwner && (
+        <Button fullWidth={!compact} variant="outlined" startIcon={<AddIcon />} onClick={() => setIsCreateDialogOpen(true)} sx={compact ? { flexShrink: 0 } : { mt: 1.5 }}>
+            New collection
+        </Button>
+    );
+
+    const status = loading ? (
+        <Box role="status" aria-busy="true" aria-label="Loading collections" sx={compact ? { display: 'flex', gap: 1 } : undefined}>
+            {Array.from({ length: 3 }, (_, i) => compact
+                ? <Skeleton key={i} variant="rounded" width={140} height={40} sx={{ borderRadius: 999 }} />
+                : <Skeleton key={i} variant="rounded" height={52} sx={{ mb: 1, borderRadius: '8px' }} />)}
+        </Box>
+    ) : errorMessage ? (
+        <LoadError message={errorMessage} onRetry={() => { setLoading(true); fetchCollections(); }} />
+    ) : collections.length === 0 ? (
+        <Typography textAlign="center" color="text.secondary" sx={{ py: 2 }}>No collections yet.</Typography>
+    ) : null;
+
+    const icon = (col: CollectionDto) => col.isDefault ? <FavoriteIcon fontSize="small" /> : <FolderOutlinedIcon fontSize="small" />;
+    const titles = (col: CollectionDto) => `${col.mediaCount} ${col.mediaCount === 1 ? 'title' : 'titles'}`;
+
+    return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '280px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
+        {compact ? (
+            // Medium and small screens: the sort, New and a scrollable row of chips above the selected collection
+            <Box sx={{ minWidth: 0 }}>
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5, maxWidth: 520 }}>
+                    {sortField}
+                    {newButton}
+                </Stack>
+                {status ?? (
+                    <Box role="group" aria-label="Collections" sx={{ display: 'flex', gap: 1, overflowX: 'auto', scrollbarWidth: 'none', py: 0.5, mx: -0.5, px: 0.5, '&::-webkit-scrollbar': { display: 'none' } }}>
+                        {collections.map(col => {
+                            const selected = selectedCollectionId === col.id;
+                            return <Chip
+                                key={col.id}
+                                clickable
+                                aria-pressed={selected}
+                                icon={icon(col)}
+                                label={<>{col.name} · {titles(col)}{col.visibilityLevel === 0 && <LockIcon aria-label="Private" sx={{ fontSize: 16, ml: 0.75, verticalAlign: 'text-bottom' }} />}</>}
+                                color={selected ? 'primary' : 'default'}
+                                variant={selected ? 'filled' : 'outlined'}
+                                onClick={() => setSelectedCollectionId(col.id)}
+                                sx={{ flexShrink: 0, height: 40, maxWidth: 260, '& .MuiChip-icon': { color: col.isDefault && !selected ? 'error.main' : 'inherit' } }}
                             />
-                            {col.visibilityLevel === 0 && <LockIcon fontSize="small" aria-label="Private" sx={{ color: 'text.disabled', ml: 1 }} />}
-                        </ListItemButton>
-                    })}
-                </List>
-            )}
+                        })}
+                    </Box>
+                )}
+            </Box>
+        ) : (
+            <Paper variant="outlined" sx={{ p: 2, bgcolor: 'surface.sunken', position: 'sticky', top: STICKY_TOP }}>
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+                    {sortField}
+                </Stack>
 
-            {isOwner && (
-                <Button fullWidth variant="outlined" startIcon={<AddIcon />} onClick={() => setIsCreateDialogOpen(true)} sx={{ mt: 1.5 }}>
-                    New collection
-                </Button>
-            )}
-        </Paper>
+                {status ?? (
+                    <List disablePadding aria-label="Collections">
+                        {collections.map(col => {
+                            const selected = selectedCollectionId === col.id;
+                            return <ListItemButton
+                                key={col.id}
+                                selected={selected}
+                                onClick={() => setSelectedCollectionId(col.id)}
+                                sx={{ borderRadius: '10px', mb: 0.5 }}
+                            >
+                                <ListItemIcon sx={{ minWidth: 36, color: col.isDefault ? 'error.main' : selected ? 'primary.main' : 'text.secondary' }}>
+                                    {icon(col)}
+                                </ListItemIcon>
+                                <ListItemText
+                                    primary={col.name}
+                                    secondary={titles(col)}
+                                    slotProps={{ primary: { fontWeight: selected ? 700 : 500, noWrap: true } }}
+                                />
+                                {col.visibilityLevel === 0 && <LockIcon fontSize="small" aria-label="Private" sx={{ color: 'text.disabled', ml: 1 }} />}
+                            </ListItemButton>
+                        })}
+                    </List>
+                )}
 
-        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, minHeight: { md: 480 } }}>
+                {newButton}
+            </Paper>
+        )}
+
+        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, minHeight: { lg: 480 } }}>
             {selectedCollectionId ? (
                 <CollectionDetails
                     key={selectedCollectionId}

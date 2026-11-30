@@ -12,6 +12,7 @@ import WorkspacePremiumIcon from "@mui/icons-material/WorkspacePremium";
 import CreditCardOffOutlinedIcon from "@mui/icons-material/CreditCardOffOutlined";
 import { NotificationDto } from "../types/types";
 import { formatNotificationDate, NOTIFICATION_TYPE_LABELS } from "../utils/notifications";
+import { useScreenClass } from "../theme/layout";
 
 type NotificationCardProps = {
     notification: NotificationDto;
@@ -45,12 +46,35 @@ function TypeIcon({ notification }: { notification: NotificationDto }) {
 
 /**
  * One notification in the list: the actor's avatar or a type icon, the title, type and date, the plain-text
- * message and the actions (take me there, mark seen / unseen, delete). Unseen ones stand out with a dot, a bold
- * title and an accent tint (not by color alone); seen ones are calmer. It only reports the actions; the dialog
- * applies them.
+ * message and the actions (take me there, mark seen / unseen, delete; beside the title, on phones in a row under
+ * the message). Unseen ones stand out with a dot, a bold title and an accent tint (not by color alone); seen ones
+ * are calmer. It only reports the actions; the dialog applies them.
  */
 export function NotificationCard({ notification, hasSource, onToggleSeen, onDelete, onOpen }: NotificationCardProps) {
     const unseen = !notification.isSeen;
+    // Phones: the actions get a row of their own under the message, so the title isn't squeezed beside them
+    const compact = useScreenClass() === 'small';
+
+    const actions = <>
+        {hasSource && (
+            <Tooltip title="Take me there">
+                <IconButton size="small" aria-label="Take me there" onClick={() => onOpen(notification)} color="primary">
+                    <ArrowForwardIcon fontSize="small" />
+                </IconButton>
+            </Tooltip>
+        )}
+
+        <Tooltip title={unseen ? 'Mark as seen' : 'Mark as unseen'}>
+            <IconButton size="small" aria-label={unseen ? 'Mark as seen' : 'Mark as unseen'} onClick={() => onToggleSeen(notification)}>
+                {unseen ? <MarkEmailReadOutlinedIcon fontSize="small" /> : <MarkEmailUnreadOutlinedIcon fontSize="small" />}
+            </IconButton>
+        </Tooltip>
+        <Tooltip title="Delete">
+            <IconButton size="small" aria-label="Delete notification" onClick={() => onDelete(notification)}>
+                <DeleteOutlineIcon fontSize="small" />
+            </IconButton>
+        </Tooltip>
+    </>;
 
     return <Card
         variant="outlined"
@@ -79,30 +103,15 @@ export function NotificationCard({ notification, hasSource, onToggleSeen, onDele
                     </Typography>
                 </Box>
 
-                {hasSource && (
-                    <Tooltip title="Take me there">
-                        <IconButton size="small" aria-label="Take me there" onClick={() => onOpen(notification)} color="primary">
-                            <ArrowForwardIcon fontSize="small" />
-                        </IconButton>
-                    </Tooltip>
-                )}
-
-                <Tooltip title={unseen ? 'Mark as seen' : 'Mark as unseen'}>
-                    <IconButton size="small" aria-label={unseen ? 'Mark as seen' : 'Mark as unseen'} onClick={() => onToggleSeen(notification)}>
-                        {unseen ? <MarkEmailReadOutlinedIcon fontSize="small" /> : <MarkEmailUnreadOutlinedIcon fontSize="small" />}
-                    </IconButton>
-                </Tooltip>
-                <Tooltip title="Delete">
-                    <IconButton size="small" aria-label="Delete notification" onClick={() => onDelete(notification)}>
-                        <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
-                </Tooltip>
+                {!compact && actions}
             </Stack>
 
             {/* Plain text only, messages contain usernames and reply snippets */}
             <Typography variant="body2" color={unseen ? 'text.primary' : 'text.secondary'} sx={{ mt: 0.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {notification.message}
             </Typography>
+
+            {compact && <Stack direction="row" justifyContent="flex-end" spacing={1} sx={{ mt: 0.5 }}>{actions}</Stack>}
         </Box>
     </Card>
 }

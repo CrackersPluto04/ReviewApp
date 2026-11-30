@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/preact';
-import { ReviewFilter } from '../../src/components/ReviewFilter';
+import { countReviewFilters, ReviewFilter } from '../../src/components/ReviewFilter';
 import { setupUser } from '../support/render';
 
 const defaults = { sortBy: 'created_desc', scoreRange: [1, 10], hasWrittenText: false };
@@ -74,5 +74,14 @@ describe('ReviewFilter', () => {
 
         expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
+    });
+
+    it.each([
+        ['nothing for the defaults', defaults, 0],
+        ['another sort order', { ...defaults, sortBy: 'score_desc' }, 1],
+        ['a narrowed score range once, whichever end moved', { ...defaults, scoreRange: [3, 8.5] }, 1],
+        ['everything', { sortBy: 'created_asc', scoreRange: [1, 9], hasWrittenText: true }, 3],
+    ])('counts %s as active filters', (_, filters, count) => {
+        expect(countReviewFilters(filters)).toBe(count);
     });
 });

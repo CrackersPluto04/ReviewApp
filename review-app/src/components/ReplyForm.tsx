@@ -61,8 +61,8 @@ export function ReplyForm({ reviewId, parentReplyId, replyingTo, onCreated, onCa
     };
 
     return <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1, mb: 1 }}>
-        {/* Buttons sit next to the field, so they don't take up a separate row */}
-        <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
+        {/* Buttons sit next to the field, so they don't take up a separate row; phones need the width for the text */}
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'flex-end' }, gap: 1 }}>
             <TextField
                 fullWidth
                 multiline
@@ -76,7 +76,7 @@ export function ReplyForm({ reviewId, parentReplyId, replyingTo, onCreated, onCa
                 disabled={submitting}
             />
 
-            <Stack spacing={0.5} sx={{ flexShrink: 0 }}>
+            <Stack direction={{ xs: 'row-reverse', sm: 'column' }} spacing={0.5} sx={{ flexShrink: 0, justifyContent: { xs: 'flex-start', sm: 'normal' } }}>
                 <Button type="submit" size="small" variant="contained" disabled={submitting || !isValidReply(content)}>
                     {submitting ? 'Posting...' : 'Reply'}
                 </Button>

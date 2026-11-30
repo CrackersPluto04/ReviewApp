@@ -70,7 +70,7 @@ export function SearchPage() {
         </Box>
 
         {query && (
-            <Tabs value={type} onChange={(_: Event, next: SearchType) => go(next)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
+            <Tabs value={type} onChange={(_: Event, next: SearchType) => go(next)} variant="scrollable" sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
                 <Tab label={`All${count('all')}`} value="all" />
                 <Tab label={`Movies${count('movie')}`} value="movie" />
                 <Tab label={`Series${count('series')}`} value="series" />

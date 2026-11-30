@@ -6,7 +6,7 @@ import { server } from '../support/server';
 import { apiError, capture, deferred, ok } from '../support/api';
 import { authUser, compactUser } from '../support/builders';
 import { currentLocation, renderWithApp } from '../support/render';
-import { stubConfirm } from '../support/browser';
+import { stubConfirm, stubScreen } from '../support/browser';
 
 type Props = Parameters<typeof FollowerListDialog>[0];
 
@@ -223,5 +223,18 @@ describe('FollowerListDialog', () => {
 
         await screen.findByText('bob');
         expect(screen.queryByText('Could not load followers.')).not.toBeInTheDocument();
+    });
+});
+
+describe('FollowerListDialog on small screens', () => {
+    it('fills the screen and keeps its close button', async () => {
+        stubScreen('small');
+        serveList('followers', [compactUser({ username: 'bob' })]);
+        const { user, onClose } = renderList();
+
+        expect(await screen.findByText('bob')).toBeInTheDocument();
+        expect(document.querySelector('.MuiDialog-paperFullScreen')).not.toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Close' }));
+        expect(onClose).toHaveBeenCalled();
     });
 });

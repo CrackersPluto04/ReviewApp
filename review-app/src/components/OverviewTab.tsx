@@ -24,6 +24,7 @@ import { FeedReviewCard } from './FeedReviewCard';
 import { MediaGrid } from './MediaGrid';
 import { Poster } from './Poster';
 import { ScoreBadge } from './ScoreBadge';
+import { useScreenClass } from '../theme/layout';
 import { EmptyState, LoadError } from './StatusStates';
 import { TierMedals } from './TierMedals';
 
@@ -99,12 +100,15 @@ type StatsStripProps = { stats: UserStatsDto; base: string };
 
 /** Reviews, average score, collections and achievements, each leading to its tab. */
 function StatsStrip({ stats, base }: StatsStripProps) {
+    // Phones show two tiles per row, too narrow for the large badge
+    const badgeSize = useScreenClass() === 'small' ? 'medium' : 'large';
+
     return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 2 }}>
         <StatTile icon={RateReviewOutlinedIcon} label="Reviews" value={stats.reviewCount} detail={`${stats.writtenReviewCount} with written text`} to={`${base}/reviews`} />
         <StatTile
             icon={StarOutlineIcon}
             label="Average score"
-            value={stats.averageScore !== null ? <ScoreBadge score={stats.averageScore} size="large" /> : '–'}
+            value={stats.averageScore !== null ? <ScoreBadge score={stats.averageScore} size={badgeSize} /> : '–'}
             detail={stats.averageScore !== null ? `Across ${plural(stats.reviewCount, 'review')}` : 'No reviews yet'}
         />
         <StatTile icon={CollectionsBookmarkOutlinedIcon} label="Collections" value={stats.collectionCount} to={`${base}/collections`} />
@@ -273,7 +277,7 @@ export function OverviewTab() {
             <LoadError message={stats.error} onRetry={stats.retry} />
         ) : stats.data && <StatsStrip stats={stats.data} base={base} />}
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 7fr) minmax(0, 5fr)' }, gap: 3 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 7fr) minmax(0, 5fr)' }, gap: 3 }}>
             {stats.loading ? <Skeleton variant="rounded" height={340} sx={{ borderRadius: 3.5 }} />
                 : stats.data ? <RatingsCard stats={stats.data} emptyAction={emptyAction} />
                 : <Box />}
@@ -293,11 +297,11 @@ export function OverviewTab() {
         {(recent.loading || recent.error || recentItems.length > 0) && (
             <Section title="Recent reviews" seeAllTo={`${base}/reviews`}>
                 {recent.loading ? (
-                    <Box role="status" aria-busy="true" aria-label="Loading recent reviews" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
+                    <Box role="status" aria-busy="true" aria-label="Loading recent reviews" sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
                         {Array.from({ length: RECENT_COUNT }, (_, i) => <Skeleton key={i} variant="rounded" height={150} sx={{ borderRadius: 3 }} />)}
                     </Box>
                 ) : recent.error ? <LoadError message={recent.error} onRetry={recent.retry} />
-                    : <Box component="ul" aria-label="Recent reviews" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
+                    : <Box component="ul" aria-label="Recent reviews" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
                         {recentItems.map(r => <li key={r.id}><FeedReviewCard review={{ ...r, username, profilePictureUrl: null }} showAuthor={false} /></li>)}
                     </Box>}
             </Section>

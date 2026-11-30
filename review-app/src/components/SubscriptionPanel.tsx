@@ -74,9 +74,9 @@ export function SubscriptionPanel() {
 
     if (loading && !status)
         return <Stack role="status" aria-busy="true" aria-label="Loading your subscription" spacing={1}>
-            <Skeleton width={260} height={36} />
+            <Skeleton width={260} height={36} sx={{ maxWidth: '100%' }} />
             <Skeleton width={200} />
-            <Skeleton variant="rounded" width={360} height={40} sx={{ borderRadius: 999 }} />
+            <Skeleton variant="rounded" width={360} height={40} sx={{ borderRadius: 999, maxWidth: '100%' }} />
         </Stack>;
 
     const accessEndsOn = formatSubscriptionDate(status?.accessEndsAt);

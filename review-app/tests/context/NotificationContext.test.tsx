@@ -6,7 +6,7 @@ import { apiFetch } from '../../src/services/apiClient';
 import { server } from '../support/server';
 import { apiError, apiUrl, capture, deferred, ok } from '../support/api';
 import { authUser } from '../support/builders';
-import { loginAs, setupUser, useFakeTimers } from '../support/render';
+import { flush, loginAs, paint, setupUser, useFakeTimers } from '../support/render';
 import { muteConsoleError, setVisibility } from '../support/browser';
 
 function CountProbe() {
@@ -87,22 +87,27 @@ describe('NotificationContext', () => {
     });
 
     it('refreshes 800 ms after the user\'s own changes, once for several in a row', async () => {
-        useFakeTimers();
+        // A frozen clock: with one that also moves with real time, a slow request (a busy machine) let the first
+        // change's 800 ms pass before the second change was made
+        useFakeTimers(undefined, { frozen: true });
         loginAs(authUser());
         const unseen = serveCount(0);
         server.use(capture('post', 'Review', ok({})).handler);
         renderNotifications();
-        await waitFor(() => expect(unseen.endpoint.calls).toHaveLength(1));
+        for (let i = 0; i < 20 && unseen.endpoint.calls.length === 0; i++) await paint();
+        expect(unseen.endpoint.calls).toHaveLength(1);
 
         unseen.set(2);
         await apiFetch(apiUrl('Review'), { method: 'POST' });
         await act(async () => { await vi.advanceTimersByTimeAsync(500); });
         await apiFetch(apiUrl('Review'), { method: 'POST' });
         await act(async () => { await vi.advanceTimersByTimeAsync(799); });
+        await flush();
         expect(unseen.endpoint.calls).toHaveLength(1);
 
         await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-        await waitFor(() => expect(count()).toBe('2'));
+        await flush();
+        expect(count()).toBe('2');
         expect(unseen.endpoint.calls).toHaveLength(2);
     });
 

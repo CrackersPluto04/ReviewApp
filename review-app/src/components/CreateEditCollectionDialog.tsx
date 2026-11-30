@@ -84,6 +84,7 @@ export function CreateEditCollectionDialog({ open, onClose, onSuccess, collectio
         busy={loading}
         busyLabel={isEditing ? 'Saving...' : 'Creating...'}
         maxWidth="sm"
+        fullScreenOnSmall
     >
         <TextField
             autoFocus

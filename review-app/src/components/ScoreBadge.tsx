@@ -19,7 +19,8 @@ export function ScoreBadge({ score, size = 'medium' }: ScoreBadgeProps) {
 
     return <Box
         sx={theme => ({
-            display: 'inline-flex', alignItems: 'baseline', gap: 0.75, flexShrink: 0,
+            // Wraps the label under the score rather than overflowing a narrow container (a phone's stat tile)
+            display: 'inline-flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 0.75, flexShrink: 0, maxWidth: '100%',
             px: large ? 1.75 : 1.25, py: large ? 0.75 : 0.4, borderRadius: 999,
             bgcolor: alpha(theme.palette[color].main, theme.palette.mode === 'dark' ? 0.18 : 0.12),
             color: `${color}.main`, fontWeight: 700, lineHeight: 1.2,

@@ -6,6 +6,7 @@ import { server } from '../support/server';
 import { apiError, capture, deferred, noContent, ok } from '../support/api';
 import { authUser, securityStatus } from '../support/builders';
 import { renderWithApp } from '../support/render';
+import { stubScreen } from '../support/browser';
 
 function serveStatus(...statuses: ReturnType<typeof securityStatus>[]) {
     let call = 0;
@@ -227,5 +228,20 @@ describe('SecurityDialog', () => {
 
         // Fixed ids keep <label for> on the field (useId would give it the dialog title's id)
         expect(screen.getByLabelText('Code')).toBe(field('Code'));
+    });
+});
+
+describe('SecurityDialog on small screens', () => {
+    it('fills the screen and is closed from its title', async () => {
+        stubScreen('small');
+        serveStatus(securityStatus());
+        const onClose = vi.fn();
+        const { user } = renderWithApp(<SecurityDialog open onClose={onClose} />, { user: authUser() });
+
+        expect(await screen.findByRole('button', { name: 'Enable two-factor authentication' })).toBeInTheDocument();
+        expect(document.querySelector('.MuiDialog-paperFullScreen')).not.toBeNull();
+        // The title's close button is the only one
+        await user.click(screen.getByRole('button', { name: 'Close' }));
+        expect(onClose).toHaveBeenCalled();
     });
 });
