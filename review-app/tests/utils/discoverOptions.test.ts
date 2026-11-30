@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { genreOptions, marketName, sortOptions, SPOTIFY_GENRES, switchDiscoverType } from '../../src/utils/discoverOptions';
+import { countDiscoverFilters, countMusicFilters, genreOptions, marketName, sortOptions, SPOTIFY_GENRES, switchDiscoverType } from '../../src/utils/discoverOptions';
 
 describe('discover options', () => {
     it('offers each type its own TMDb sort keys in the same order', () => {
@@ -38,5 +38,21 @@ describe('discover options', () => {
     it('names a market by its country', () => {
         expect(marketName('HU')).toBe('Hungary');
         expect(marketName('GB')).toBe('United Kingdom');
+    });
+
+    it.each([
+        ['nothing for the defaults', { sortBy: 'popularity.desc', year: '', withGenres: '', minRuntime: '', maxRuntime: '' }, 0],
+        ['nothing for an unset sort', { sortBy: '', year: '', withGenres: '', minRuntime: '', maxRuntime: '' }, 0],
+        ['each set filter and another sort', { sortBy: 'title.asc', year: '1999', withGenres: '878', minRuntime: '90', maxRuntime: '' }, 4],
+    ] as const)('counts %s as active discover filters', (_, filters, count) => {
+        expect(countDiscoverFilters(filters)).toBe(count);
+    });
+
+    it.each([
+        ['nothing for the defaults', { genre: 'pop', market: 'US', fromYear: '', toYear: '' }, 0],
+        ['another genre and market', { genre: 'jazz', market: 'HU', fromYear: '', toYear: '' }, 2],
+        ['each end of the year range', { genre: 'pop', market: 'US', fromYear: '1990', toYear: '1999' }, 2],
+    ] as const)('counts %s as active music filters', (_, filters, count) => {
+        expect(countMusicFilters(filters)).toBe(count);
     });
 });

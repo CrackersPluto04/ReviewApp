@@ -8,6 +8,7 @@ import { apiError, capture, deferred } from '../support/api';
 import { movie, paged, series } from '../support/builders';
 import { currentLocation, renderWithApp } from '../support/render';
 import { serveStats } from '../support/handlers';
+import { stubScreen } from '../support/browser';
 
 function serve(what: 'movie' | 'series' | 'music', respond: (req: { url: URL }) => Response | Promise<Response>) {
     const endpoint = capture('get', `Media/discover/${what}`, respond);
@@ -166,5 +167,24 @@ describe('DiscoverPage', () => {
         expect(screen.getByRole('heading', { name: 'Discover Series' })).toBeInTheDocument();
         await waitFor(() => expect(screen.getByLabelText('Year')).toHaveValue(null));
         expect(screen.getByRole('button', { name: 'Series' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('on a phone, shows how many filters are set and applies them from a sheet', async () => {
+        stubScreen('small');
+        serveStats();
+        const discover = serve('movie', () => HttpResponse.json(paged([])));
+        const { user } = renderWithApp(<DiscoverPage />, { route: '/discover?type=movie&year=1999&withGenres=878' });
+        await screen.findByText('Nothing matches these filters');
+        expect(screen.queryByLabelText('Year')).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Filters, 2 active' }));
+        const year = screen.getByLabelText('Year');
+        expect(year).toHaveValue(1999);
+        await user.clear(year);
+        await user.type(year, '2001{Enter}');
+
+        await waitFor(() => expect(discover.last.url.searchParams.get('year')).toBe('2001'));
+        expect(currentLocation()).toBe('/discover?type=movie&sortBy=popularity.desc&year=2001&withGenres=878&page=1');
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument());
     });
 });

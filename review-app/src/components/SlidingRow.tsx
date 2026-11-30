@@ -29,7 +29,7 @@ const prefersReducedMotion = () =>
  * A drag never opens an item: once the pointer moved past a few pixels, the click that ends the drag is
  * swallowed before it reaches the item. A plain vertical wheel is left alone, so the page still scrolls. The
  * buttons and the edge fades appear only when the items overflow, a button is disabled at its end, and
- * touch-only devices hide the buttons. Under `prefers-reduced-motion` the buttons jump instead of animating.
+ * touch-first devices (a coarse pointer) hide the buttons. Under `prefers-reduced-motion` the buttons jump instead of animating.
  */
 export function SlidingRow({ label, itemWidth, children }: SlidingRowProps) {
     const scroller = useRef<HTMLDivElement>(null);
@@ -114,8 +114,8 @@ export function SlidingRow({ label, itemWidth, children }: SlidingRowProps) {
 
     const navButton = {
         display: edges.overflows ? 'inline-flex' : 'none',
-        // Touch-only screens swipe; the buttons would only cover the cards there
-        '@media (hover: none)': { display: 'none' },
+        // Touch-first screens swipe; the buttons would only cover the cards there (mouse users keep them everywhere)
+        '@media (pointer: coarse)': { display: 'none' },
         position: 'absolute', top: '40%', transform: 'translateY(-50%)', zIndex: 1,
         bgcolor: 'background.paper', boxShadow: 2,
         '&:hover': { bgcolor: 'background.paper' },

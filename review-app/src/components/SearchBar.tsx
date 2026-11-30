@@ -15,7 +15,7 @@ type SearchBarProps = {
 
 /**
  * The media search form, a `search` landmark. Submitting goes to `/search` (page 1) with the query and type;
- * blank input does nothing.
+ * blank input does nothing. On small screens the type dropdown takes its own row above the field.
  */
 export function SearchBar({ defaultType = 'all', placeholder = "Search...", defaultQuery = "", showTypeSelect = false }: SearchBarProps) {
     const navigate = useNavigate();
@@ -33,13 +33,13 @@ export function SearchBar({ defaultType = 'all', placeholder = "Search...", defa
         navigate(`/search?q=${encodeURIComponent(query)}&type=${selectedType}&page=1`);
     };
 
-    return <Box component="form" role="search" onSubmit={handleSearch} sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+    return <Box component="form" role="search" onSubmit={handleSearch} sx={{ display: 'flex', flexWrap: { xs: 'wrap', sm: 'nowrap' }, gap: 1.5, width: '100%' }}>
         {showTypeSelect && (
             <Select
                 value={selectedType}
                 onChange={(e: any) => setSelectedType(e.target.value)}
                 inputProps={{ 'aria-label': 'Media type' }}
-                sx={{ minWidth: 130, flexShrink: 0 }}
+                sx={{ minWidth: 130, flexShrink: 0, flexBasis: { xs: '100%', sm: 'auto' }, textAlign: 'left' }}
             >
                 <MenuItem value="all">All media</MenuItem>
                 <MenuItem value="movie">Movies</MenuItem>
@@ -51,6 +51,7 @@ export function SearchBar({ defaultType = 'all', placeholder = "Search...", defa
         <TextField
             fullWidth
             variant="outlined"
+            sx={{ flex: 1, minWidth: 0 }}
             placeholder={placeholder}
             value={query}
             onChange={(e) => setQuery(e.currentTarget.value)}

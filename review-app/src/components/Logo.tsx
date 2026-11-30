@@ -33,9 +33,12 @@ type LogoProps = {
 
 /** The logo mark with the "THE Review App" wordmark in the display font. */
 export function Logo({ scale = 1.35, wordmarkDisplay = 'inline' }: LogoProps) {
+    // The h3 look without its size, which changes per screen class (the wordmark has its own `scale`)
+    const { fontFamily, fontWeight, letterSpacing } = useTheme().typography.h3;
+
     return <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
         <LogoMark size={Math.round(scale * 22)} />
-        <Typography component="span" sx={{ typography: 'h3', fontSize: `${scale}rem`, lineHeight: 1, whiteSpace: 'nowrap', display: wordmarkDisplay }}>
+        <Typography component="span" sx={{ fontFamily, fontWeight, letterSpacing, fontSize: `${scale}rem`, lineHeight: 1, whiteSpace: 'nowrap', display: wordmarkDisplay }}>
             THE Review App
         </Typography>
     </Box>

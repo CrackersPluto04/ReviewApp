@@ -51,18 +51,25 @@ function softShadows(rgb: string, strength: number): Shadows {
 /** Touch-first devices (`src/theme/layout.ts`): their controls get finger-sized targets. */
 const COARSE_POINTER = '@media (pointer: coarse)';
 
+/** The small screen class (below MUI's `sm`, as `theme.breakpoints.down('sm')`), for values set before the theme exists. */
+const PHONE = '@media (max-width:599.95px)';
+
 /** The smallest touch target on coarse pointers, in pixels (the WCAG / platform guideline). */
 const MIN_TOUCH_TARGET = 44;
 
 /**
- * Makes a control at least {@link MIN_TOUCH_TARGET} tall to the finger without changing its look: an invisible
- * pseudo-element extends the hit area above and below. For controls that are deliberately compact (chips, small
- * buttons, page numbers), where growing the visible box would crowd their rows.
+ * Makes a control at least {@link MIN_TOUCH_TARGET} by {@link MIN_TOUCH_TARGET} to the finger without changing its
+ * look: an invisible, centred pseudo-element extends the hit area. For controls that are deliberately compact
+ * (chips, small buttons and icon buttons, page numbers), where growing the visible box would crowd their rows
+ * (e.g. a poster card's actions).
  */
 const expandedHitArea = {
     [COARSE_POINTER]: {
         position: 'relative',
-        '&::after': { content: '""', position: 'absolute', left: 0, right: 0, top: '50%', height: '100%', minHeight: MIN_TOUCH_TARGET, transform: 'translateY(-50%)' },
+        '&::after': {
+            content: '""', position: 'absolute', left: '50%', top: '50%', width: '100%', height: '100%',
+            minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, transform: 'translate(-50%, -50%)',
+        },
     },
 } as const;
 
@@ -109,12 +116,14 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
         // The `sx` multiplier: `borderRadius: 2` = 12 px. Components get their exact radii below.
         shape: { borderRadius: 6 },
         shadows: softShadows(tones.shadowRgb, dark ? 4 : 1),
+        // The display headings are smaller on phones (below `sm`), where MUI's sizes would wrap a page title onto
+        // several lines; medium and large screens keep them
         typography: {
             fontFamily: FONT_BODY,
-            h1: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.02em' },
-            h2: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.02em' },
-            h3: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.015em' },
-            h4: { fontWeight: 700, letterSpacing: '-0.01em' },
+            h1: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.02em', [PHONE]: { fontSize: '3rem' } },
+            h2: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.02em', [PHONE]: { fontSize: '2.5rem' } },
+            h3: { fontFamily: FONT_DISPLAY, fontWeight: 600, letterSpacing: '-0.015em', [PHONE]: { fontSize: '2.25rem' } },
+            h4: { fontWeight: 700, letterSpacing: '-0.01em', [PHONE]: { fontSize: '1.75rem' } },
             h5: { fontWeight: 700, letterSpacing: '-0.005em' },
             h6: { fontWeight: 700 },
             subtitle1: { fontWeight: 600 },
@@ -193,6 +202,13 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
                         transition: 'background-color 150ms ease, transform 150ms ease',
                         '&:active': { transform: 'scale(0.94)' },
                         [COARSE_POINTER]: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET },
+                    },
+                    // Small ones keep their size (they sit in tight rows) and get the larger hit area invisibly
+                    sizeSmall: {
+                        [COARSE_POINTER]: {
+                            minWidth: 0, minHeight: 0, position: 'relative',
+                            '&::after': expandedHitArea[COARSE_POINTER]['&::after'],
+                        },
                     },
                 },
             },
