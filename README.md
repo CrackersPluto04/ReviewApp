@@ -25,7 +25,9 @@ Movie and series data comes from [TMDb](https://www.themoviedb.org/), music data
 
 ### Media and reviews
 
-- **Discovery**: search and browse movies, series and music, with a discover page for each media type.
+- **Home**: rows of popular movies, series and music above a feed of the newest public reviews. Each block loads, fails and retries independently.
+- **Discovery**: search and browse movies, series and music as poster grids, with a discover page for each media type and its filters (genre, year, runtime, market, sort).
+- **Media pages**: a hero with the poster, the community score and a "Rate & review" action, above the title's reviews.
 - **Reviews**: a 1–10 score (one decimal place) plus optional text, pros and cons. You can edit or delete your reviews, each title shows its aggregate score, and every review has its own visibility (`Private` / `FollowersOnly` / `Public`).
 - **Review replies**: threads up to three levels deep (review → reply → reply to reply), with "load more" paging. Replies follow the visibility of their review, and private reviews can't be replied to. A deleted reply stays as a placeholder while other replies still answer it.
 - **Review pages**: every review has its own page (`/review/:id`). With `?reply=` the page opens the thread, scrolls to that reply and highlights it.
@@ -38,6 +40,7 @@ Movie and series data comes from [TMDb](https://www.themoviedb.org/), music data
 ### Social
 
 - Public profiles with bio, avatar and tabs for the user's reviews, collections and achievements.
+- On the web, the profile opens on an **Overview** tab: review, collection and achievement counts, the average score and score distribution, the media type mix, the top achievements, the highest-scored titles, the newest reviews and the first Favourites.
 - Follow and unfollow users, see follower and following lists, remove followers, and search for users.
 
 ### Achievements
@@ -78,14 +81,18 @@ Movie and series data comes from [TMDb](https://www.themoviedb.org/), music data
 - The app opens logged in without a connection for up to 7 days after the backend last confirmed your session and Premium; after that the data stays readable but editing waits for a connection. Changes you made stay yours: they are still sent after Premium ends, and logging out with unsent changes warns first.
 - The data on the phone is encrypted (SQLCipher, one database per account, key wrapped by the Android Keystore) and excluded from backups. Replies, searches of new titles, camera recognition and account changes need a connection.
 
-### General
+### Design and usability
 
-- Light and dark theme, saved across sessions (the Android app also offers "follow system").
-- Responsive web UI. The Android app has bottom navigation, and each tab keeps its own back stack.
+- **One design language on both clients**: a warm cream light theme and a warm charcoal dark theme, a terracotta accent, sage secondary and Premium gold, Plus Jakarta Sans for text and Fraunces for headings. The palette is defined once in `review-app/src/theme/palette.ts` and mirrored on Android, and tests keep the two in step and check WCAG AA contrast in both themes.
+- **Theme**: System, Light or Dark, saved across sessions.
+- **Responsive web UI** with three layouts: phones get a compact top bar and bottom navigation, tablets a one-row header, desktops the full header with side columns for filters.
+- Dates, times and prices are shown in English in the viewer's time zone, whatever the device language.
 
 ### Android app
 
 The native Android client covers the web app's features: auth with 2FA, home feed, search and discover, media details, reviews and reply threads, profiles and follow lists, collections with drag-to-reorder, Favourites and add-to-collection shortcuts on every media card, achievements, notifications, account settings and the Premium subscription (payment pages open in the browser and return to the app through a `reviewapp://subscription/{result}` deep link). Sessions persist across restarts in an encrypted cookie store. Review pages also open from `reviewapp://review/{reviewId}?replyId={replyId}` deep links. Premium users also get camera recognition (CameraX or the photo picker) and offline mode (above).
+
+The UI is Material 3 themed with the shared palette and bundled fonts: edge-to-edge screens with bottom navigation (each tab keeps its own back stack), a splash screen and adaptive launcher icon, skeleton loading, pull to refresh, filters in bottom sheets, haptic feedback, animated screen transitions with predictive back, and layouts checked at 200 % font size and with animations turned off.
 
 ## Tech stack
 
@@ -93,8 +100,9 @@ The native Android client covers the web app's features: auth with 2FA, home fee
 |-------|------------|
 | Backend | ASP.NET Core 8 Web API (C#), Entity Framework Core 8, Swagger (Swashbuckle) |
 | Database | SQL Server (a few invariants are enforced by triggers created in migrations) |
-| Web frontend | [Preact](https://preactjs.com/) (via `preact/compat`) + TypeScript, [Vite](https://vitejs.dev/), [MUI 7](https://mui.com/), React Router 7, [dnd-kit](https://dndkit.com/) |
-| Android | Kotlin, Jetpack Compose + Material 3, Navigation Compose (type-safe routes), Retrofit + OkHttp + kotlinx.serialization, Coil, DataStore, [Reorderable](https://github.com/Calvin-LL/Reorderable), CameraX, Room (KSP) on [SQLCipher](https://www.zetetic.net/sqlcipher/), WorkManager. Min SDK 26, target SDK 37 |
+| Web frontend | [Preact](https://preactjs.com/) (via `preact/compat`) + TypeScript, [Vite](https://vitejs.dev/), [MUI 7](https://mui.com/), React Router 7, [dnd-kit](https://dndkit.com/), self-hosted fonts via [Fontsource](https://fontsource.org/) |
+| Android | Kotlin, Jetpack Compose + Material 3, Navigation Compose (type-safe routes), Retrofit + OkHttp + kotlinx.serialization, Coil, DataStore, [Reorderable](https://github.com/Calvin-LL/Reorderable), CameraX, Room (KSP) on [SQLCipher](https://www.zetetic.net/sqlcipher/), WorkManager, Core SplashScreen, bundled variable fonts. Min SDK 26, target SDK 37 |
+| Design | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) and [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL Open Font License), one shared palette for both clients |
 | Auth | JWT (HS256) in an httpOnly `__Host-` cookie, server-side revocation, BCrypt password hashing, email-based 2FA |
 | Email | MailKit over SMTP, sent by a background queue |
 | Payments | Stripe (Stripe.net, test mode), plus a Development-only Fake provider |
@@ -127,7 +135,8 @@ ReviewApp/
 │       ├── pages/              # Route-level pages
 │       ├── services/           # API clients, one per backend controller
 │       ├── context/            # Auth, notification, achievement-toast and Premium upsell providers
-│       ├── hooks/              # Shared hooks (e.g. reply list paging)
+│       ├── hooks/              # Shared hooks (e.g. paged lists, reply list paging)
+│       ├── theme/              # Palette, MUI theme, theme mode and screen classes
 │       ├── utils/              # Validation, formatting, achievement and notification helpers
 │       └── types/              # Shared TypeScript types
 └── review-app-android/         # Native Android client (Kotlin + Compose)
@@ -137,8 +146,10 @@ ReviewApp/
         │   ├── data/           # Retrofit APIs, DTOs, repositories, encrypted session store,
         │   │                   # offline database (local/offline/) and sync (sync/)
         │   ├── domain/         # Domain models
-        │   ├── ui/             # Screens + ViewModels per feature, navigation, theme
+        │   ├── ui/             # Screens + ViewModels per feature, shared components,
+        │   │                   # navigation, theme (palette, type, shapes, motion)
         │   └── util/           # Validation, formatting, filters (mirroring the web app)
+        ├── main/res/font/      # Bundled Plus Jakarta Sans and Fraunces (licenses in assets/licenses/)
         ├── debug/              # Debug-only network config that trusts the local dev certificate
         ├── test/               # JVM unit tests
         └── androidTest/        # Instrumented tests (encrypted database, sync scenarios)
@@ -146,7 +157,7 @@ ReviewApp/
 
 Other folders: `.github/workflows/` (the three test workflows plus `claude.yml`) and `_specs/` (the feature specs the work was planned from).
 
-For a deeper look at the architecture and the conventions to follow, see [CLAUDE.md](CLAUDE.md).
+For a deeper look at the architecture and the conventions to follow (including the required doc comments: XML docs, JSDoc and KDoc), see [CLAUDE.md](CLAUDE.md).
 
 ## Prerequisites
 
@@ -328,9 +339,11 @@ Every part has its own suite and its own GitHub Actions workflow (`.github/workf
   npm run typecheck         # tsc over src/ and tests/
   ```
 
+  A palette test checks WCAG AA contrast of the theme's text and accent pairs.
+
   In CI (`frontend-tests.yml`): type check, tests with coverage and a production build.
 
-- **Android** (`review-app-android/app/src/test/`, JUnit): JVM unit tests for validation, formatting, API JSON parsing, achievement filtering/sorting, reply-thread and notification-list state, collection membership caching, the account-settings forms, the subscription card rules and the offline mode rules (grace period, connectivity, the changes feed, combining and ordering queued changes, retries, conflict resolution, the texts). Instrumented tests (`app/src/androidTest/`) run on an emulator or device: the encrypted offline database and the sync's failure scenarios (lost answers, drops between batches, 401, 429, conflicts, the app killed mid-sync, every conflict resolution) against a scripted backend.
+- **Android** (`review-app-android/app/src/test/`, JUnit): JVM unit tests for validation, formatting, API JSON parsing, achievement filtering/sorting, reply-thread and notification-list state, collection membership caching, the account-settings forms, the subscription card rules, the offline mode rules (grace period, connectivity, the changes feed, combining and ordering queued changes, retries, conflict resolution, the texts) and the theme (the palette matches the web's value for value and meets WCAG AA in both themes). Instrumented tests (`app/src/androidTest/`) run on an emulator or device: the encrypted offline database and the sync's failure scenarios (lost answers, drops between batches, 401, 429, conflicts, the app killed mid-sync, every conflict resolution) against a scripted backend.
 
   ```bash
   cd review-app-android
@@ -342,7 +355,7 @@ Every part has its own suite and its own GitHub Actions workflow (`.github/workf
 
   In CI (`android-tests.yml`): JDK 25, then the unit tests and a debug build (no emulator, so the instrumented tests run locally). The workflow creates a throwaway self-signed `aspnet_dev_cert.pem`, because the real one is gitignored and the debug resources need the file.
 
-**Known issues found by the tests.** Bugs the suites found but that were deliberately not fixed are listed in [ReviewApp.Api.Tests/FINDINGS.md](ReviewApp.Api.Tests/FINDINGS.md) (F1–F6, all fixed since, their tests are now regression tests) and [review-app/tests/FINDINGS.md](review-app/tests/FINDINGS.md) (W1–W19, all open). Each one has a skipped test that describes the correct behaviour; un-skip it when you fix the issue.
+**Findings.** Bugs found by the suites are tracked in [ReviewApp.Api.Tests/FINDINGS.md](ReviewApp.Api.Tests/FINDINGS.md) (F1–F6) and [review-app/tests/FINDINGS.md](review-app/tests/FINDINGS.md) (W1–W19). All of them are fixed, and their tests remain as regression tests. A new open finding gets a skipped test that describes the correct behaviour, to be un-skipped with the fix.
 
 ## Building for production
 
@@ -374,14 +387,14 @@ The frontend and the Android app currently have the API address hardcoded to `ht
 
 ## Known limitations and roadmap
 
-- The profile **Overview** tab is a placeholder on the web and doesn't exist on Android yet.
+- The profile **Overview** tab exists only on the web. The Android profile has the Reviews, Collections and Achievements tabs.
 - 2FA uses emailed codes only. **TOTP** (authenticator apps) and **recovery codes** are planned.
 - Notifications are in-app only. There are no browser push or Android system notifications yet.
 - Email links (verification, email change) open the web frontend, and the Android app doesn't handle them.
 - Rate-limit counters and the outgoing email queue are kept in memory, so restarting the API resets them. Every email flow has a resend option.
 - Premium is a single monthly plan in Stripe **test mode**. Cancelling a subscription is not yet tied to account deletion, which doesn't exist.
 - Offline mode: replies can't be written offline, and a review saved offline is always sent (there are no device-only drafts). A session revoked elsewhere (password change, "log out of all devices") only reaches a phone in offline mode when it is back online, at most 7 days later; this is by design.
-- The web app's bugs found by its test suite are recorded but not fixed (see [Testing](#testing)). The most serious is W12, a request loop on the review page.
+- The Android splash screen follows the device's light / dark setting rather than the app's theme choice; the first app frame already uses the app's theme.
 
 ## License
 
