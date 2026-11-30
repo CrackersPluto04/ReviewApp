@@ -31,6 +31,7 @@ import androidx.compose.material3.TextButton
 import com.reviewapp.android.ui.PagedList
 import com.reviewapp.android.util.formatAgo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,6 +51,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,15 +76,33 @@ fun AppLogo(modifier: Modifier = Modifier, large: Boolean = false) {
     ) {
         AppMark(Modifier.size(if (large) 40.dp else 28.dp))
         Spacer(Modifier.width(if (large) 12.dp else 8.dp))
-        Text(
-            "THE Review App",
-            // The top bar's size is below the headline style, so it stays on one line next to three actions
-            style = if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall.copy(fontSize = 18.sp),
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // A logo keeps its size like an image would; the user's font scale would only cut it off next to the actions
+        LimitFontScale(max = 1f) {
+            Text(
+                "THE Review App",
+                // The top bar's size is below the headline style, so it stays on one line next to three actions
+                style = if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall.copy(fontSize = 18.sp),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * Lets [content]'s text grow with the user's font size only up to [max] times. For the few places with a fixed
+ * room, where larger text would be cut off rather than wrap (the bottom bar's labels, a badge, the wordmark), as
+ * the system bars do; everywhere else text follows the setting fully.
+ */
+@Composable
+fun LimitFontScale(max: Float, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    if (density.fontScale <= max) {
+        content()
+    } else {
+        CompositionLocalProvider(LocalDensity provides Density(density.density, max), content = content)
     }
 }
 
@@ -293,6 +314,16 @@ private fun OfflineListNote(offlineEnd: Boolean, updatedAt: Long?, onRetry: () -
         }
         if (offlineEnd) TextButton(onClick = onRetry) { Text("Try again") }
     }
+}
+
+/**
+ * A dialog's title in the UI font. Material dialogs title in `headlineSmall`, which is Fraunces in this theme;
+ * the display font is kept for the wordmark, top-level titles, the hero, the username and login, so every
+ * `AlertDialog` passes its title through here.
+ */
+@Composable
+fun DialogTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
 }
 
 /** A centred spinner for a screen or section that has nothing to show yet. */

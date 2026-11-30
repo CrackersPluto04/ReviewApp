@@ -23,7 +23,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -31,8 +32,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -54,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.RecognitionAllowance
 import com.reviewapp.android.domain.model.RecognitionOutcome
@@ -74,7 +75,9 @@ import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.OfflineNotice
 import com.reviewapp.android.ui.offline.LocalIsOnline
 import com.reviewapp.android.ui.components.LoadingState
-import com.reviewapp.android.ui.components.MediaCard
+import com.reviewapp.android.ui.components.AppCard
+import com.reviewapp.android.ui.components.MediaPosterCard
+import com.reviewapp.android.ui.components.fullWidth
 import com.reviewapp.android.ui.components.PremiumUpsell
 import com.reviewapp.android.ui.theme.AppTheme
 import java.io.File
@@ -212,13 +215,14 @@ private fun StartStep(state: RecognitionUiState, allowance: RecognitionAllowance
         item { AllowanceChip(allowance) }
         if (!state.noticeDismissed) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                AppCard(containerColor = AppTheme.extendedColors.infoContainer, border = null) {
                     Column(Modifier.padding(16.dp)) {
                         Row {
-                            Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
+                            Icon(Icons.Outlined.Info, contentDescription = null, tint = AppTheme.extendedColors.onInfoContainer, modifier = Modifier.padding(end = 12.dp))
                             Text(
                                 "Your photo is sent to an external AI service (Google Gemini) for analysis. It is not stored, and it is only used for this recognition.",
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = AppTheme.extendedColors.onInfoContainer,
                             )
                         }
                         TextButton(onClick = viewModel::dismissNotice, modifier = Modifier.align(Alignment.End)) { Text("Got it") }
@@ -272,7 +276,7 @@ private fun StartStep(state: RecognitionUiState, allowance: RecognitionAllowance
     if (showRationale) {
         AlertDialog(
             onDismissRequest = { showRationale = false },
-            title = { Text("Allow the camera") },
+            title = { DialogTitle("Allow the camera") },
             text = { Text("The camera is used only while you take a photo for recognition. You can also choose a photo instead.") },
             confirmButton = {
                 TextButton(onClick = {
@@ -329,8 +333,8 @@ private fun PhotoStep(path: String, recognizing: Boolean, state: RecognitionUiSt
 }
 
 /**
- * The suggestions, closest first, with a heading where the relation gets looser, "Show more" and the way to try
- * another photo.
+ * The suggestions as a poster grid (the web's results: one section per tier, closest first, each tile with its
+ * tier badge), "Show more" and the way to try another photo.
  */
 @Composable
 private fun ResultsStep(
@@ -341,12 +345,19 @@ private fun ResultsStep(
     modifier: Modifier,
 ) {
     val results = state.results ?: return
-    LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { state.allowance?.let { AllowanceChip(it) } }
-        item {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier,
+    ) {
+        fullWidth(key = "allowance") { state.allowance?.let { AllowanceChip(it) } }
+        fullWidth(key = "summary") {
+            val recognised = results.outcome == RecognitionOutcome.Recognised
             Surface(
-                color = if (results.outcome == RecognitionOutcome.Recognised) AppTheme.extendedColors.success.copy(alpha = 0.15f)
-                else MaterialTheme.colorScheme.surfaceVariant,
+                color = if (recognised) AppTheme.extendedColors.successContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (recognised) AppTheme.extendedColors.onSuccessContainer else MaterialTheme.colorScheme.onSurface,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -354,11 +365,11 @@ private fun ResultsStep(
             }
         }
         if (results.incomplete) {
-            item { WarningText("Some movie, series or music sources didn't answer, so the list may be incomplete.") }
+            fullWidth(key = "incomplete") { WarningText("Some movie, series or music sources didn't answer, so the list may be incomplete.") }
         }
 
         if (results.items.isEmpty() && !results.isLoadingMore) {
-            item {
+            fullWidth(key = "empty") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (results.expired) "These suggestions have expired. Take a new photo." else emptyResultMessage(results.outcome))
                     if (!results.expired) Tips()
@@ -366,13 +377,19 @@ private fun ResultsStep(
             }
         }
 
-        itemsIndexed(results.items, key = { _, item -> item.media.key }) { index, item ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // A heading where the relation gets looser
-                if (index == 0 || results.items[index - 1].tier != item.tier) {
-                    Text(item.tier.label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        results.items.forEachIndexed { index, item ->
+            // A heading where the relation gets looser
+            if (index == 0 || results.items[index - 1].tier != item.tier) {
+                fullWidth(key = "tier-${item.tier.name}") {
+                    Text(
+                        item.tier.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = if (index == 0) 0.dp else 8.dp).semantics { heading() },
+                    )
                 }
-                MediaCard(
+            }
+            item(key = item.media.key) {
+                MediaPosterCard(
                     media = item.media,
                     stats = stats[item.media.key],
                     onNeedStats = viewModel::requestStats,
@@ -382,7 +399,7 @@ private fun ResultsStep(
             }
         }
 
-        item {
+        fullWidth(key = "more") {
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                 when {
                     results.isLoadingMore -> CircularProgressIndicator(Modifier.size(28.dp))
@@ -397,7 +414,7 @@ private fun ResultsStep(
                 }
             }
         }
-        item {
+        fullWidth(key = "again") {
             Button(onClick = viewModel::startOver, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.PhotoCamera, contentDescription = null)
                 Text("Try another photo", Modifier.padding(start = 8.dp))

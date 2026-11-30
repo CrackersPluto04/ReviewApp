@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.reviewapp.android.ui.components.LimitFontScale
 import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.ui.theme.Motion
 import androidx.compose.foundation.layout.Box
@@ -186,7 +187,10 @@ fun ReviewAppRoot() {
                                         }
                                     },
                                     label = {
-                                        Text(tab.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                                        // Five labels share the width: past 1.3x they would be cut off ("Movi"), as the system bars cap theirs
+                                        LimitFontScale(max = 1.3f) {
+                                            Text(tab.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                                        }
                                     },
                                     alwaysShowLabel = true,
                                     colors = NavigationBarItemDefaults.colors(

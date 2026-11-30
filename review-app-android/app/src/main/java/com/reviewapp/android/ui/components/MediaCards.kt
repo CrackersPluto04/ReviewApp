@@ -4,17 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,84 +27,9 @@ import com.reviewapp.android.domain.model.ScoreStats
 import com.reviewapp.android.ui.collection.MediaCollectionButtons
 import com.reviewapp.android.ui.theme.color
 import com.reviewapp.android.ui.theme.onColor
-import com.reviewapp.android.util.formatDate
 import com.reviewapp.android.util.formatScore
 import com.reviewapp.android.util.pluralize
 import com.reviewapp.android.util.scoreTier
-
-/**
- * Search/discover result: poster, title, release date, overview (artists for music) and the
- * average score. [onNeedStats] is called once when the card first appears so the score loads lazily.
- * Logged-in users also get the add-to-collection and favourite buttons ([MediaCollectionButtons]).
- */
-@Composable
-fun MediaCard(
-    media: Media,
-    stats: ScoreStats?,
-    onNeedStats: (Media) -> Unit,
-    onClick: (Media) -> Unit,
-    modifier: Modifier = Modifier,
-    /** A short label next to the year, e.g. how a recognition suggestion relates to the photo. */
-    badge: String? = null,
-) {
-    LaunchedEffect(media.key) { onNeedStats(media) }
-
-    AppCard(onClick = { onClick(media) }, modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.height(IntrinsicSize.Min).heightIn(min = 150.dp)) {
-            Poster(
-                url = media.posterUrl,
-                mediaType = media.mediaType,
-                shape = RectangleShape,
-                modifier = Modifier
-                    .width(100.dp)
-                    .fillMaxHeight(),
-            )
-            Column(Modifier.weight(1f)) {
-                Column(Modifier.weight(1f).padding(12.dp)) {
-                    Text(
-                        media.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            formatDate(media.releaseDate) ?: "Unknown year",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (badge != null) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.padding(start = 8.dp),
-                            ) {
-                                Text(badge, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    val description = if (media.mediaType == MediaType.Music) media.creator else media.overview
-                    if (description.isNotBlank()) {
-                        Text(
-                            description,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                HorizontalDivider()
-                Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ScoreStatsText(stats, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp))
-                    MediaCollectionButtons(media)
-                }
-            }
-        }
-    }
-}
 
 /** The poster's aspect ratio: music covers are square, movie and series posters 2:3 (as on the web). */
 fun posterAspect(mediaType: MediaType): Float = if (mediaType == MediaType.Music) 1f else 2f / 3f

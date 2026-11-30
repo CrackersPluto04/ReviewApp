@@ -19,7 +19,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -39,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.data.sync.FieldChoice
 import com.reviewapp.android.data.sync.FieldDiff
 import com.reviewapp.android.ui.components.DetailTopBar
@@ -114,7 +114,7 @@ fun ConflictScreen(
     if (state.confirmingDiscard && view != null) {
         AlertDialog(
             onDismissRequest = { viewModel.askDiscard(false) },
-            title = { Text("${view.discardLabel}?") },
+            title = { DialogTitle("${view.discardLabel}?") },
             text = { Text("Your change won't be synced, and later changes of the same thing on this phone go with it. It stays as it is on ReviewApp.") },
             confirmButton = {
                 TextButton(onClick = { viewModel.act(IssueAction.UseTheirs) }) { Text(view.discardLabel, color = MaterialTheme.colorScheme.error) }
@@ -155,7 +155,7 @@ private fun FieldChoiceCard(
     onChoose: (FieldChoice) -> Unit,
     onEdit: (String) -> Unit,
 ) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp).selectableGroup()) {
             Text(diff.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             ChoiceRow("Yours", diff.mine, choice == FieldChoice.Mine, enabled) { onChoose(FieldChoice.Mine) }

@@ -19,10 +19,10 @@ object DiscoverOptions {
         val dateField = if (type == MediaType.Series) "first_air_date" else "primary_release_date"
         val nameField = if (type == MediaType.Series) "name" else "title"
         return listOf(
-            Option("popularity.desc", "Most Popular"),
-            Option("popularity.asc", "Least Popular"),
-            Option("$dateField.desc", "Newest Releases"),
-            Option("$dateField.asc", "Oldest Releases"),
+            Option("popularity.desc", "Most popular"),
+            Option("popularity.asc", "Least popular"),
+            Option("$dateField.desc", "Newest releases"),
+            Option("$dateField.asc", "Oldest releases"),
             Option("$nameField.asc", "A-Z"),
             Option("$nameField.desc", "Z-A"),
         )

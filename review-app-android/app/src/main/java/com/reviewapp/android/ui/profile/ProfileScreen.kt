@@ -86,6 +86,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.data.local.ThemeMode
 import com.reviewapp.android.data.repository.ReviewFilter
 import com.reviewapp.android.domain.model.MediaCollection
@@ -448,7 +449,11 @@ private fun ProfileHeader(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The pills wrap onto two lines at large font sizes instead of breaking "Following" mid-word
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             StatPill(profile.followersCount, "Followers") { onOpenFollowList(false) }
             StatPill(profile.followingCount, "Following") { onOpenFollowList(true) }
         }
@@ -490,7 +495,7 @@ private fun StatPill(count: Int, label: String, onClick: () -> Unit) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(count.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -610,7 +615,7 @@ private fun TabsHeader(
                     Text(
                         "Collections (${state.collections.items.size})",
                         style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
+                        maxLines = 2,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     DropdownFilterChip(
@@ -742,7 +747,7 @@ private fun ProfileDialogs(state: ProfileUiState, viewModel: ProfileViewModel) {
     edits.avatarDraft?.let { draft ->
         AlertDialog(
             onDismissRequest = { if (!edits.isSavingAvatar) viewModel.closeAvatarDialog() },
-            title = { Text("Profile picture") },
+            title = { DialogTitle("Profile picture") },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     UserAvatar(
@@ -776,7 +781,7 @@ private fun ProfileDialogs(state: ProfileUiState, viewModel: ProfileViewModel) {
     edits.reviewToDelete?.let { review ->
         AlertDialog(
             onDismissRequest = { if (!edits.isDeletingReview) viewModel.askDeleteReview(null) },
-            title = { Text("Delete review?") },
+            title = { DialogTitle("Delete review?") },
             text = { Text("Your review of ${review.mediaTitle} will be deleted with its replies. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = viewModel::deleteReview, enabled = !edits.isDeletingReview) {

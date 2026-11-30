@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.domain.model.CollectionItem
 import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaCollection
@@ -378,7 +379,7 @@ private fun CollectionDialogs(state: CollectionUiState, viewModel: CollectionVie
     if (state.askDelete) {
         AlertDialog(
             onDismissRequest = { if (!state.isDeleting) viewModel.askDelete(false) },
-            title = { Text("Delete collection?") },
+            title = { DialogTitle("Delete collection?") },
             text = { Text("\"${collection.name}\" will be deleted. The titles in it aren't affected. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = viewModel::delete, enabled = !state.isDeleting) {
@@ -391,7 +392,7 @@ private fun CollectionDialogs(state: CollectionUiState, viewModel: CollectionVie
     state.itemToRemove?.let { item ->
         AlertDialog(
             onDismissRequest = { viewModel.askRemove(null) },
-            title = { Text("Remove from collection?") },
+            title = { DialogTitle("Remove from collection?") },
             text = { Text("Remove ${item.media.title} from \"${collection.name}\"?") },
             confirmButton = {
                 TextButton(onClick = viewModel::removeItem) { Text("Remove", color = MaterialTheme.colorScheme.error) }

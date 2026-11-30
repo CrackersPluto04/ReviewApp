@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.LoadingState
@@ -99,7 +100,7 @@ fun PendingChangesScreen(
     state.confirming?.let { row ->
         AlertDialog(
             onDismissRequest = { viewModel.askDiscard(null) },
-            title = { Text("Discard this change?") },
+            title = { DialogTitle("Discard this change?") },
             text = {
                 Text("\"${row.description}\" won't be synced. Other waiting changes of the same thing are discarded too, and it goes back to how it is on ReviewApp.")
             },

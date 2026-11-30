@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.domain.model.Visibility
 import com.reviewapp.android.ui.components.LimitedTextField
 import com.reviewapp.android.ui.components.VisibilityChoice
@@ -41,7 +42,7 @@ fun CollectionFormDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
-        title = { Text(title) },
+        title = { DialogTitle(title) },
         text = {
             // Scrolls when the choice list and the keyboard don't fit (landscape, large fonts)
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

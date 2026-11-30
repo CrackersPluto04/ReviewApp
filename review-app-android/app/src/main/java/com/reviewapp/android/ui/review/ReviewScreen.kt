@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.domain.model.MediaType
 import com.reviewapp.android.domain.model.Reply
 import com.reviewapp.android.domain.model.ReviewDetail
@@ -454,7 +455,7 @@ private fun ReviewDialogs(state: ReviewUiState, viewModel: ReviewViewModel) {
     state.replyToDelete?.let {
         AlertDialog(
             onDismissRequest = { if (!state.isDeleting) viewModel.askDeleteReply(null) },
-            title = { Text("Delete reply?") },
+            title = { DialogTitle("Delete reply?") },
             text = { Text("Are you sure you want to delete this reply? This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = viewModel::deleteReply, enabled = !state.isDeleting) {
@@ -470,7 +471,7 @@ private fun ReviewDialogs(state: ReviewUiState, viewModel: ReviewViewModel) {
         val title = state.detail?.review?.mediaTitle.orEmpty()
         AlertDialog(
             onDismissRequest = { if (!state.isDeleting) viewModel.askDeleteReview(false) },
-            title = { Text("Delete review?") },
+            title = { DialogTitle("Delete review?") },
             text = { Text("Your review of $title will be deleted with its replies. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = viewModel::deleteReview, enabled = !state.isDeleting) {

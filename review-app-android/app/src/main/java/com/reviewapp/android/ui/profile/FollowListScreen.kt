@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.ui.components.ListRowSkeleton
 import com.reviewapp.android.ui.components.RefreshableBox
 import com.reviewapp.android.ui.components.loadingSemantics
@@ -318,7 +319,7 @@ fun FollowListScreen(
     state.followerToRemove?.let { user ->
         AlertDialog(
             onDismissRequest = { viewModel.askRemoveFollower(null) },
-            title = { Text("Remove follower?") },
+            title = { DialogTitle("Remove follower?") },
             text = { Text("${user.username} won't follow you anymore. They can follow you again later.") },
             confirmButton = {
                 TextButton(onClick = viewModel::removeFollower) { Text("Remove", color = MaterialTheme.colorScheme.error) }

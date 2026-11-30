@@ -65,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.domain.model.AchievementTier
 import com.reviewapp.android.domain.model.FeedReview
 import com.reviewapp.android.domain.model.Media
@@ -80,7 +81,6 @@ import com.reviewapp.android.ui.components.BackButton
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.FeedReviewCard
-import com.reviewapp.android.ui.components.MediaCard
 import com.reviewapp.android.ui.components.MessageBanner
 import com.reviewapp.android.ui.components.OfflineNotice
 import com.reviewapp.android.ui.components.MediaPosterCard
@@ -162,7 +162,7 @@ fun ThemePreviewScreen(onBack: () -> Unit) {
         if (showDialog) {
             AlertDialog(
                 onDismissRequest = { showDialog = false },
-                title = { Text("Delete this review?") },
+                title = { DialogTitle("Delete this review?") },
                 text = { Text("Dialogs sit on the raised surface with the extra-large corners.") },
                 confirmButton = { TextButton(onClick = { showDialog = false }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
                 dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Cancel") } },
@@ -337,7 +337,7 @@ private val SampleMedia = Media(
 
 @Composable
 private fun Cards() {
-    MediaCard(SampleMedia, ScoreStats(8.4, 12), onNeedStats = {}, onClick = {})
+    MediaPosterCard(SampleMedia, ScoreStats(8.4, 12), onNeedStats = {}, onClick = {}, modifier = Modifier.width(170.dp), badge = "Direct")
     ReviewCard(
         MediaReview(1, 9.0, "A towering, patient epic. The sound design alone is worth it.", "Visuals, score", "Long", "reviewer", null, "2026-11-28", "2026-11-28", 3),
         onClick = {},

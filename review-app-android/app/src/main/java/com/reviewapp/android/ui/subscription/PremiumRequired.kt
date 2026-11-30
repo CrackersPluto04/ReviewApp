@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.data.repository.SubscriptionRepository
 import com.reviewapp.android.di.appContainer
@@ -59,7 +60,7 @@ fun PremiumRequiredHost(
     AlertDialog(
         onDismissRequest = viewModel::dismiss,
         icon = { Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = AppTheme.extendedColors.premium) },
-        title = { Text("This is a Premium feature") },
+        title = { DialogTitle("This is a Premium feature") },
         text = { Text("Subscribe to Premium to unlock it, along with every other Premium feature. You can cancel any time.") },
         confirmButton = {
             Button(onClick = {

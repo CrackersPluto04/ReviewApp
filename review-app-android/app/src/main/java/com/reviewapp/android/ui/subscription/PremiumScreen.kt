@@ -1,7 +1,13 @@
 package com.reviewapp.android.ui.subscription
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,8 +26,6 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DialogTitle
 import com.reviewapp.android.domain.model.Plan
 import com.reviewapp.android.domain.model.SubscriptionSummary
 import com.reviewapp.android.ui.components.DetailTopBar
@@ -169,33 +174,23 @@ private fun PremiumContent(
 
         if (state.isLoggedIn) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Camera recognition", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Take a photo of a figure, poster, album cover or other collectible and get the movies, series and music it relates to.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedButton(onClick = onOpenRecognition) {
-                        Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        Text(if (isPremium) "Try camera recognition" else "See how it works")
-                    }
-                }
+                FeatureCard(
+                    icon = Icons.Outlined.PhotoCamera,
+                    title = "Camera recognition",
+                    text = "Take a photo of a figure, poster, album cover or other collectible and get the movies, series and music it relates to.",
+                    action = if (isPremium) "Try camera recognition" else "See how it works",
+                    onAction = onOpenRecognition,
+                )
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Offline mode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Keep using the app on a flight or in the subway: your reviews and collections stay on this phone, you can " +
-                            "edit them without a connection, and your changes sync when you're back online.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedButton(onClick = onOpenOffline) {
-                        Icon(Icons.Outlined.CloudOff, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        Text(if (isPremium) "Offline mode settings" else "See how it works")
-                    }
-                }
+                FeatureCard(
+                    icon = Icons.Outlined.CloudOff,
+                    title = "Offline mode",
+                    text = "Keep using the app on a flight or in the subway: your reviews and collections stay on this phone, you can " +
+                        "edit them without a connection, and your changes sync when you're back online.",
+                    action = if (isPremium) "Offline mode settings" else "See how it works",
+                    onAction = onOpenOffline,
+                )
             }
         }
 
@@ -205,6 +200,27 @@ private fun PremiumContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** A Premium feature with its icon in a gold tile, what it does and a link to it. */
+@Composable
+private fun FeatureCard(icon: ImageVector, title: String, text: String, action: String, onAction: () -> Unit) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).background(AppTheme.extendedColors.premium.copy(alpha = 0.18f), MaterialTheme.shapes.medium),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = AppTheme.extendedColors.premiumText)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = onAction) { Text(action) }
         }
     }
 }
@@ -269,17 +285,13 @@ private fun StatusChip(chip: SubscriptionView.Chip) {
 @Composable
 private fun PremiumPlanCard(plan: Plan, state: PremiumUiState, isPremium: Boolean, onSubscribe: () -> Unit) {
     val price = formatPrice(plan)
-    Card(
-        Modifier.fillMaxWidth(),
-        border = BorderStroke(2.dp, AppTheme.extendedColors.premium),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
+    AppCard(Modifier.fillMaxWidth(), border = BorderStroke(2.dp, AppTheme.extendedColors.premium)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Premium", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = AppTheme.extendedColors.premium, modifier = Modifier.padding(start = 6.dp))
             }
-            Text(price, style = MaterialTheme.typography.titleMedium)
+            Text(price, style = MaterialTheme.typography.headlineSmall, color = AppTheme.extendedColors.premiumText)
 
             plan.features.forEach { feature ->
                 FeatureRow(
@@ -293,7 +305,16 @@ private fun PremiumPlanCard(plan: Plan, state: PremiumUiState, isPremium: Boolea
             if (isPremium) {
                 Text("Your current plan", style = MaterialTheme.typography.labelLarge, color = AppTheme.extendedColors.premiumText, fontWeight = FontWeight.Bold)
             } else {
-                Button(onClick = onSubscribe, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) {
+                // The web's `color="premium"` button: gold with its own readable text color
+                Button(
+                    onClick = onSubscribe,
+                    enabled = !state.isBusy,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppTheme.extendedColors.premium,
+                        contentColor = AppTheme.extendedColors.onPremium,
+                    ),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
                     Text(if (state.isLoggedIn) "Subscribe for $price" else "Log in to subscribe")
                 }
             }
@@ -348,7 +369,7 @@ private fun FeatureRow(title: String, description: String?, comingSoon: Boolean,
 private fun CancelSubscriptionDialog(accessEndsOn: String?, isBusy: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Cancel Premium?") },
+        title = { DialogTitle("Cancel Premium?") },
         text = {
             Text(
                 "Your subscription won't renew. You keep every Premium feature " +

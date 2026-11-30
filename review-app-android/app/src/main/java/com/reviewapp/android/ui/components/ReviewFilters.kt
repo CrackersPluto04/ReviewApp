@@ -59,7 +59,7 @@ fun ReviewsBar(totalCount: Int, filter: ReviewFilter, onOpenFilters: () -> Unit,
             "Reviews ($totalCount)",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f).semantics { heading() },
-            maxLines = 1,
+            maxLines = 2,
         )
         if (filter.activeCount > 0) TextButton(onClick = onClear) { Text("Clear") }
         FilterButton(filter.activeCount, onOpenFilters)
