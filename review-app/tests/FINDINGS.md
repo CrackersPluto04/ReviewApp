@@ -1,12 +1,14 @@
 # Frontend test findings
 
 Bugs and oddities found while writing the frontend test suite (`feature/frontend-tests`).
-By decision none were fixed on the branch: the only production changes are the ones that make the app testable
+By decision none were fixed on that branch: its only production changes were the ones that make the app testable
 (`src/App.tsx` taken out of `src/index.tsx`, the `tsconfig.json` exclude, the redundant `https: true` in `vite.config.ts`).
+The web redesign fixed W5-W19 in the components it rebuilt, and W1-W4 were fixed afterwards on `main`, so every
+finding is fixed now.
 
-Each open finding has one or more skipped tests named `Known issue Wx (FINDINGS.md): ...` (the `knownIssue` helper in
+An open finding has one or more skipped tests named `Known issue Wx (FINDINGS.md): ...` (the `knownIssue` helper in
 `tests/support/known-issue.ts`) that describe the correct behaviour. `KNOWN_ISSUES=1 npm test` runs them as expected
-failures, which checks that every one of them still fails against the current code; it was run when they were written. In that mode the run ends with unhandled errors from W10, whose page crashes outside the test (that crash is the bug).
+failures, which checks that every one of them still fails against the current code.
 Fixing a finding = turn its `knownIssue(...)` into a plain `it(...)`, make it pass, and move the finding to "Fixed".
 
 IDs start with W (web) so they never clash with the backend's F1-F6 (`ReviewApp.Api.Tests/FINDINGS.md`).
@@ -31,14 +33,14 @@ IDs start with W (web) so they never clash with the backend's F1-F6 (`ReviewApp.
 | W5 | `EmailVerificationBanner` passed both `action` and `onClose` to MUI's `Alert`, which renders no close button when there is an action, so the banner couldn't be dismissed | The web redesign: the close button is part of the action, next to "Resend email" | `EmailVerificationBanner.test.tsx` "the reminder can be dismissed" |
 | W6 | `LoginPage`: registering didn't set `submitting`, so the Register button stayed enabled and a double click sent two registrations | The web redesign: both login and registration disable the submit button while their request runs | `LoginPage.test.tsx` "the register button is disabled while registering (no double submit)" |
 
+| W2 | Many service methods called `response.json()` on error responses without a guard: an error page that isn't JSON (a proxy's 502, an HTML 500) threw, and the user saw the *network* message instead of the method's error fallback (every `CollectionService`, `FollowerService`, `AchievementService`, `ReviewService`, `MediaService` method, most of `ReviewReplyService` and `UserService`, `AuthService.register`) | Every error body is read with `.json().catch(() => ({}))`; the `safeErrorBody` switch of `describeEndpoint` is gone, every service method is tested with a non-JSON error | `tests/services/*` "falls back to its own message for an error page that isn't JSON" (every `describeEndpoint` case) |
+| W1 | `useReplyList`: the double-call guard read `loading` from the render closure (two calls in one tick both passed), a malformed response body threw inside `loadMore` and left `loading` true forever, and the list wasn't reset when the review / parent id changed | The request in flight is tracked in a ref, `loading` is reset in a `finally` and a page without a list of replies is a failure; the state is tagged with its thread (review + parent), so another thread starts fresh and the answers of the previous one are dropped | `useReplyList.test.ts` "two calls in the same render start only one request", "a malformed response body does not leave the list loading forever", "switching to another review starts a fresh list" |
+| W4 | `MediaService.searchMusic`: a failed backend page ended the loop and the method still returned `success: true` with the tracks collected so far (and a page count that suggested more) | A failed page returns `{ success: false, message }` (the API's error or a fallback); the buffer keeps what it has, so the next attempt asks for that page again | `MediaService.test.ts` "a failed backend page is reported as a failure, not as a shorter result" |
+| W3 | `FollowerService`: the network messages read "Network error while reaching trying to follow." and every method logged "Follow error:" | The messages read "Network error while trying to ...", and each method logs its own action | `FollowerService.test.ts` "the network messages read as a sentence", "unfollow and remove log their own action" |
+
 ## Open
 
-| ID | Finding | Impact | Skipped tests |
-| --- | --- | --- | --- |
-| W2 | Many service methods call `response.json()` on error responses without a guard: an error page that isn't JSON (a proxy's 502, an HTML 500) throws, and the user sees the *network* message ("Network error while ...") instead of the method's error fallback. Affected: every `CollectionService`, `FollowerService`, `AchievementService`, `ReviewService`, `MediaService` method, `ReviewReplyService` (except `getReplyContext`), most `UserService` reads and `updateMyProfile`, `AuthService.register`. The services with a `getErrorMessage` helper (`Security`, `Subscription`, `Notification`, account changes) are fine | Low-medium: a misleading message during outages | `Known issue W2` in `tests/services/*` (one per affected method call, 40 in total) |
-| W1 | `useReplyList`: the double-call guard reads `loading` from the render closure (two calls in one tick both pass), a malformed response body throws inside `loadMore` and leaves `loading` true forever, and the list isn't reset when the review / parent id changes | Low: duplicate requests on fast double clicks, a stuck spinner on a bad response | `useReplyList.test.ts` (3) |
-| W4 | `MediaService.searchMusic`: a failed backend page ends the loop and the method still returns `success: true` with the tracks collected so far (and a page count that suggests more) | Low: a partial result instead of an error during Spotify outages | `MediaService.test.ts` "a failed backend page is reported as a failure, not as a shorter result" |
-| W3 | `FollowerService`: the network messages read "Network error while reaching trying to follow." and every method logs "Follow error:" | Cosmetic | `FollowerService.test.ts` (2) |
+None. New findings get the next free ID (W20) and `knownIssue('W20', ...)` tests.
 
 ## Observations (no test)
 

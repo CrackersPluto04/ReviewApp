@@ -42,7 +42,7 @@ class AuthService {
                 const data = await response.json();
                 return { success: true, message: data.message }
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || "Something went wrong. Please try registering again." }
             }
         } catch (error) {
@@ -79,7 +79,7 @@ class AuthService {
                 const data = await response.json();
                 return { success: true, data: data }
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 if (errorData.error)
                     return { success: false, message: errorData.error }
                 else {

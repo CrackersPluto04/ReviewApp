@@ -40,7 +40,6 @@ describe('ReviewService', () => {
         result: { success: true, data: feed },
         fallback: 'Something went wrong while getting the recent reviews.',
         network: 'Network error while reaching reviews.',
-        safeErrorBody: true,
     });
 
     describe('getReview', () => {

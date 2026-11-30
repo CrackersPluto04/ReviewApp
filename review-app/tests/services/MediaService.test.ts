@@ -3,7 +3,6 @@ import { mediaService } from '../../src/services/MediaService';
 import { server } from '../support/server';
 import { apiError, capture, ok } from '../support/api';
 import { album, movie } from '../support/builders';
-import { knownIssue } from '../support/known-issue';
 import { describeEndpoint } from './endpoint';
 
 describe('MediaService', () => {
@@ -166,12 +165,12 @@ describe('MediaService', () => {
             expect(await mediaService.searchMusic(term)).toEqual({ success: true, data: { items: [], totalCount: 0, totalPages: 0 } });
         });
 
-        knownIssue('W4', 'a failed backend page is reported as a failure, not as a shorter result', async () => {
+        it('a failed backend page is reported as a failure, not as a shorter result', async () => {
             serveMusic({ 1: tracks(1, 10), 2: 'error' });
 
             const result = await mediaService.searchMusic(term);
 
-            expect(result.success).toBe(false);
+            expect(result).toEqual({ success: false, message: 'Spotify is down' });
         });
 
         it('fetches a failed backend page again on the next attempt', async () => {

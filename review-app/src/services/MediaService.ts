@@ -35,7 +35,7 @@ class MediaService {
                 const data = await response.json();
                 return { success: true, data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Failed to fetch media details' };
             }
         } catch (error) {
@@ -85,8 +85,8 @@ class MediaService {
      * @param query The search text.
      * @param page 1-based page number of 20 tracks.
      * @returns `{ success: true, data: { items, totalCount, totalPages } }`, where `totalCount` is the number of
-     * tracks loaded so far, or `{ success: false, message }` when the network fails. A failing request mid-way
-     * (HTTP error) ends the loop and returns what was gathered, so the user sees a short page instead of an error.
+     * tracks loaded so far, or `{ success: false, message }` when a request fails: the network, or an HTTP error of
+     * any backend page the wanted page needs (a shorter page would look like the end of the results).
      */
     async searchMusic(query: string, page: number = 1) {
         try {
@@ -108,7 +108,11 @@ class MediaService {
 
                 const response = await apiFetch(`${this.baseUrl}/search/music?query=${encodeURIComponent(query)}&page=${cSharpPageToRequest}`);
 
-                if (!response.ok) break;
+                // The buffer keeps what was gathered and its offset, so the next attempt asks for this page again
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    return { success: false, message: errorData.error || 'Something went wrong while searching music.' };
+                }
 
                 const data = await response.json();
                 const fetchedItems = data.items;
@@ -188,7 +192,7 @@ class MediaService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Music Discovery failed' };
             }
         } catch (error) {
@@ -205,7 +209,7 @@ class MediaService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Search failed' };
             }
         } catch (error) {
@@ -232,7 +236,7 @@ class MediaService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Discovery failed' };
             }
         } catch (error) {

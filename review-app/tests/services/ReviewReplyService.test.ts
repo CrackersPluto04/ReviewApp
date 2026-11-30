@@ -42,7 +42,6 @@ describe('ReviewReplyService', () => {
         result: { success: true, data: context },
         fallback: 'Something went wrong while getting the reply.',
         network: 'Network error while reaching the reply.',
-        safeErrorBody: true,
     });
 
     describeEndpoint({

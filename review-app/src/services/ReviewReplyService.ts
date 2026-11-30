@@ -35,7 +35,7 @@ class ReviewReplyService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting the replies.' }
             }
         } catch (error) {
@@ -87,7 +87,7 @@ class ReviewReplyService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while posting reply. Please try again.' }
             }
         } catch (error) {
@@ -113,7 +113,7 @@ class ReviewReplyService {
             if (response.ok) {
                 return { success: true, data: null };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while deleting reply. Please try again.' }
             }
         } catch (error) {

@@ -23,7 +23,7 @@ class AchievementService {
                 const data: AchievementDto[] = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting achievements.' }
             }
         } catch (error) {

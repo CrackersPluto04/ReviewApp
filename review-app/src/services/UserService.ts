@@ -45,7 +45,7 @@ class UserService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting user profile infos.' }
             }
         } catch (error) {
@@ -92,7 +92,7 @@ class UserService {
                 const data = await response.json();
                 return { success: true, message: data.message };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while updating user profile.' }
             }
         } catch (error) {
@@ -185,7 +185,7 @@ class UserService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting user collections.' }
             }
         } catch (error) {
@@ -216,7 +216,7 @@ class UserService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting user reviews.' }
             }
         } catch (error) {
@@ -238,7 +238,7 @@ class UserService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting user followers.' }
             }
         } catch (error) {
@@ -260,7 +260,7 @@ class UserService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting user following.' }
             }
         } catch (error) {

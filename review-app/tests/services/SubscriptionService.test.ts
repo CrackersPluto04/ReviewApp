@@ -6,7 +6,6 @@ import { activeSubscription, plan } from '../support/builders';
 import { describeEndpoint } from './endpoint';
 
 const common = {
-    safeErrorBody: true,
     readsValidationProblems: true,
     explainsUnauthorized: true,
     network: 'Network error. Please try again.',

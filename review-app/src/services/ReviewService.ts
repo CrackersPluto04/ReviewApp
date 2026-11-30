@@ -32,7 +32,7 @@ class ReviewService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting the reviews.' }
             }
         } catch (error) {
@@ -101,7 +101,7 @@ class ReviewService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting the average score.' }
             }
         } catch (error) {
@@ -128,7 +128,7 @@ class ReviewService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while checking review status.' }
             }
         } catch (error) {
@@ -156,7 +156,7 @@ class ReviewService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while creating review. Please try again.' }
             }
         } catch (error) {
@@ -184,7 +184,7 @@ class ReviewService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while editing review. Please try again.' }
             }
         } catch (error) {
@@ -209,7 +209,7 @@ class ReviewService {
             if (response.ok) {
                 return { success: true, data: null };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while deleting review. Please try again.' }
             }
         } catch (error) {

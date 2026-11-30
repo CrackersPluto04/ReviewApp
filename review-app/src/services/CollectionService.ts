@@ -22,7 +22,7 @@ class CollectionService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while getting collection items.' };
             }
         } catch (error) {
@@ -45,7 +45,7 @@ class CollectionService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while creating collection.' };
             }
         } catch (error) {
@@ -69,7 +69,7 @@ class CollectionService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while updating collection.' };
             }
         } catch (error) {
@@ -90,7 +90,7 @@ class CollectionService {
             if (response.ok) {
                 return { success: true, data: null };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while deleting collection.' };
             }
         } catch (error) {
@@ -115,7 +115,7 @@ class CollectionService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while adding media to collection.' };
             }
         } catch (error) {
@@ -138,7 +138,7 @@ class CollectionService {
             if (response.ok) {
                 return { success: true, data: null };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while removing media from collection.' };
             }
         } catch (error) {
@@ -162,7 +162,7 @@ class CollectionService {
                 const data = await response.json();
                 return { success: true, data: data };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while reordering media in collection.' };
             }
         } catch (error) {

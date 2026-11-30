@@ -71,7 +71,6 @@ describe('AuthService', () => {
             fallback: 'Something went wrong. Please try logging in again.',
             // The same text, so an unreadable error body still shows the right message
             network: 'Something went wrong. Please try logging in again.',
-            safeErrorBody: true,
         });
 
         it('returns the 2FA challenge as data', async () => {
@@ -124,7 +123,6 @@ describe('AuthService', () => {
             result: { success: true, data: user },
             fallback: 'Something went wrong. Please try again.',
             network: 'Something went wrong. Please try again.',
-            safeErrorBody: true,
             readsValidationProblems: true,
         });
 
@@ -138,7 +136,6 @@ describe('AuthService', () => {
             result: { success: true, message: 'A new code is on its way.' },
             fallback: 'Something went wrong while sending a new code.',
             network: 'Network error while sending a new code.',
-            safeErrorBody: true,
             readsValidationProblems: true,
         });
     });
@@ -166,7 +163,6 @@ describe('AuthService', () => {
         result: { success: true },
         fallback: 'Something went wrong while logging out of all devices.',
         network: 'Network error while logging out of all devices.',
-        safeErrorBody: true,
     });
 
     describe('checkAuth', () => {

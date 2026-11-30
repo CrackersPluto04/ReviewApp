@@ -21,12 +21,12 @@ class FollowerService {
                 const data = await response.json();
                 return { success: true, message: data.message };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while trying to follow.' }
             }
         } catch (error) {
             console.error('Follow error:', error);
-            return { success: false, message: 'Network error while reaching trying to follow.' }
+            return { success: false, message: 'Network error while trying to follow.' }
         }
     }
 
@@ -43,12 +43,12 @@ class FollowerService {
                 const data = await response.json();
                 return { success: true, message: data.message };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while trying to unfollow.' }
             }
         } catch (error) {
-            console.error('Follow error:', error);
-            return { success: false, message: 'Network error while reaching trying to unfollow.' }
+            console.error('Unfollow error:', error);
+            return { success: false, message: 'Network error while trying to unfollow.' }
         }
     }
 
@@ -65,12 +65,12 @@ class FollowerService {
                 const data = await response.json();
                 return { success: true, message: data.message };
             } else {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 return { success: false, message: errorData.error || 'Something went wrong while trying to remove follower.' }
             }
         } catch (error) {
-            console.error('Follow error:', error);
-            return { success: false, message: 'Network error while reaching trying to remove follower.' }
+            console.error('Remove follower error:', error);
+            return { success: false, message: 'Network error while trying to remove follower.' }
         }
     }
 

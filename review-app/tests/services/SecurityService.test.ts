@@ -8,7 +8,6 @@ import { muteConsoleError } from '../support/browser';
 import { describeEndpoint } from './endpoint';
 
 const common = {
-    safeErrorBody: true,
     readsValidationProblems: true,
     explainsUnauthorized: true,
     network: 'Network error. Please try again.',

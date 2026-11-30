@@ -7,7 +7,6 @@ import { recognitionAllowance, recognitionResponse, recognizedMedia } from '../s
 import { describeEndpoint } from './endpoint';
 
 const common = {
-    safeErrorBody: true,
     explainsUnauthorized: true,
     network: 'Network error. Please check your connection and try again.',
     // The page branches on the status and the API's code

@@ -5,7 +5,6 @@ import { useReplyList } from '../../src/hooks/useReplyList';
 import { server } from '../support/server';
 import { apiError, capture, deferred, ok } from '../support/api';
 import { reply } from '../support/builders';
-import { knownIssue } from '../support/known-issue';
 
 const page = (items: ReturnType<typeof reply>[], hasMore = false) => ({ items, hasMore });
 
@@ -135,7 +134,7 @@ describe('useReplyList', () => {
         expect(replies.calls).toHaveLength(1);
     });
 
-    knownIssue('W1', 'two calls in the same render start only one request', async () => {
+    it('two calls in the same render start only one request', async () => {
         const replies = serveReplies(ok(page([reply({ id: 1 })])));
         const { result } = renderHook(() => useReplyList(7));
 
@@ -145,7 +144,7 @@ describe('useReplyList', () => {
         expect(replies.calls).toHaveLength(1);
     });
 
-    knownIssue('W1', 'a malformed response body does not leave the list loading forever', async () => {
+    it('a malformed response body does not leave the list loading forever', async () => {
         serveReplies(() => HttpResponse.json({ unexpected: true }));
         const { result } = renderHook(() => useReplyList(7));
 
@@ -154,7 +153,7 @@ describe('useReplyList', () => {
         expect(result.current.loading).toBe(false);
     });
 
-    knownIssue('W1', 'switching to another review starts a fresh list', async () => {
+    it('switching to another review starts a fresh list', async () => {
         serveReplies(req => ok(page([reply({ id: Number(req.url.searchParams.get('reviewId')) * 100 })])));
         const { result, rerender } = renderHook(({ reviewId }) => useReplyList(reviewId), { initialProps: { reviewId: 1 } });
 

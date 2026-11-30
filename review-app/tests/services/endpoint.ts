@@ -3,7 +3,6 @@ import { HttpResponse } from 'msw';
 import { server } from '../support/server';
 import { apiError, capture, CapturedRequest, htmlError, networkError, validationProblem } from '../support/api';
 import { muteConsoleError } from '../support/browser';
-import { knownIssue } from '../support/known-issue';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -25,9 +24,6 @@ export interface EndpointCase {
     // The message when the API gives no usable error, and when fetch rejects
     fallback: string;
     network: string;
-    // The error body is read with .json().catch(): a non-JSON error (e.g. a proxy's HTML page) still gives the fallback.
-    // false = an unguarded .json() turns it into the network message (known issue W2)
-    safeErrorBody?: boolean;
     // Reads the first ValidationProblemDetails message
     readsValidationProblems?: boolean;
     // A 401 gives "session expired" instead of the API's text
@@ -38,7 +34,8 @@ export interface EndpointCase {
 
 /**
  * The standard tests of one service method: the request it sends, its success result and every failure path.
- * The services never throw: each failure comes back as { success: false, message }.
+ * The services never throw: each failure comes back as { success: false, message }, and an error body that isn't
+ * JSON (e.g. a proxy's HTML page) still gives the method's fallback message.
  */
 export function describeEndpoint(c: EndpointCase) {
     const serve = (response: Response) => {
@@ -89,20 +86,11 @@ export function describeEndpoint(c: EndpointCase) {
             expect(await c.call()).toEqual(failure(c.network));
         });
 
-        if (c.safeErrorBody) {
-            it('falls back to its own message for an error page that isn\'t JSON', async () => {
-                serve(htmlError(502));
+        it('falls back to its own message for an error page that isn\'t JSON', async () => {
+            serve(htmlError(502));
 
-                expect(await c.call()).toEqual(failure(c.fallback, 502));
-            });
-        } else {
-            knownIssue('W2', `${c.name}: an error page that isn't JSON gives the error fallback, not the network message`, async () => {
-                muteConsoleError();
-                serve(htmlError(502));
-
-                expect(await c.call()).toEqual(failure(c.fallback, 502));
-            });
-        }
+            expect(await c.call()).toEqual(failure(c.fallback, 502));
+        });
 
         if (c.readsValidationProblems) {
             it('returns the first validation message of a ProblemDetails body', async () => {

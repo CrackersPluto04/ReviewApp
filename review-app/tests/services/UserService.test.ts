@@ -7,7 +7,6 @@ import { muteConsoleError } from '../support/browser';
 import { describeEndpoint } from './endpoint';
 
 const accountChange = {
-    safeErrorBody: true,
     readsValidationProblems: true,
     explainsUnauthorized: true,
 };
@@ -57,7 +56,6 @@ describe('UserService', () => {
         result: { success: true, data: stats },
         fallback: 'Something went wrong while getting profile stats.',
         network: 'Network error while reaching profile stats.',
-        safeErrorBody: true,
     });
 
     describeEndpoint({
