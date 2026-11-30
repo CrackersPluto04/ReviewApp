@@ -48,10 +48,34 @@ function softShadows(rgb: string, strength: number): Shadows {
     return shadows as Shadows;
 }
 
+/** Touch-first devices (`src/theme/layout.ts`): their controls get finger-sized targets. */
+const COARSE_POINTER = '@media (pointer: coarse)';
+
+/** The smallest touch target on coarse pointers, in pixels (the WCAG / platform guideline). */
+const MIN_TOUCH_TARGET = 44;
+
+/**
+ * Makes a control at least {@link MIN_TOUCH_TARGET} tall to the finger without changing its look: an invisible
+ * pseudo-element extends the hit area above and below. For controls that are deliberately compact (chips, small
+ * buttons, page numbers), where growing the visible box would crowd their rows.
+ */
+const expandedHitArea = {
+    [COARSE_POINTER]: {
+        position: 'relative',
+        '&::after': { content: '""', position: 'absolute', left: 0, right: 0, top: '50%', height: '100%', minHeight: MIN_TOUCH_TARGET, transform: 'translateY(-50%)' },
+    },
+} as const;
+
 /**
  * Builds the app's MUI theme for one mode from the named values of `palette.ts`: the palette (with the extra
  * `surface` and `premium` entries), the fonts and type scale, the corner radii, warm shadows and the default
  * look of every MUI component the app uses, so pages don't style colors or shapes themselves.
+ *
+ * It also carries the screen-class rules of `layout.ts` that every page shares: the CSS variables
+ * `--app-header-height` (56 / 64 / 68 px on small / medium / large) and `--app-bottom-nav-height` (64 px on small,
+ * where the bottom navigation is shown, else 0), a scroll padding so anchors and `scrollIntoView` land below the
+ * header, bottom snackbars above the bottom navigation, narrow dialog margins on small screens, finger-sized
+ * targets on coarse pointers, and `noSsr` for `useMediaQuery` (the first render already knows the screen class).
  * @param mode Light or dark.
  * @param tones The palette to build from; defaults to the mode's own.
  * @returns The theme for `ThemeProvider`.
@@ -99,8 +123,19 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
             overline: { fontWeight: 700, letterSpacing: '0.12em' },
         },
         components: {
+            // Client-only rendering: read the media query on the first render instead of a second pass
+            MuiUseMediaQuery: {
+                defaultProps: { noSsr: true },
+            },
             MuiCssBaseline: {
                 styleOverrides: `
+                    :root { --app-header-height: 56px; --app-bottom-nav-height: 64px; }
+                    @media (min-width: 600px) { :root { --app-header-height: 64px; --app-bottom-nav-height: 0px; } }
+                    @media (min-width: 1200px) { :root { --app-header-height: 68px; } }
+                    html {
+                        scroll-padding-top: calc(var(--app-header-height) + 16px);
+                        scroll-padding-bottom: calc(var(--app-bottom-nav-height) + env(safe-area-inset-bottom));
+                    }
                     body { background-color: ${surface.page}; color: ${text.primary}; -webkit-font-smoothing: antialiased; }
                     ::selection { background-color: ${alpha(tones.primary.main, 0.25)}; }
                     :focus-visible { outline: 2px solid ${tones.primary.main}; outline-offset: 2px; }
@@ -147,19 +182,24 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
                 defaultProps: { disableElevation: true },
                 styleOverrides: {
                     root: { borderRadius: RADIUS.pill, paddingInline: 18 },
-                    sizeSmall: { paddingInline: 12 },
+                    sizeSmall: { paddingInline: 12, ...expandedHitArea },
                     sizeLarge: { paddingInline: 26, paddingBlock: 10 },
                     outlined: { borderWidth: 1.5, '&:hover': { borderWidth: 1.5 } },
                 },
             },
             MuiIconButton: {
                 styleOverrides: {
-                    root: { transition: 'background-color 150ms ease, transform 150ms ease', '&:active': { transform: 'scale(0.94)' } },
+                    root: {
+                        transition: 'background-color 150ms ease, transform 150ms ease',
+                        '&:active': { transform: 'scale(0.94)' },
+                        [COARSE_POINTER]: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET },
+                    },
                 },
             },
             MuiChip: {
                 styleOverrides: {
                     root: { borderRadius: RADIUS.pill, fontWeight: 600 },
+                    clickable: expandedHitArea,
                 },
             },
             MuiOutlinedInput: {
@@ -174,8 +214,17 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
             },
             MuiDialog: {
                 styleOverrides: {
-                    paper: { borderRadius: RADIUS.lg, backgroundColor: surface.raised, border: `1px solid ${surface.border}` },
-                    paperFullScreen: { borderRadius: 0 },
+                    paper: ({ theme }) => ({
+                        borderRadius: RADIUS.lg,
+                        backgroundColor: surface.raised,
+                        border: `1px solid ${surface.border}`,
+                        // Phones: a 16 px frame instead of MUI's 32 px, which would leave a short dialog little width
+                        [theme.breakpoints.down('sm')]: {
+                            '&:not(.MuiDialog-paperFullScreen)': { margin: 16, maxHeight: 'calc(100% - 32px)' },
+                            '&.MuiDialog-paperFullWidth:not(.MuiDialog-paperFullScreen)': { width: 'calc(100% - 32px)' },
+                        },
+                    }),
+                    paperFullScreen: { borderRadius: 0, border: 'none' },
                 },
             },
             MuiPopover: {
@@ -208,6 +257,18 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
                     root: { borderRadius: RADIUS.md - 2 },
                 },
             },
+            MuiSnackbar: {
+                styleOverrides: {
+                    // Phones: bottom snackbars sit above the bottom navigation (the variable is 0 elsewhere)
+                    root: ({ theme }) => ({
+                        [theme.breakpoints.down('sm')]: {
+                            '&.MuiSnackbar-anchorOriginBottomCenter, &.MuiSnackbar-anchorOriginBottomLeft, &.MuiSnackbar-anchorOriginBottomRight': {
+                                bottom: 'calc(var(--app-bottom-nav-height) + env(safe-area-inset-bottom) + 8px)',
+                            },
+                        },
+                    }),
+                },
+            },
             MuiTabs: {
                 styleOverrides: {
                     indicator: { height: 3, borderRadius: 3 },
@@ -221,6 +282,7 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
             MuiToggleButton: {
                 styleOverrides: {
                     root: { textTransform: 'none', fontWeight: 600, borderColor: surface.border },
+                    sizeSmall: expandedHitArea,
                 },
             },
             MuiToggleButtonGroup: {
@@ -230,7 +292,7 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
             },
             MuiPaginationItem: {
                 styleOverrides: {
-                    root: { borderRadius: RADIUS.sm, fontWeight: 600 },
+                    root: { borderRadius: RADIUS.sm, fontWeight: 600, ...expandedHitArea },
                 },
             },
             MuiSkeleton: {

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
     Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, IconButton, InputLabel,
-    MenuItem, Select, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, useTheme
+    MenuItem, Select, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography
 } from "@mui/material";
+import { useFullScreenDialog } from "../theme/layout";
 import CloseIcon from "@mui/icons-material/Close";
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
@@ -39,8 +40,7 @@ function toStatus(toggles: string[]): NotificationStatusFilter {
  */
 export function NotificationsDialog({ open, onClose }: NotificationsDialogProps) {
     const navigate = useNavigate();
-    const theme = useTheme();
-    const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+    const fullScreen = useFullScreenDialog();
     const { user } = useAuth();
     const { unseenCount, adjustUnseenCount, setUnseenCount } = useNotifications();
 

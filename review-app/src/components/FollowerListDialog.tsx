@@ -4,8 +4,9 @@ import { useAuth } from "../context/AuthContext";
 import { UserCompactDto } from "../types/types";
 import { userService } from "../services/UserService";
 import { followerService } from "../services/FollowerService";
-import { Alert, Avatar, Box, Button, Dialog, DialogContent, DialogTitle, IconButton, Link, List, ListItem, Skeleton, Stack, Typography } from "@mui/material";
-import CloseIcon from '@mui/icons-material/Close';
+import { Alert, Avatar, Box, Button, Dialog, DialogContent, Link, List, ListItem, Skeleton, Stack, Typography } from "@mui/material";
+import { DialogTitleBar } from "./DialogTitleBar";
+import { useFullScreenDialog } from "../theme/layout";
 
 type FollowerListDialogProps = {
     open: boolean;
@@ -23,10 +24,11 @@ type FollowerListDialogProps = {
  * A dialog with a user's followers or following. Logged-in viewers can follow or unfollow each row, with an
  * optimistic update that rolls back if the request fails; on their own followers list the owner can also remove
  * a follower. The list is loaded every time the dialog opens, starting clean (no list or error of an earlier
- * opening), and a user's name or avatar opens their profile.
+ * opening), and a user's name or avatar opens their profile. On small screens it fills the screen.
  */
 export function FollowerListDialog({ open, onClose, username, type, onFollowerRemoved, onFollowingCountChanged }: FollowerListDialogProps) {
     const { user, isLoggedIn } = useAuth();
+    const fullScreen = useFullScreenDialog();
 
     const [users, setUsers] = useState<UserCompactDto[]>([]);
     const [loading, setLoading] = useState(false);
@@ -101,13 +103,8 @@ export function FollowerListDialog({ open, onClose, username, type, onFollowerRe
 
     const profilePath = (name: string) => `/profile/${encodeURIComponent(name)}/overview`;
 
-    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pr: 1.5 }}>
-            {title}
-            <IconButton aria-label="Close" onClick={onClose}>
-                <CloseIcon />
-            </IconButton>
-        </DialogTitle>
+    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" fullScreen={fullScreen}>
+        <DialogTitleBar showClose onClose={onClose}>{title}</DialogTitleBar>
 
         <DialogContent sx={{ minHeight: 280, pt: 0 }}>
             {errorMessage && <Alert severity="error" sx={{ mb: 1.5 }}>{errorMessage}</Alert>}

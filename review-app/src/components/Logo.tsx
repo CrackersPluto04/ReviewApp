@@ -24,13 +24,18 @@ export function LogoMark({ size = 32 }: LogoMarkProps) {
 type LogoProps = {
     /** The wordmark's font size in rem; the mark scales with it. */
     scale?: number;
+    /**
+     * Where the wordmark is shown, as an `sx` display value (a breakpoint object hides it on some screens, e.g. in
+     * the tablet header, which has no room for it beside the navigation). Shown everywhere by default.
+     */
+    wordmarkDisplay?: string | Record<string, string>;
 };
 
 /** The logo mark with the "THE Review App" wordmark in the display font. */
-export function Logo({ scale = 1.35 }: LogoProps) {
+export function Logo({ scale = 1.35, wordmarkDisplay = 'inline' }: LogoProps) {
     return <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
         <LogoMark size={Math.round(scale * 22)} />
-        <Typography component="span" sx={{ typography: 'h3', fontSize: `${scale}rem`, lineHeight: 1, whiteSpace: 'nowrap' }}>
+        <Typography component="span" sx={{ typography: 'h3', fontSize: `${scale}rem`, lineHeight: 1, whiteSpace: 'nowrap', display: wordmarkDisplay }}>
             THE Review App
         </Typography>
     </Box>

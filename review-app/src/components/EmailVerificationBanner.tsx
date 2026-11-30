@@ -59,10 +59,11 @@ export function EmailVerificationBanner() {
 
     return <Alert
         severity="info"
-        sx={{ mb: 3, alignItems: 'center' }}
+        // Phones: the buttons wrap below the text instead of squeezing it
+        sx={{ mb: 3, alignItems: 'center', flexWrap: { xs: 'wrap', sm: 'nowrap' }, '& .MuiAlert-action': { pl: { xs: 0, sm: 2 } } }}
         action={
             <Stack direction="row" spacing={0.5} alignItems="center">
-                <Button color="inherit" size="small" onClick={handleResend} disabled={sending}>
+                <Button color="inherit" size="small" onClick={handleResend} disabled={sending} sx={{ whiteSpace: 'nowrap' }}>
                     Resend email
                 </Button>
                 {closeButton}

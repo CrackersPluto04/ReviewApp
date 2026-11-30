@@ -38,7 +38,7 @@ export function FilterPanel({ onApply, onClear, children, title = 'Filters', dis
             <TuneIcon fontSize="small" /> {title}
         </Typography>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: stacked ? '1fr' : 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 2, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 2, alignItems: 'start' }}>
             {children}
         </Box>
 

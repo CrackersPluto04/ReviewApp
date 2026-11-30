@@ -115,7 +115,7 @@ export function ReviewCard({ rev, mode = 'media', onDelete, replyFocus }: Review
                 </Typography>
 
                 {(rev.pros || rev.cons) && (
-                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: rev.pros && rev.cons ? '1fr 1fr' : '1fr' }, gap: 1.5, mt: 2 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: rev.pros && rev.cons ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }, gap: 1.5, mt: 2 }}>
                         {rev.pros && <ProsCons kind="pros">{rev.pros}</ProsCons>}
                         {rev.cons && <ProsCons kind="cons">{rev.cons}</ProsCons>}
                     </Box>

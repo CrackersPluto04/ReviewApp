@@ -1,5 +1,6 @@
 import { Box, Button, Chip, MenuItem, TextField, Typography } from "@mui/material";
 import { AchievementSort, AchievementStatus, CATEGORY_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS } from "../utils/achievements";
+import { STICKY_TOP } from "../theme/layout";
 
 type AchievementFilterBarProps = {
     /** The selected status filters; the filter state is owned by the parent (the URL). */
@@ -42,7 +43,7 @@ export function AchievementFilterBar({ statuses, categories, sort, onToggleStatu
 
     return <Box
         // Only sticky on wider screens, wrapped onto several lines it would cover most of a phone screen
-        sx={{ p: 2, mb: 3, borderRadius: 3, border: 1, borderColor: 'surface.border', position: { xs: 'static', md: 'sticky' }, top: 88, zIndex: 2, bgcolor: 'surface.sunken' }}
+        sx={{ p: 2, mb: 3, borderRadius: 3, border: 1, borderColor: 'surface.border', position: { xs: 'static', md: 'sticky' }, top: STICKY_TOP, zIndex: 2, bgcolor: 'surface.sunken' }}
     >
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>

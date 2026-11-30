@@ -42,6 +42,25 @@ export function stubMatchMedia(matches: (query: string) => boolean) {
     }));
 }
 
+/** A typical viewport width of each screen class (`src/theme/layout.ts`): a phone, an iPad in portrait, a laptop. */
+const SCREEN_WIDTHS = { small: 390, medium: 820, large: 1440 } as const;
+
+/**
+ * Renders the app as on a phone, a tablet or a laptop: `min-width` / `max-width` queries (MUI's breakpoints) are
+ * answered for that class's typical width, `(pointer: coarse)` and `(hover: none)` by `coarse`, every other query
+ * (reduced motion, dark color scheme) doesn't match. Without it jsdom has no matchMedia and the app renders the
+ * large layout.
+ */
+export function stubScreen(screen: keyof typeof SCREEN_WIDTHS, { coarse = screen !== 'large' }: { coarse?: boolean } = {}) {
+    const width = SCREEN_WIDTHS[screen];
+    stubMatchMedia(query => {
+        if (query.includes('pointer: coarse') || query.includes('hover: none')) return coarse;
+        const conditions = [...query.matchAll(/\((min|max)-width:\s*([\d.]+)px\)/g)];
+        if (conditions.length === 0) return false;
+        return conditions.every(([, kind, px]) => kind === 'min' ? width >= Number(px) : width <= Number(px));
+    });
+}
+
 // The services log every failure with console.error; tests of failure paths mute it (and can assert on it)
 export function muteConsoleError() {
     return vi.spyOn(console, 'error').mockImplementation(() => {});

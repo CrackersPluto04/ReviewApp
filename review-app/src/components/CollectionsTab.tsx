@@ -10,6 +10,7 @@ import { CollectionDto } from "../types/types";
 import { CreateEditCollectionDialog } from "./CreateEditCollectionDialog";
 import { CollectionDetails } from "./CollectionDetails";
 import { LoadError } from "./StatusStates";
+import { STICKY_TOP } from "../theme/layout";
 
 const SORT_OPTIONS = [
     { value: 'createdAt_desc', label: 'Newest first' },
@@ -76,8 +77,8 @@ export function CollectionsTab() {
 
     const isOwner = collections[0]?.isOwner;
 
-    return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '280px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
-        <Paper variant="outlined" sx={{ p: 2, bgcolor: 'surface.sunken', position: { md: 'sticky' }, top: { md: 88 } }}>
+    return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '280px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
+        <Paper variant="outlined" sx={{ p: 2, bgcolor: 'surface.sunken', position: { md: 'sticky' }, top: { md: STICKY_TOP } }}>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
                 <TextField select size="small" label="Sort by" value={sortBy} onChange={e => setSortBy((e.target as HTMLInputElement).value)} sx={{ flexGrow: 1 }}>
                     {SORT_OPTIONS.map(o => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}

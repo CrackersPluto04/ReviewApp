@@ -1,7 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
 import {
-    Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Skeleton, Stack, TextField, Typography
+    Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, Skeleton, Stack, TextField, Typography
 } from "@mui/material";
+import { DialogTitleBar } from "./DialogTitleBar";
+import { useFullScreenDialog } from "../theme/layout";
 import { ComponentChildren } from "preact";
 import MailOutlineIcon from "@mui/icons-material/MailOutline";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
@@ -44,9 +46,11 @@ const submitStep = (action: () => void, enabled: boolean) => (e: Event) => {
  * 2FA state, so it is loaded every time the dialog opens, and the user is refreshed after a 2FA change.
  * Everything typed, the password included, is cleared whenever the dialog opens or closes. The step fields have
  * fixed ids: they mount after the dialog, and Preact's `useId` would give them the dialog title's id.
+ * On small screens it fills the screen and is closed from its title.
  */
 export function SecurityDialog({ open, onClose }: SecurityDialogProps) {
     const { refreshUser } = useAuth();
+    const fullScreen = useFullScreenDialog();
 
     const [status, setStatus] = useState<SecurityStatusDto>();
     const [loading, setLoading] = useState(false);
@@ -122,8 +126,8 @@ export function SecurityDialog({ open, onClose }: SecurityDialogProps) {
         setFeedback(undefined);
     };
 
-    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-        <DialogTitle>Security</DialogTitle>
+    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+        <DialogTitleBar showClose={fullScreen} onClose={onClose}>Security</DialogTitleBar>
 
         <DialogContent>
             {feedback && (
@@ -240,8 +244,10 @@ export function SecurityDialog({ open, onClose }: SecurityDialogProps) {
             </Stack>}
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-            <Button onClick={onClose}>Close</Button>
-        </DialogActions>
+        {!fullScreen && (
+            <DialogActions sx={{ px: 3, pb: 2.5 }}>
+                <Button onClick={onClose}>Close</Button>
+            </DialogActions>
+        )}
     </Dialog>
 }
