@@ -9,24 +9,37 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.reviewapp.android.data.local.ThemeMode
 import com.reviewapp.android.ui.navigation.ReviewAppRoot
 import com.reviewapp.android.ui.theme.ReviewAppTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * The app's only activity (`singleTask`, so a deep link of a new intent arrives in the running instance).
- * It resolves the theme mode from [com.reviewapp.android.data.local.SettingsStore], keeps the system bars in
- * step with it and hosts [ReviewAppRoot], which owns navigation and every other screen.
+ * It shows the splash screen (`Theme.ReviewApp.Starting`), resolves the theme mode from
+ * [com.reviewapp.android.data.local.SettingsStore], keeps the system bars in step with it and hosts
+ * [ReviewAppRoot], which owns navigation and every other screen.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val settingsStore = (application as ReviewApplication).container.settingsStore
 
+        // The splash stays until the stored mode is read (one DataStore read), so the first frame is already in
+        // the user's mode instead of flashing the system's. Deliberately not tied to the session check, which can
+        // take long without a connection.
+        var storedMode: ThemeMode? = null
+        splash.setKeepOnScreenCondition { storedMode == null }
+        lifecycleScope.launch { storedMode = settingsStore.themeMode.first() }
+
         setContent {
-            val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.System)
+            val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = storedMode ?: ThemeMode.System)
             val darkTheme = when (themeMode) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false

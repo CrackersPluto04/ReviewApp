@@ -5,6 +5,7 @@ import com.reviewapp.android.domain.model.SubscriptionStatus
 import com.reviewapp.android.domain.model.SubscriptionSummary
 import java.text.NumberFormat
 import java.util.Currency
+import com.reviewapp.android.util.UI_LOCALE
 import java.util.Locale
 
 /*
@@ -94,8 +95,8 @@ fun subscriptionView(summary: SubscriptionSummary): SubscriptionView {
     )
 }
 
-/** e.g. "€4.99 / month" (the symbol and separator follow [locale]). */
-fun formatPrice(plan: Plan, locale: Locale = Locale.getDefault()): String {
+/** e.g. "€4.99 / month" (the symbol and separator follow [locale], English by default like the web). */
+fun formatPrice(plan: Plan, locale: Locale = UI_LOCALE): String {
     val format = NumberFormat.getCurrencyInstance(locale)
     runCatching { format.currency = Currency.getInstance(plan.currency) }
     return "${format.format(plan.priceAmount)} / ${plan.interval}"

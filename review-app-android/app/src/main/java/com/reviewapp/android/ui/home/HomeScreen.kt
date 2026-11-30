@@ -14,13 +14,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reviewapp.android.domain.model.FeedReview
 import com.reviewapp.android.domain.model.Media
+import com.reviewapp.android.ui.components.TopLevelTopBar
 import com.reviewapp.android.ui.components.AppLogo
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
@@ -71,10 +73,14 @@ fun HomeScreen(
     val banner by bannerViewModel.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
 
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { AppLogo() },
+            TopLevelTopBar(
+                title = "THE Review App",
+                titleContent = { AppLogo() },
+                scrollBehavior = scrollBehavior,
                 actions = {
                     // Camera recognition (Premium; the screen shows the upsell to Free users), for logged-in users
                     if (unseenNotifications != null) {

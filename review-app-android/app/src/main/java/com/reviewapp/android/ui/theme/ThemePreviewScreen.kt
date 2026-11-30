@@ -1,6 +1,5 @@
 package com.reviewapp.android.ui.theme
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
@@ -23,6 +22,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -39,7 +39,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
@@ -71,7 +71,11 @@ import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaReview
 import com.reviewapp.android.domain.model.MediaType
 import com.reviewapp.android.domain.model.ScoreStats
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.AppLogo
+import com.reviewapp.android.ui.components.ListRowSkeleton
+import com.reviewapp.android.ui.components.PosterTileSkeleton
+import com.reviewapp.android.ui.components.ReviewCardSkeleton
 import com.reviewapp.android.ui.components.BackButton
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
@@ -96,7 +100,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ThemePreviewScreen(onBack: () -> Unit) {
-    val appIsDark = AppTheme.extendedColors == extendedColorsOf(DarkPalette)
+    val appIsDark = AppTheme.extendedColors.isDark
     var dark by remember { mutableStateOf(appIsDark) }
 
     ReviewAppTheme(darkTheme = dark) {
@@ -133,6 +137,7 @@ fun ThemePreviewScreen(onBack: () -> Unit) {
                 section("Scores, Premium and medals") { Badges() }
                 section("Cards") { Cards() }
                 section("States") { States() }
+                section("Loading") { Skeletons() }
                 section("Overlays") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { showSheet = true }) { Text("Open sheet") }
@@ -346,8 +351,8 @@ private fun Cards() {
     )
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PosterTile(SampleMedia, onClick = {})
-        OutlinedCard(Modifier.weight(1f), border = BorderStroke(1.dp, AppTheme.extendedColors.border)) {
-            Text("An outlined card on the page.", Modifier.padding(12.dp))
+        AppCard(Modifier.weight(1f)) {
+            Text("AppCard: paper, hairline border, soft shadow in light mode.", Modifier.padding(12.dp))
         }
     }
     PremiumUpsell(onSeePremium = {})
@@ -358,6 +363,16 @@ private fun States() {
     MessageBanner("Your email is verified.", isError = false)
     MessageBanner("Wrong password.", isError = true)
     OfflineNotice("You're offline. Showing what's saved on this phone.")
-    EmptyState("No reviews yet. Be the first to write one!")
+    EmptyState("No reviews yet. Be the first to write one!", icon = Icons.Outlined.RateReview, action = { Button(onClick = {}) { Text("Write a review") } })
     ErrorState("Could not load the reviews.", onRetry = {})
+}
+
+@Composable
+private fun Skeletons() {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PosterTileSkeleton()
+        PosterTileSkeleton()
+    }
+    ReviewCardSkeleton()
+    ListRowSkeleton()
 }

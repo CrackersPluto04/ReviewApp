@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,7 +38,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +54,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reviewapp.android.domain.model.SecurityStatus
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.OfflineNotice
 import com.reviewapp.android.ui.offline.LocalIsOnline
@@ -98,7 +97,7 @@ fun AccountSettingsScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Account settings") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("Account settings", onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         val status = state.status
@@ -337,7 +336,7 @@ private fun VerificationItem(state: AccountSettingsUiState, status: SecurityStat
 /** Explains the email change that waits for its confirmation link and offers to cancel it. */
 @Composable
 private fun PendingEmailCard(pendingEmail: String, enabled: Boolean, onCancel: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+    AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
             Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp, end = 12.dp))
             Text(

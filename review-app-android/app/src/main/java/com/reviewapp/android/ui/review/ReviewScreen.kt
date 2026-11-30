@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,7 +42,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +62,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reviewapp.android.domain.model.MediaType
 import com.reviewapp.android.domain.model.Reply
 import com.reviewapp.android.domain.model.ReviewDetail
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.offline.LocalIsOnline
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
@@ -115,7 +114,7 @@ fun ReviewScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Review") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("Review", onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (state.detail != null && state.canReply) {
@@ -257,7 +256,7 @@ private fun RepliesHeader(state: ReviewUiState, onLogin: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            !state.isLoggedIn -> Card(Modifier.fillMaxWidth()) {
+            !state.isLoggedIn -> AppCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Log in to join the conversation.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Button(onClick = onLogin) { Text("Log in") }

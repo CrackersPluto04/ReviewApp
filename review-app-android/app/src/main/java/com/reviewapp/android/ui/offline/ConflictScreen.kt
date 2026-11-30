@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,7 +25,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reviewapp.android.data.sync.FieldChoice
 import com.reviewapp.android.data.sync.FieldDiff
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.LoadingState
 import com.reviewapp.android.ui.components.OfflineNotice
@@ -64,7 +63,7 @@ fun ConflictScreen(
     LaunchedEffect(viewModel) { viewModel.done.collect { currentOnBack() } }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Resolve change") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("Resolve change", onBack) },
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         val view = state.view
@@ -207,7 +206,7 @@ private fun ChoiceRow(label: String, value: String?, selected: Boolean, enabled:
 /** A version of a review (this phone's or the backend's) as score, visibility and text. */
 @Composable
 private fun VersionCard(title: String, version: ReviewVersion) {
-    Card(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text("Score ${version.score} · ${version.visibility}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)

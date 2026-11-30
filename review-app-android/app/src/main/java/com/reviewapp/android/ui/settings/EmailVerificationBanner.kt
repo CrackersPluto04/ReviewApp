@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.MarkEmailUnread
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,11 +23,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.data.AuthState
 import com.reviewapp.android.data.SessionManager
 import com.reviewapp.android.data.remote.ApiResult
 import com.reviewapp.android.data.repository.AccountRepository
 import com.reviewapp.android.di.appContainer
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.MessageBanner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -109,18 +110,24 @@ fun EmailVerificationBanner(viewModel: VerificationBannerViewModel, modifier: Mo
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    Card(modifier.fillMaxWidth()) {
+    // The info tint: a reminder, not an error
+    AppCard(
+        modifier.fillMaxWidth(),
+        containerColor = AppTheme.extendedColors.infoContainer,
+        border = null,
+    ) {
         Row(Modifier.padding(start = 16.dp, top = 12.dp)) {
             Icon(
                 Icons.Outlined.MarkEmailUnread,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = AppTheme.extendedColors.onInfoContainer,
                 modifier = Modifier.padding(top = 2.dp, end = 12.dp),
             )
             Column(Modifier.weight(1f)) {
                 Text(
                     "Please verify your email address. We sent you a link when you registered (check your spam folder too).",
                     style = MaterialTheme.typography.bodyMedium,
+                    color = AppTheme.extendedColors.onInfoContainer,
                 )
                 state.result?.let { MessageBanner(it, isError = state.resultIsError, Modifier.padding(top = 8.dp)) }
                 TextButton(onClick = viewModel::resend, enabled = !state.isSending) { Text("Resend email") }

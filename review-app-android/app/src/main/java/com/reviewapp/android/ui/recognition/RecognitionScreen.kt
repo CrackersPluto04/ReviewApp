@@ -42,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,7 +69,7 @@ import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.RecognitionAllowance
 import com.reviewapp.android.domain.model.RecognitionOutcome
 import com.reviewapp.android.domain.model.ScoreStats
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.OfflineNotice
 import com.reviewapp.android.ui.offline.LocalIsOnline
@@ -100,10 +99,7 @@ fun RecognitionScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Camera recognition") },
-                navigationIcon = { BackButton { if (!viewModel.back()) onBack() } },
-            )
+            DetailTopBar("Camera recognition", onBack = { if (!viewModel.back()) onBack() })
         },
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)

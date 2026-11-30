@@ -28,9 +28,10 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -49,7 +50,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +80,8 @@ import com.reviewapp.android.ui.PagedList
 import com.reviewapp.android.ui.achievements.AchievementFilterChips
 import com.reviewapp.android.ui.achievements.AchievementRow
 import com.reviewapp.android.ui.collection.CollectionFormDialog
+import com.reviewapp.android.ui.components.TopLevelTopBar
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.BackButton
 import com.reviewapp.android.ui.components.DropdownFilterChip
 import com.reviewapp.android.ui.components.EmptyState
@@ -146,10 +148,14 @@ fun ProfileScreen(
     }
 
     val profile = state.profile
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = {
+            TopLevelTopBar(
+                title = profile?.username ?: "Profile",
+                scrollBehavior = scrollBehavior,
+                titleContent = {
                     if (profile != null && !state.showLoginPrompt) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -165,7 +171,7 @@ fun ProfileScreen(
                             }
                         }
                     } else {
-                        Text("Profile")
+                        Text("Profile", style = MaterialTheme.typography.headlineSmall)
                     }
                 },
                 navigationIcon = { if (onBack != null) BackButton(onBack) },
@@ -344,7 +350,7 @@ private fun LazyListScope.achievementItems(
 @Composable
 private fun LoginPrompt(onLogin: () -> Unit, modifier: Modifier) {
     Box(modifier.padding(16.dp)) {
-        Card(Modifier.fillMaxWidth()) {
+        AppCard(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.padding(16.dp).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -431,7 +437,7 @@ private fun BioCard(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (draft != null) {
             Column(Modifier.padding(12.dp)) {
                 LimitedTextField(
@@ -535,7 +541,7 @@ private fun TabsHeader(
 /** A collection in the Collections tab: name, size, visibility (owner only) and its sync marker. */
 @Composable
 private fun CollectionCard(collection: MediaCollection, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    AppCard(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(

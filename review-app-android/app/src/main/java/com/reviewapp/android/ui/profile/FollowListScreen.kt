@@ -23,7 +23,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +47,7 @@ import com.reviewapp.android.data.remote.ApiResult
 import com.reviewapp.android.data.repository.UserRepository
 import com.reviewapp.android.di.appContainer
 import com.reviewapp.android.domain.model.UserSummary
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.LoadingState
@@ -215,7 +214,7 @@ fun FollowListScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(viewModel.username) }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar(viewModel.username, onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

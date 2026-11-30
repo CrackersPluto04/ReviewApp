@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -27,7 +26,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reviewapp.android.domain.model.Media
+import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.LimitedTextField
 import com.reviewapp.android.ui.components.LoadingState
@@ -67,19 +67,10 @@ fun WriteReviewScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(if (state.isEdit) "Edit your review" else "Write your review")
-                        if (state.isEdit) {
-                            Text(
-                                "You already reviewed this, saving updates it",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
+            DetailTopBar(
+                title = if (state.isEdit) "Edit your review" else "Write your review",
+                subtitle = if (state.isEdit) "You already reviewed this, saving updates it" else null,
+                onBack = onClose,
                 navigationIcon = {
                     IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Close") }
                 },
@@ -162,7 +153,7 @@ private fun ReviewForm(state: WriteReviewUiState, viewModel: WriteReviewViewMode
 /** The media being reviewed, as a card above the form. */
 @Composable
 private fun MediaSummary(media: Media) {
-    Card(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Poster(media.posterUrl, media.mediaType, Modifier.size(width = 56.dp, height = 84.dp))
             Spacer(Modifier.width(12.dp))

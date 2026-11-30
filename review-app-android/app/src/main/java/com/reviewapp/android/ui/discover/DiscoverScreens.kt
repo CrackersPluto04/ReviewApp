@@ -15,7 +15,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reviewapp.android.data.repository.TmdbDiscoverFilters
 import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaType
+import com.reviewapp.android.ui.components.TopLevelTopBar
 import com.reviewapp.android.ui.components.DropdownFilterChip
 import com.reviewapp.android.ui.components.FilterChipRow
 import com.reviewapp.android.ui.components.MediaList
@@ -57,7 +57,7 @@ fun DiscoverScreen(
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Discover ${if (mediaType == MediaType.Series) "Series" else "Movies"}") }) },
+        topBar = { TopLevelTopBar(if (mediaType == MediaType.Series) "Series" else "Movies") },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             FilterChipRow(Modifier.padding(horizontal = 16.dp)) {
@@ -151,7 +151,7 @@ fun DiscoverMusicScreen(
     var showYearDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Discover Music") }) },
+        topBar = { TopLevelTopBar("Music") },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             FilterChipRow(Modifier.padding(horizontal = 16.dp)) {

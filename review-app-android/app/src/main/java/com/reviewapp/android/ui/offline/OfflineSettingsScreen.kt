@@ -44,7 +44,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,7 +59,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reviewapp.android.data.local.CacheBudget
 import com.reviewapp.android.data.sync.LibraryDownloadState
 import com.reviewapp.android.data.sync.OfflineMode
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.PremiumUpsell
 import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.util.formatAgo
@@ -84,7 +83,7 @@ fun OfflineSettingsScreen(
     LaunchedEffect(viewModel) { viewModel.messages.collect { snackbarHostState.showSnackbar(it) } }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Offline mode") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("Offline mode", onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {

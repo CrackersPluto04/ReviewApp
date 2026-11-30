@@ -77,6 +77,8 @@ internal fun colorSchemeOf(p: ModePalette): ColorScheme {
 /** Colors Material 3 has no slot for: the status accents beyond error, Premium gold, the medals and the web's extra surface tones. */
 @Immutable
 data class ExtendedColors(
+    /** Whether these are the dark theme's colors (dark mode lifts surfaces by tone, light mode by soft shadows). */
+    val isDark: Boolean,
     val success: Color,
     val onSuccess: Color,
     val successContainer: Color,
@@ -115,7 +117,8 @@ data class ExtendedColors(
 )
 
 internal fun extendedColorsOf(p: ModePalette) = ExtendedColors(
-    success = Color(p.success.main),
+    isDark = p.isDark,
+    success =Color(p.success.main),
     onSuccess = Color(p.success.contrastText),
     successContainer = Color(p.containerOf(p.success)),
     onSuccessContainer = Color(p.onContainerOf(p.success)),

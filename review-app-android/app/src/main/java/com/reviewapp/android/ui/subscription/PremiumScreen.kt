@@ -32,7 +32,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,7 +48,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reviewapp.android.domain.model.Plan
 import com.reviewapp.android.domain.model.SubscriptionSummary
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.OfflineNotice
 import com.reviewapp.android.ui.offline.LocalIsOnline
@@ -98,7 +98,7 @@ fun PremiumScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Premium") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("Premium", onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
@@ -213,7 +213,7 @@ private fun PremiumContent(
 @Composable
 private fun SubscriptionCard(subscription: SubscriptionSummary, isBusy: Boolean, viewModel: PremiumViewModel) {
     val view = subscriptionView(subscription)
-    Card(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Your subscription", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -310,7 +310,7 @@ private fun PremiumPlanCard(plan: Plan, state: PremiumUiState, isPremium: Boolea
 /** The Free plan, marked as current for a logged-in Free user. */
 @Composable
 private fun FreePlanCard(isCurrent: Boolean) {
-    Card(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Free", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Forever", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

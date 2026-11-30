@@ -22,7 +22,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,8 +35,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.AppLogo
-import com.reviewapp.android.ui.components.BackButton
 import com.reviewapp.android.ui.components.MessageBanner
 import com.reviewapp.android.ui.components.PasswordField
 import com.reviewapp.android.ui.theme.AppTheme
@@ -61,7 +60,7 @@ fun LoginScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = {}, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("", onBack) },
     ) { padding ->
         Column(
             modifier = Modifier

@@ -2,6 +2,15 @@ package com.reviewapp.android.ui.navigation
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.reviewapp.android.ui.theme.AppTheme
+import com.reviewapp.android.ui.theme.Motion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -157,7 +166,9 @@ fun ReviewAppRoot() {
                         viewModel = connectivityViewModel,
                     )
                     if (showBottomBar) {
-                        NavigationBar {
+                        // The paper tone with a hairline above it, like the web's bottom navigation
+                        HorizontalDivider(color = AppTheme.extendedColors.border)
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
                             TopLevelTab.entries.forEach { tab ->
                                 val selected = tab == selectedTab
                                 NavigationBarItem(
@@ -174,11 +185,16 @@ fun ReviewAppRoot() {
                                             Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null)
                                         }
                                     },
-                                    label = { Text(tab.label) },
+                                    label = {
+                                        Text(tab.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                                    },
+                                    alwaysShowLabel = true,
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
                                         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     ),
                                 )
                             }
@@ -272,7 +288,18 @@ private fun AppNavHost(navController: NavHostController, unseenNotifications: In
         onOpenSettings = { navController.navigate(AccountSettingsRoute) { launchSingleTop = true } },
     )
 
-    NavHost(navController = navController, startDestination = HomeRoute, modifier = modifier) {
+    // A pushed screen fades in while sliding a little from the side and the one below fades; going back (also the
+    // predictive back gesture, which plays the pop transitions) mirrors it. Tabs use the same, short enough not
+    // to feel like a push.
+    NavHost(
+        navController = navController,
+        startDestination = HomeRoute,
+        modifier = modifier,
+        enterTransition = { fadeIn(Motion.fade(Motion.LONG_MS)) + slideInHorizontally(Motion.move()) { it / 12 } },
+        exitTransition = { fadeOut(Motion.fade(Motion.MEDIUM_MS)) },
+        popEnterTransition = { fadeIn(Motion.fade(Motion.LONG_MS)) },
+        popExitTransition = { fadeOut(Motion.fade(Motion.MEDIUM_MS)) + slideOutHorizontally(Motion.move()) { it / 12 } },
+    ) {
         composable<HomeRoute> {
             HomeScreen(
                 onSearch = { query -> navController.navigate(SearchRoute(query)) },

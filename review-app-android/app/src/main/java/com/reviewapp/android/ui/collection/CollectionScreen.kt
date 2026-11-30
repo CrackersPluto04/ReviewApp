@@ -37,7 +37,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +56,8 @@ import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.domain.model.CollectionItem
 import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaCollection
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.LoadingState
@@ -93,9 +94,9 @@ fun CollectionScreen(
     val collection = state.collection
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(collection?.name ?: "Collection", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { BackButton(onBack) },
+            DetailTopBar(
+                title = collection?.name ?: "Collection",
+                onBack = onBack,
                 actions = {
                     if (state.canEdit) {
                         IconButton(onClick = { viewModel.showEditDialog(true) }) {
@@ -184,7 +185,7 @@ private fun CollectionGrid(
 @Composable
 private fun CollectionInfo(collection: MediaCollection, showReorderHint: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Card(Modifier.fillMaxWidth()) {
+        AppCard(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (collection.isDefault) {
                     Icon(Icons.Filled.Favorite, contentDescription = null, tint = AppTheme.extendedColors.favourite, modifier = Modifier.size(18.dp))
@@ -247,7 +248,7 @@ private fun ReorderableCollectionItemScope.CollectionMediaTile(
                 media.posterUrl,
                 media.mediaType,
                 Modifier.fillMaxWidth().aspectRatio(2f / 3f),
-                cornerRadius = 0.dp,
+                shape = RectangleShape,
             )
             if (isOwner) {
                 FilledTonalIconButton(

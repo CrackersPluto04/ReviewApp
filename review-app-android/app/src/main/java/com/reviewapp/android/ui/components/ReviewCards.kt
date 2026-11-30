@@ -15,7 +15,6 @@ import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -49,18 +48,32 @@ import com.reviewapp.android.util.isDifferentDay
 import com.reviewapp.android.util.pluralize
 import com.reviewapp.android.util.scoreTier
 
-/** "8/10" with "Great" / "Mixed" / "Poor" under it, coloured by the score. */
+/**
+ * A score as a pill in its tier's tint (the web's `ScoreBadge`): "8/10 Great". The tint and the label carry the
+ * tier, so it doesn't rely on color alone. [large] is the size of a review's own page and the review form.
+ */
 @Composable
-fun ScoreBadge(score: Double, modifier: Modifier = Modifier) {
+fun ScoreBadge(score: Double, modifier: Modifier = Modifier, large: Boolean = false) {
     val tier = scoreTier(score)
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        Text(
-            "${formatScore(score)}/10",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = tier.color(),
-        )
-        Text(tier.label, style = MaterialTheme.typography.labelMedium, color = tier.color())
+    val color = tier.color()
+    Surface(
+        color = color.copy(alpha = if (AppTheme.extendedColors.isDark) 0.18f else 0.12f),
+        contentColor = color,
+        shape = MaterialTheme.shapes.small,
+        modifier = modifier,
+    ) {
+        Row(
+            Modifier.padding(horizontal = if (large) 14.dp else 10.dp, vertical = if (large) 6.dp else 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                "${formatScore(score)}/10",
+                style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(tier.label, style = if (large) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium)
+        }
     }
 }
 
@@ -72,7 +85,7 @@ fun ReviewCard(
     onOpenProfile: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    AppCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier
@@ -163,9 +176,9 @@ fun ProfileReviewCard(
         ReviewBody(review.reviewText, review.pros, review.cons, hint)
     }
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth()) { content() }
+        AppCard(onClick = onClick, modifier = modifier.fillMaxWidth()) { content() }
     } else {
-        Card(modifier.fillMaxWidth()) { content() }
+        AppCard(modifier.fillMaxWidth()) { content() }
     }
 }
 
@@ -294,7 +307,7 @@ fun FeedReviewCard(
     onOpenProfile: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    AppCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp)) {
             Poster(
                 review.posterUrl,

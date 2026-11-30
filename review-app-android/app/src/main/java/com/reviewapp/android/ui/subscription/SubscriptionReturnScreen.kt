@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,6 +31,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.createSavedStateHandle
 import androidx.navigation.toRoute
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.data.AuthState
 import com.reviewapp.android.data.SessionManager
@@ -126,7 +126,7 @@ fun SubscriptionReturnScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Premium") }) }) { padding ->
+    Scaffold(topBar = { DetailTopBar("Premium", onBack = null) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

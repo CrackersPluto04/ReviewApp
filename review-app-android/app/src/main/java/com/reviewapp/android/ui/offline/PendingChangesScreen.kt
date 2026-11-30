@@ -23,7 +23,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.LoadingState
 import com.reviewapp.android.ui.theme.AppTheme
@@ -54,9 +53,9 @@ fun PendingChangesScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Waiting changes") },
-                navigationIcon = { BackButton(onBack) },
+            DetailTopBar(
+                title = "Waiting changes",
+                onBack = onBack,
                 actions = {
                     if (state.rows.isNotEmpty()) {
                         TextButton(onClick = viewModel::syncNow, enabled = state.isOnline && !state.isSyncing) {

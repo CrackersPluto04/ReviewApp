@@ -1,7 +1,7 @@
 package com.reviewapp.android.ui.theme
 
 import android.provider.Settings
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -27,13 +27,13 @@ object Motion {
     const val LONG_MS = 350
 
     /** A fade or color change. */
-    fun <T> fade(durationMs: Int = MEDIUM_MS): AnimationSpec<T> = tween(durationMs, easing = FastOutSlowInEasing)
+    fun <T> fade(durationMs: Int = MEDIUM_MS): FiniteAnimationSpec<T> = tween(durationMs, easing = FastOutSlowInEasing)
 
     /** Movement without bounce: offsets, sizes, screen slides. */
-    fun <T> move(): AnimationSpec<T> = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    fun <T> move(): FiniteAnimationSpec<T> = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 
     /** Movement with a slight settle: a lifted tile, a toggled heart. */
-    fun <T> bouncy(): AnimationSpec<T> = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
+    fun <T> bouncy(): FiniteAnimationSpec<T> = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
 }
 
 /**

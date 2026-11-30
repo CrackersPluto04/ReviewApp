@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,12 +47,12 @@ fun MediaCard(
 ) {
     LaunchedEffect(media.key) { onNeedStats(media) }
 
-    Card(onClick = { onClick(media) }, modifier = modifier.fillMaxWidth()) {
+    AppCard(onClick = { onClick(media) }, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.height(IntrinsicSize.Min).heightIn(min = 150.dp)) {
             Poster(
                 url = media.posterUrl,
                 mediaType = media.mediaType,
-                cornerRadius = 0.dp,
+                shape = RectangleShape,
                 modifier = Modifier
                     .width(100.dp)
                     .fillMaxHeight(),

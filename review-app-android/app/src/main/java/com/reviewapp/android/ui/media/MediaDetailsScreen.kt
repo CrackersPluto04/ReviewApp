@@ -29,7 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +46,7 @@ import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaType
 import com.reviewapp.android.domain.model.ScoreStats
 import com.reviewapp.android.ui.collection.MediaCollectionButtons
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
 import com.reviewapp.android.ui.components.InfiniteListEffect
@@ -88,7 +87,7 @@ fun MediaDetailsScreen(
     InfiniteListEffect(listState, onLoadMore = viewModel::loadMoreReviews)
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Media Details") }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { DetailTopBar("Media Details", onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (state.media != null) {

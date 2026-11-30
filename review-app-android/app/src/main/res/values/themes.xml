@@ -5,4 +5,12 @@
     <style name="Theme.ReviewApp" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- The launch theme (core-splashscreen, back to API 26): the page tone with the app's mark, then
+         Theme.ReviewApp. MainActivity keeps it on screen until the stored theme mode is known. -->
+    <style name="Theme.ReviewApp.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.ReviewApp</item>
+    </style>
 </resources>

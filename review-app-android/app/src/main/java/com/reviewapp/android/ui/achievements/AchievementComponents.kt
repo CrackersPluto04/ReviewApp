@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.outlined.MilitaryTech
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -41,6 +40,7 @@ import com.reviewapp.android.R
 import com.reviewapp.android.domain.model.Achievement
 import com.reviewapp.android.domain.model.AchievementCategory
 import com.reviewapp.android.domain.model.AchievementTier
+import com.reviewapp.android.ui.components.AppCard
 import com.reviewapp.android.ui.components.DropdownFilterChip
 import com.reviewapp.android.ui.components.FilterChipRow
 import com.reviewapp.android.ui.theme.AppTheme
@@ -114,7 +114,7 @@ private fun <T> Set<T>.toggled(value: T): Set<T> = if (value in this) this - val
 @Composable
 fun AchievementRow(achievement: Achievement, modifier: Modifier = Modifier) {
     val locked = achievement.unlockedCount == 0
-    Card(modifier.fillMaxWidth()) {
+    AppCard(modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 AchievementIcon(achievement.iconKey, locked, Modifier.size(64.dp))

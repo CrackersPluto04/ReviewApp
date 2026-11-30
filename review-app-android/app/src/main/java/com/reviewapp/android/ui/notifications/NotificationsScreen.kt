@@ -50,7 +50,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,7 +71,7 @@ import com.reviewapp.android.domain.model.AppNotification
 import com.reviewapp.android.domain.model.NotificationSort
 import com.reviewapp.android.domain.model.NotificationStatus
 import com.reviewapp.android.domain.model.NotificationType
-import com.reviewapp.android.ui.components.BackButton
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.DropdownFilterChip
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
@@ -113,20 +112,10 @@ fun NotificationsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(if (state.isLoggedIn) "Notifications (${state.list.totalCount})" else "Notifications")
-                        if (state.isLoggedIn) {
-                            Text(
-                                if (unseenCount == 0) "You are all caught up" else "$unseenCount unseen",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = { BackButton(onBack) },
+            DetailTopBar(
+                title = if (state.isLoggedIn) "Notifications (${state.list.totalCount})" else "Notifications",
+                subtitle = if (!state.isLoggedIn) null else if (unseenCount == 0) "You are all caught up" else "$unseenCount unseen",
+                onBack = onBack,
                 actions = {
                     if (state.isLoggedIn) {
                         IconButton(onClick = viewModel::markAllSeen, enabled = unseenCount > 0 && !state.isBusy) {

@@ -41,6 +41,7 @@ class FormatTest {
         assertEquals("1999-05", formatDate("1999-05"))
         // A date-time and a plain date of the same day format the same way
         assertEquals(formatDate("2026-10-13"), formatDate("2026-10-13T12:34:56.789"))
+        assertEquals("Oct 13, 2026", formatDate("2026-10-13"))
     }
 
     @Test
