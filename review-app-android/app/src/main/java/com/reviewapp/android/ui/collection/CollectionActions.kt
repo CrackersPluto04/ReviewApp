@@ -42,6 +42,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.data.AuthState
 import com.reviewapp.android.data.SessionManager
 import com.reviewapp.android.data.remote.ApiResult
@@ -225,14 +226,11 @@ fun MediaCollectionButtons(media: Media, modifier: Modifier = Modifier) {
             Icon(
                 if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 contentDescription = if (isFavourite) "Remove from Favourites" else "Add to Favourites",
-                tint = if (isFavourite) FavouriteRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (isFavourite) AppTheme.extendedColors.favourite else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
-
-/** The filled heart of a favourited media. */
-val FavouriteRed = Color(0xFFE53935)
 
 /** The sheet of the user's collections with a checkbox for each (the media's membership) and "New collection". */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -268,7 +266,7 @@ private fun AddToCollectionSheet(mine: MyCollections, sheet: CollectionSheet, vi
                                 Icon(
                                     if (collection.isDefault) Icons.Filled.Favorite else collection.visibility.icon,
                                     contentDescription = collection.visibility.label,
-                                    tint = if (collection.isDefault) FavouriteRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (collection.isDefault) AppTheme.extendedColors.favourite else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

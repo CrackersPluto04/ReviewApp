@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.MarkEmailRead
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.WorkspacePremium
@@ -74,6 +75,8 @@ fun AccountSettingsScreen(
     onBack: () -> Unit,
     onOpenPremium: () -> Unit,
     onOpenOffline: () -> Unit,
+    /** Opens the theme preview; null hides the Developer section (release builds). */
+    onOpenThemePreview: (() -> Unit)? = null,
     viewModel: AccountSettingsViewModel = viewModel(factory = AccountSettingsViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -106,11 +109,11 @@ fun AccountSettingsScreen(
         when {
             status == null && state.isLoading -> Box(modifier) { LoadingState() }
             // Offline: what works without a connection (Premium, offline mode, log out) stays reachable
-            status == null && !isOnline -> SettingsList(state, null, viewModel, onOpenPremium, onOpenOffline, modifier)
+            status == null && !isOnline -> SettingsList(state, null, viewModel, onOpenPremium, onOpenOffline, onOpenThemePreview, modifier)
             status == null -> Box(modifier) {
                 ErrorState(state.error ?: "Could not load your account settings.", { viewModel.loadStatus() }, Modifier.fillMaxWidth())
             }
-            else -> SettingsList(state, status, viewModel, onOpenPremium, onOpenOffline, modifier)
+            else -> SettingsList(state, status, viewModel, onOpenPremium, onOpenOffline, onOpenThemePreview, modifier)
         }
     }
 
@@ -126,6 +129,7 @@ private fun SettingsList(
     viewModel: AccountSettingsViewModel,
     onOpenPremium: () -> Unit,
     onOpenOffline: () -> Unit,
+    onOpenThemePreview: (() -> Unit)?,
     modifier: Modifier,
 ) {
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -143,6 +147,12 @@ private fun SettingsList(
         item { SectionDivider() }
         item { SectionHeader("Subscription") }
         subscriptionAndRest(state, viewModel, onOpenPremium, onOpenOffline)
+
+        if (onOpenThemePreview != null) {
+            item { SectionDivider() }
+            item { SectionHeader("Developer") }
+            item { SettingsItem(Icons.Outlined.Palette, "Theme preview", "Colors, type and components in both modes", onOpenThemePreview) }
+        }
     }
 }
 

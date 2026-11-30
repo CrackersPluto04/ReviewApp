@@ -42,6 +42,10 @@ data object NotificationsRoute
 @Serializable
 data object AccountSettingsRoute
 
+/** The theme preview (debug builds only): every color role, the type scale and the main components in both modes. */
+@Serializable
+data object ThemePreviewRoute
+
 /** Offline mode (Premium): the switch, its state and the offline copy's storage, or the upsell. */
 @Serializable
 data object OfflineSettingsRoute

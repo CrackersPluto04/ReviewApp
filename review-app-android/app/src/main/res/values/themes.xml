@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.ReviewApp" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The window behind Compose: the palette's page tone instead of the platform white, so a cold start
+         doesn't flash a different color. The night variant is in values-night. -->
+    <style name="Theme.ReviewApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

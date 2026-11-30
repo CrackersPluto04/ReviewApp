@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.data.local.ThemeMode
 import com.reviewapp.android.data.repository.ReviewFilter
 import com.reviewapp.android.domain.model.MediaCollection
@@ -79,7 +80,6 @@ import com.reviewapp.android.ui.PagedList
 import com.reviewapp.android.ui.achievements.AchievementFilterChips
 import com.reviewapp.android.ui.achievements.AchievementRow
 import com.reviewapp.android.ui.collection.CollectionFormDialog
-import com.reviewapp.android.ui.collection.FavouriteRed
 import com.reviewapp.android.ui.components.BackButton
 import com.reviewapp.android.ui.components.DropdownFilterChip
 import com.reviewapp.android.ui.components.EmptyState
@@ -553,7 +553,7 @@ private fun CollectionCard(collection: MediaCollection, onClick: () -> Unit) {
                 com.reviewapp.android.ui.components.SyncBadge(collection.syncState, Modifier.padding(top = 4.dp))
             }
             when {
-                collection.isDefault -> Icon(Icons.Filled.Favorite, contentDescription = "Favourites", tint = FavouriteRed)
+                collection.isDefault -> Icon(Icons.Filled.Favorite, contentDescription = "Favourites", tint = AppTheme.extendedColors.favourite)
                 collection.isOwner -> Icon(
                     collection.visibility.icon,
                     contentDescription = collection.visibility.label,

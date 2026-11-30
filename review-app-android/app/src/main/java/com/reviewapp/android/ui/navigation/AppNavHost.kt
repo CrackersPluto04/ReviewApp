@@ -56,6 +56,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navDeepLink
 import androidx.navigation.navOptions
+import com.reviewapp.android.BuildConfig
 import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaType
 import com.reviewapp.android.ui.achievements.UnlockBannerHost
@@ -88,6 +89,7 @@ import com.reviewapp.android.ui.settings.AccountSettingsScreen
 import com.reviewapp.android.ui.subscription.PremiumRequiredHost
 import com.reviewapp.android.ui.subscription.PremiumScreen
 import com.reviewapp.android.ui.subscription.SubscriptionReturnScreen
+import com.reviewapp.android.ui.theme.ThemePreviewScreen
 import com.reviewapp.android.ui.usersearch.UserSearchScreen
 import kotlin.reflect.KClass
 
@@ -341,7 +343,14 @@ private fun AppNavHost(navController: NavHostController, unseenNotifications: In
                 onBack = goBack,
                 onOpenPremium = openPremium,
                 onOpenOffline = { navController.navigate(OfflineSettingsRoute) { launchSingleTop = true } },
+                onOpenThemePreview = if (BuildConfig.DEBUG) {
+                    { navController.navigate(ThemePreviewRoute) { launchSingleTop = true } }
+                } else null,
             )
+        }
+        // Registered in debug builds only, so a release build has no way to reach it
+        if (BuildConfig.DEBUG) {
+            composable<ThemePreviewRoute> { ThemePreviewScreen(onBack = goBack) }
         }
         composable<OfflineSettingsRoute> {
             OfflineSettingsScreen(

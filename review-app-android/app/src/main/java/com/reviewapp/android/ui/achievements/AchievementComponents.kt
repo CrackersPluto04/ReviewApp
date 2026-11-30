@@ -44,18 +44,11 @@ import com.reviewapp.android.domain.model.AchievementTier
 import com.reviewapp.android.ui.components.DropdownFilterChip
 import com.reviewapp.android.ui.components.FilterChipRow
 import com.reviewapp.android.ui.theme.AppTheme
+import com.reviewapp.android.ui.theme.color
 import com.reviewapp.android.util.AchievementFilter
 import com.reviewapp.android.util.AchievementSort
 import com.reviewapp.android.util.AchievementStatus
 import com.reviewapp.android.util.Option
-
-/** The web's tier colours (`src/utils/achievements.ts`). */
-val AchievementTier.color: Color
-    get() = when (this) {
-        AchievementTier.Bronze -> Color(0xFFCD7F32)
-        AchievementTier.Silver -> Color(0xFF7A90AE)
-        AchievementTier.Gold -> Color(0xFFD4AF37)
-    }
 
 /** The vector versions of `review-app/public/achievements/<iconKey>.svg`; null for an unknown key. */
 @DrawableRes

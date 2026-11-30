@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.domain.model.CollectionItem
 import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaCollection
@@ -186,7 +187,7 @@ private fun CollectionInfo(collection: MediaCollection, showReorderHint: Boolean
         Card(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (collection.isDefault) {
-                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = FavouriteRed, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = AppTheme.extendedColors.favourite, modifier = Modifier.size(18.dp))
                 } else {
                     Icon(collection.visibility.icon, contentDescription = null, modifier = Modifier.size(18.dp))
                 }

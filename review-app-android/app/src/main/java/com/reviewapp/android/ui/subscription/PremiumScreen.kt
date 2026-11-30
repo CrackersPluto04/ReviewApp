@@ -55,7 +55,6 @@ import com.reviewapp.android.ui.components.OfflineNotice
 import com.reviewapp.android.ui.offline.LocalIsOnline
 import com.reviewapp.android.ui.components.LoadingState
 import com.reviewapp.android.ui.components.PremiumBadge
-import com.reviewapp.android.ui.components.PremiumGold
 import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.util.formatDate
 
@@ -150,7 +149,7 @@ private fun PremiumContent(
     ) {
         item {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(56.dp))
+                Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = AppTheme.extendedColors.premium, modifier = Modifier.size(56.dp))
                 Text("THE Review App Premium", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text(
                     "Support the app and unlock exclusive features. Cancel any time.",
@@ -272,13 +271,13 @@ private fun PremiumPlanCard(plan: Plan, state: PremiumUiState, isPremium: Boolea
     val price = formatPrice(plan)
     Card(
         Modifier.fillMaxWidth(),
-        border = BorderStroke(2.dp, PremiumGold),
+        border = BorderStroke(2.dp, AppTheme.extendedColors.premium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Premium", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = PremiumGold, modifier = Modifier.padding(start = 6.dp))
+                Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = AppTheme.extendedColors.premium, modifier = Modifier.padding(start = 6.dp))
             }
             Text(price, style = MaterialTheme.typography.titleMedium)
 
@@ -292,7 +291,7 @@ private fun PremiumPlanCard(plan: Plan, state: PremiumUiState, isPremium: Boolea
             }
 
             if (isPremium) {
-                Text("Your current plan", style = MaterialTheme.typography.labelLarge, color = PremiumGold, fontWeight = FontWeight.Bold)
+                Text("Your current plan", style = MaterialTheme.typography.labelLarge, color = AppTheme.extendedColors.premiumText, fontWeight = FontWeight.Bold)
             } else {
                 Button(onClick = onSubscribe, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (state.isLoggedIn) "Subscribe for $price" else "Log in to subscribe")
@@ -331,7 +330,7 @@ private fun FeatureRow(title: String, description: String?, comingSoon: Boolean,
             tint = when {
                 !available -> MaterialTheme.colorScheme.outline
                 free -> AppTheme.extendedColors.success
-                else -> PremiumGold
+                else -> AppTheme.extendedColors.premium
             },
             modifier = Modifier.padding(top = 2.dp, end = 12.dp).size(20.dp),
         )

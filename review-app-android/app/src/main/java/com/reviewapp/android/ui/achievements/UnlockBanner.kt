@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +44,7 @@ import com.reviewapp.android.data.SessionManager
 import com.reviewapp.android.data.repository.AchievementRepository
 import com.reviewapp.android.di.appContainer
 import com.reviewapp.android.domain.model.UnlockedAchievement
+import com.reviewapp.android.ui.theme.color
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -161,11 +161,11 @@ fun UnlockBannerHost(
 private fun UnlockBanner(group: List<UnlockedAchievement>, onClick: () -> Unit, onClose: () -> Unit) {
     val unlocked = group.maxBy { it.tier.ordinal }
     val (title, text) = unlockBannerText(group)
-    // Dark in both themes, like the web's grey.900 toast
+    // The inverse surface: dark on the cream theme, light on the charcoal one, so it stands out like a toast
     Surface(
         onClick = onClick,
-        color = Color(0xFF212121),
-        contentColor = Color.White,
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         shape = MaterialTheme.shapes.medium,
         shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth(),

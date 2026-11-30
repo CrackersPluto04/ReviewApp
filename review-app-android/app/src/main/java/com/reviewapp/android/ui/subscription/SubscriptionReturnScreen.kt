@@ -32,12 +32,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.createSavedStateHandle
 import androidx.navigation.toRoute
+import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.data.AuthState
 import com.reviewapp.android.data.SessionManager
 import com.reviewapp.android.data.remote.ApiResult
 import com.reviewapp.android.data.repository.SubscriptionRepository
 import com.reviewapp.android.di.appContainer
-import com.reviewapp.android.ui.components.PremiumGold
 import com.reviewapp.android.ui.navigation.SubscriptionReturnRoute
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -135,7 +135,7 @@ fun SubscriptionReturnScreen(
             Icon(
                 Icons.Filled.WorkspacePremium,
                 contentDescription = null,
-                tint = if (state == ReturnUiState.Success) PremiumGold else MaterialTheme.colorScheme.outline,
+                tint = if (state == ReturnUiState.Success) AppTheme.extendedColors.premium else MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(64.dp),
             )
             val (title, message) = texts(state)
