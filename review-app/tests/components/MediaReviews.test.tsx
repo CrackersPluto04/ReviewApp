@@ -7,6 +7,7 @@ import { apiError, capture } from '../support/api';
 import { movie, review } from '../support/builders';
 import { currentLocation, renderWithApp } from '../support/render';
 import { serveMediaReviews, serveStats } from '../support/handlers';
+import { stubScreen } from '../support/browser';
 
 const PATH = '/media/:mediaType/:externalApiId';
 
@@ -170,5 +171,33 @@ describe('MediaReviews', () => {
 
         await user.click(screen.getByRole('link', { name: 'bob' }));
         expect(currentLocation()).toBe('/profile/bob');
+    });
+
+    describe('on smaller screens', () => {
+        it('collapses the filters above the list on tablets, open while a filter is set', async () => {
+            stubScreen('medium');
+            serveMediaReviews([review()]);
+            renderReviews('?sortBy=score_desc&minScore=1&maxScore=10');
+
+            expect(await screen.findByText('Really good.')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Sort & filter, 1 active' })).toHaveAttribute('aria-expanded', 'true');
+            expect(sortSelect()).toHaveTextContent('Highest score');
+        });
+
+        it('filters from a sheet on phones', async () => {
+            stubScreen('small');
+            const reviews = serveMediaReviews([review()]);
+            const { user } = renderReviews();
+            expect(await screen.findByText('Really good.')).toBeInTheDocument();
+            expect(screen.queryByRole('switch', { name: 'Only written reviews' })).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole('button', { name: 'Sort & filter' }));
+            await user.click(writtenOnly());
+            await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+            await waitFor(() => expect(reviews.last.url.searchParams.get('hasWrittenText')).toBe('true'));
+            await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sort & filter' })).not.toBeInTheDocument());
+            expect(screen.getByRole('button', { name: 'Sort & filter, 1 active' })).toBeInTheDocument();
+        });
     });
 });

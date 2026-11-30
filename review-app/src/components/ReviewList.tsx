@@ -9,7 +9,8 @@ import { reviewService } from "../services/ReviewService";
 import { PagedResult, usePagedList } from "../hooks/usePagedList";
 import { ReviewCard } from "./ReviewCard";
 import { MyPagination } from "./MyPagination";
-import { DEFAULT_REVIEW_FILTERS, ReviewFilter, ReviewFilters } from "./ReviewFilter";
+import { countReviewFilters, DEFAULT_REVIEW_FILTERS, ReviewFilter, ReviewFilters } from "./ReviewFilter";
+import { CollapsibleFilters } from "./CollapsibleFilters";
 import { EmptyState, LoadError } from "./StatusStates";
 import { STICKY_TOP } from "../theme/layout";
 
@@ -31,8 +32,8 @@ type ReviewListProps = {
 };
 
 /**
- * A paged list of reviews with the sort and filter panel beside it, shared by a title's reviews and a profile's
- * Reviews tab. The applied sort, score range, written-only switch and page live in the URL, so a filtered view
+ * A paged list of reviews with the sort and filter panel beside it on large screens (collapsed above it on smaller
+ * ones, `CollapsibleFilters`, with the active filter count), shared by a title's reviews and a profile's Reviews tab. The applied sort, score range, written-only switch and page live in the URL, so a filtered view
  * can be linked and survives a reload; the panel follows the URL (Back and Forward included) and stays usable
  * when nothing matches, and the empty state then offers to clear the filters. Loading shows placeholder cards,
  * a failure its message with Retry, and paging scrolls back to the list's heading.
@@ -119,13 +120,15 @@ export function ReviewList({ load, scope, mode, empty, clearParams = {}, routerS
             {reviews.loading || reviews.error ? 'Reviews' : `Reviews (${reviews.totalCount})`}
         </Typography>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 320px' }, gap: { xs: 1, md: 4 }, alignItems: 'start' }}>
-            {/* The filters come first on narrow screens, above the list they filter. The grid item itself is
-                sticky: the grid aligns items to the start, so a sticky box inside it would have no room to move */}
-            <Box sx={{ order: { xs: 0, md: 1 }, position: { md: 'sticky' }, top: { md: STICKY_TOP } }}>
-                <ReviewFilter filters={applied} handleApply={handleApply} handleClear={handleClear} />
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 320px' }, gap: { xs: 0, lg: 4 }, alignItems: 'start' }}>
+            {/* Large screens: a sticky side column. The grid item itself is sticky: the grid aligns items to the
+                start, so a sticky box inside it would have no room to move. Smaller screens: collapsed above the list */}
+            <Box sx={{ order: { xs: 0, lg: 1 }, position: { lg: 'sticky' }, top: { lg: STICKY_TOP } }}>
+                <CollapsibleFilters title="Sort & filter" activeCount={countReviewFilters(applied)}>
+                    <ReviewFilter filters={applied} handleApply={handleApply} handleClear={handleClear} />
+                </CollapsibleFilters>
             </Box>
-            <Box sx={{ order: { xs: 1, md: 0 }, minWidth: 0 }}>{list}</Box>
+            <Box sx={{ order: { xs: 1, lg: 0 }, minWidth: 0 }}>{list}</Box>
         </Box>
 
         <Snackbar open={deleteError.open} autoHideDuration={5000} onClose={closeError} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>

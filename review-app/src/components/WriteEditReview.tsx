@@ -8,6 +8,7 @@ import { reviewService } from "../services/ReviewService";
 import { scoreColor } from "../utils/score";
 import { ScoreBadge } from "./ScoreBadge";
 import { LoadError } from "./StatusStates";
+import { useScreenClass } from "../theme/layout";
 
 type WriteEditReviewProps = {
     media: MediaDto;
@@ -42,6 +43,7 @@ function counter(length: number, max: number) {
  * cons) so Save is disabled early; the API validates again. New reviews default to public with a score of 5.
  */
 export function WriteEditReview({ media }: WriteEditReviewProps) {
+    const small = useScreenClass() === 'small';
     const [checking, setChecking] = useState(true);
     const [checkError, setCheckError] = useState('');
     const [attempt, setAttempt] = useState(0);
@@ -189,7 +191,10 @@ export function WriteEditReview({ media }: WriteEditReviewProps) {
                     value={visibility}
                     onChange={(_: Event, value: number | null) => value !== null && setVisibility(value)}
                     aria-labelledby="review-visibility-label"
-                    sx={{ flexWrap: 'wrap' }}
+                    // Phones: one option per row, a wrapped row of joined buttons would break their borders
+                    orientation={small ? 'vertical' : 'horizontal'}
+                    fullWidth={small}
+                    sx={{ flexWrap: 'wrap', '& .MuiToggleButton-root': small ? { justifyContent: 'flex-start' } : {} }}
                 >
                     {VISIBILITY.map(v => (
                         <ToggleButton key={v.value} value={v.value} sx={{ gap: 0.75, px: 2 }}>{v.icon}{v.label}</ToggleButton>
@@ -199,7 +204,7 @@ export function WriteEditReview({ media }: WriteEditReviewProps) {
             </Box>
 
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button type="submit" variant="contained" size="large" disabled={isSubmitting || hasErrors} sx={{ minWidth: 180 }}>
+                <Button type="submit" variant="contained" size="large" disabled={isSubmitting || hasErrors} sx={{ minWidth: 180, width: { xs: '100%', sm: 'auto' } }}>
                     {isSubmitting ? <CircularProgress size={24} color="inherit" aria-label="Saving" /> : (isEditing ? 'Update review' : 'Save review')}
                 </Button>
             </Box>

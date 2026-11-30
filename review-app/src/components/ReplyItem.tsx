@@ -169,7 +169,7 @@ export function ReplyItem({ reply, reviewId, layer, canReply, onDeleted, onEmpti
             )}
 
             {layer === 2 && showChildren && (
-                <Box sx={{ borderLeft: '2px solid', borderColor: 'divider', pl: 2, mt: 0.5 }}>
+                <Box sx={{ borderLeft: '2px solid', borderColor: 'divider', pl: { xs: 1.25, sm: 2 }, mt: 0.5 }}>
                     {children.replies.map(child => (
                         <ReplyItem
                             key={child.id}

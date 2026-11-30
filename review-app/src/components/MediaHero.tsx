@@ -18,7 +18,8 @@ type MediaHeroProps = {
  * The head of a media page: the poster over a blurred, faded copy of itself, the type and release date, the title
  * (the page's `h1`), the artists (music) or the overview, the community score and an optional call to review.
  * The score loads through {@link useMediaStats} like the cards'. The backdrop is decoration only; the text sits on
- * the recessed surface tone with the backdrop faded, so it stays readable over any artwork.
+ * the recessed surface tone with the backdrop faded, so it stays readable over any artwork. On phones everything
+ * is stacked and centred under the poster, with a full-width call to review.
  */
 export function MediaHero({ media, onReview }: MediaHeroProps) {
     const { stats, loading, error } = useMediaStats(media.externalApiID, media.mediaType, true);
@@ -46,7 +47,7 @@ export function MediaHero({ media, onReview }: MediaHeroProps) {
                 sx={{ width: { xs: 160, md: 220 }, aspectRatio: isMusic ? '1 / 1' : '2 / 3', borderRadius: 3, boxShadow: 8, flexShrink: 0 }}
             />
 
-            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+            <Box sx={{ minWidth: 0, flexGrow: 1, textAlign: { xs: 'center', sm: 'left' } }}>
                 <Typography variant="overline" color="text.secondary">{meta}</Typography>
                 <Typography variant="h2" component="h1" sx={{ fontSize: { xs: '2rem', md: '3rem' }, overflowWrap: 'anywhere' }}>{media.title}</Typography>
 
@@ -56,7 +57,7 @@ export function MediaHero({ media, onReview }: MediaHeroProps) {
                     </Typography>
                 )}
 
-                <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mt: 2, minHeight: 44 }}>
+                <Stack direction="row" spacing={1.5} alignItems="center" justifyContent={{ xs: 'center', sm: 'flex-start' }} flexWrap="wrap" useFlexGap sx={{ mt: 2, minHeight: 44, rowGap: 1 }}>
                     {loading ? (
                         <Skeleton variant="rounded" width={180} height={40} sx={{ borderRadius: 999 }} />
                     ) : error ? null : stats.reviewCount > 0 ? <>
@@ -70,13 +71,14 @@ export function MediaHero({ media, onReview }: MediaHeroProps) {
                 </Stack>
 
                 {!isMusic && (
-                    <Typography sx={{ mt: 2, lineHeight: 1.75, maxWidth: 760 }}>
+                    // Left-aligned also on phones: a long centred paragraph is hard to read
+                    <Typography sx={{ mt: 2, lineHeight: 1.75, maxWidth: 760, textAlign: 'left' }}>
                         {media.overview || 'No overview available for this title.'}
                     </Typography>
                 )}
 
                 {onReview && (
-                    <Button variant="contained" size="large" startIcon={<RateReviewIcon />} onClick={onReview} sx={{ mt: 3 }}>
+                    <Button variant="contained" size="large" startIcon={<RateReviewIcon />} onClick={onReview} sx={{ mt: 3, width: { xs: '100%', sm: 'auto' } }}>
                         Rate & review
                     </Button>
                 )}

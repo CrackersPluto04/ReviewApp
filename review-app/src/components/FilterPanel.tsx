@@ -55,7 +55,8 @@ export function FilterPanel({ onApply, onClear, children, title = 'Filters', dis
             </Typography>
         )}
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: stacked || inSheet ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 2, alignItems: 'start' }}>
+        {/* `stacked` is for a side column; collapsed above a list (medium screens) the fields share the width */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: (stacked && placement === 'inline') || inSheet ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 2, alignItems: 'start' }}>
             {children}
         </Box>
 

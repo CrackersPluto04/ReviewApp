@@ -10,6 +10,7 @@ import { EmptyState } from '../components/StatusStates';
 import { MediaDto } from '../types/types';
 import { useAuth } from '../context/AuthContext';
 import { mediaService } from '../services/MediaService';
+import { useScreenClass } from '../theme/layout';
 
 const TYPE_NAMES = ['movie', 'series', 'music'];
 
@@ -35,6 +36,8 @@ export function MediaReviewPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const location = useLocation();
     const navigate = useNavigate();
+    // Phones: the two tabs split the width, so both are easy to hit
+    const small = useScreenClass() === 'small';
 
     const key = `${mediaType}/${externalApiId}`;
     const stateMedia: MediaDto | undefined = location.state?.media;
@@ -79,9 +82,9 @@ export function MediaReviewPage() {
     }
 
     if (!media) {
-        return <Box role="status" aria-busy="true" aria-label="Loading title" sx={{ display: 'flex', gap: 5, p: { xs: 3, md: 5 }, borderRadius: 5, bgcolor: 'surface.sunken' }}>
+        return <Box role="status" aria-busy="true" aria-label="Loading title" sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'center', sm: 'stretch' }, gap: { xs: 3, md: 5 }, p: { xs: 3, md: 5 }, borderRadius: 5, bgcolor: 'surface.sunken' }}>
             <Skeleton variant="rounded" sx={{ width: { xs: 120, md: 220 }, height: { xs: 180, md: 330 }, borderRadius: 3, flexShrink: 0 }} />
-            <Box sx={{ flexGrow: 1 }}>
+            <Box sx={{ flexGrow: 1, width: '100%' }}>
                 <Skeleton width="30%" />
                 <Skeleton width="60%" height={64} />
                 <Skeleton variant="rounded" width={180} height={40} sx={{ my: 2, borderRadius: 999 }} />
@@ -93,7 +96,7 @@ export function MediaReviewPage() {
     return <Box>
         <MediaHero media={media} onReview={activeTab === 'details' ? () => openTab('review') : undefined} />
 
-        <Tabs value={activeTab} onChange={(_: Event, tab: string) => openTab(tab)} sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
+        <Tabs value={activeTab} onChange={(_: Event, tab: string) => openTab(tab)} variant={small ? 'fullWidth' : 'standard'} sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
             <Tab label="Reviews" value="details" />
             <Tab label="Your review" value="review" />
         </Tabs>
