@@ -2,7 +2,10 @@ package com.reviewapp.android.ui.collection
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.reviewapp.android.domain.model.Visibility
 import com.reviewapp.android.ui.components.LimitedTextField
-import com.reviewapp.android.ui.components.VisibilityField
+import com.reviewapp.android.ui.components.VisibilityChoice
+import com.reviewapp.android.ui.components.collectionVisibilityHint
 import com.reviewapp.android.util.Validation
 
 /** Create / edit a collection: name (1-50 after trimming) and visibility, Private by default like on the web. */
@@ -39,7 +43,8 @@ fun CollectionFormDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Scrolls when the choice list and the keyboard don't fit (landscape, large fonts)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LimitedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -47,7 +52,8 @@ fun CollectionFormDialog(
                     maxLength = Validation.MAX_COLLECTION_NAME_LENGTH,
                     singleLine = true,
                 )
-                VisibilityField(visibility, onSelect = { visibility = it })
+                Text("Who can see it", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
+                VisibilityChoice(visibility, onSelect = { visibility = it }, hint = ::collectionVisibilityHint)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             }
         },

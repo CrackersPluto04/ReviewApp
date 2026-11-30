@@ -1,6 +1,9 @@
 package com.reviewapp.android.ui.collection
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,15 +25,17 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -45,32 +50,43 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.reviewapp.android.ui.theme.AppTheme
 import com.reviewapp.android.domain.model.CollectionItem
 import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaCollection
-import com.reviewapp.android.ui.components.DetailTopBar
+import com.reviewapp.android.domain.model.MediaType
 import com.reviewapp.android.ui.components.AppCard
+import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
-import com.reviewapp.android.ui.components.LoadingState
+import com.reviewapp.android.ui.components.MediaPosterCardSkeleton
 import com.reviewapp.android.ui.components.Poster
+import com.reviewapp.android.ui.components.RefreshableBox
 import com.reviewapp.android.ui.components.SyncBadge
 import com.reviewapp.android.ui.components.icon
+import com.reviewapp.android.ui.components.loadingSemantics
+import com.reviewapp.android.ui.components.posterAspect
+import com.reviewapp.android.ui.theme.AppTheme
+import com.reviewapp.android.ui.theme.rememberAppHaptics
 import com.reviewapp.android.util.formatDate
 import com.reviewapp.android.util.pluralize
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
-/** A collection's media in a grid. The owner can remove media and long-press to drag them into a new order. */
+/** The scale of a tile while it is being dragged, so it reads as lifted off the grid. */
+private const val LIFTED_SCALE = 1.05f
+
+/**
+ * A collection's titles as a poster grid under a summary card. The owner removes titles and long-presses a tile
+ * to drag it into a new order (it lifts, the phone ticks as it passes other tiles and on the drop). Pull to
+ * refresh reloads it in place, but not while a tile is being dragged.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionScreen(
@@ -113,108 +129,156 @@ fun CollectionScreen(
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when {
-            collection == null && state.isLoading -> Box(modifier) { LoadingState() }
+            collection == null && state.isLoading -> LoadingGrid(modifier)
             collection == null -> Box(modifier) {
                 if (state.notFound) {
-                    EmptyState("This collection doesn't exist or is private.")
+                    EmptyState("This collection doesn't exist or is private.", icon = Icons.Outlined.FolderOff)
                 } else {
                     ErrorState(state.error ?: "Could not load this collection.", { viewModel.load() }, Modifier.fillMaxWidth())
                 }
             }
-            else -> CollectionGrid(collection, state.items, viewModel, onOpenMedia, modifier)
+            else -> CollectionGrid(collection, state.items, state.isRefreshing, viewModel, onOpenMedia, modifier)
         }
     }
 
     CollectionDialogs(state, viewModel)
 }
 
-/** The info card and the tiles; the tiles are drag-reorderable for the owner and reported to the ViewModel as the drag goes. */
+/** Poster skeletons in the grid's layout while the collection loads for the first time. */
+@Composable
+private fun LoadingGrid(modifier: Modifier) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        userScrollEnabled = false,
+        modifier = modifier,
+    ) {
+        items(6) { MediaPosterCardSkeleton(Modifier.loadingSemantics()) }
+    }
+}
+
+/** The summary card and the tiles; the tiles are drag-reorderable for the owner and reported to the ViewModel as the drag goes. */
 @Composable
 private fun CollectionGrid(
     collection: MediaCollection,
     items: List<CollectionItem>,
+    isRefreshing: Boolean,
     viewModel: CollectionViewModel,
     onOpenMedia: (Media) -> Unit,
     modifier: Modifier,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberAppHaptics()
     val gridState = rememberLazyGridState()
     val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
         viewModel.move(from.key, to.key)
-        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        haptics.tick()
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        state = gridState,
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    RefreshableBox(
+        isRefreshing = isRefreshing,
+        onRefresh = viewModel::refresh,
+        enabled = !reorderState.isAnyItemDragging,
         modifier = modifier,
     ) {
-        item(key = "info", span = { GridItemSpan(maxLineSpan) }) {
-            CollectionInfo(collection, showReorderHint = collection.isOwner && items.size > 1)
-        }
-        if (items.isEmpty()) {
-            item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                EmptyState(
-                    if (collection.isOwner) "This collection is empty. Use the add-to-collection button on any media to add it here."
-                    else "This collection is empty.",
-                )
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(150.dp),
+            state = gridState,
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "info", span = { GridItemSpan(maxLineSpan) }) {
+                CollectionSummary(collection, showReorderHint = collection.isOwner && items.size > 1)
             }
-        }
-        items(items, key = { it.dbMediaId }) { item ->
-            ReorderableItem(reorderState, key = item.dbMediaId, enabled = collection.isOwner) { isDragging ->
-                CollectionMediaTile(
-                    item = item,
-                    isOwner = collection.isOwner,
-                    isDragging = isDragging,
-                    onOpen = { onOpenMedia(item.media) },
-                    onRemove = { viewModel.askRemove(item) },
-                    onDragStarted = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        viewModel.startDrag(item.dbMediaId)
-                    },
-                    onDragStopped = { viewModel.endDrag(item.dbMediaId) },
-                )
+            if (items.isEmpty()) {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                    EmptyState(
+                        if (collection.isOwner) "This collection is empty. Use the add-to-collection button on any title to add it here."
+                        else "This collection is empty.",
+                        icon = Icons.Outlined.CollectionsBookmark,
+                    )
+                }
+            }
+            items(items, key = { it.dbMediaId }) { item ->
+                ReorderableItem(reorderState, key = item.dbMediaId, enabled = collection.isOwner) { isDragging ->
+                    CollectionMediaTile(
+                        item = item,
+                        isOwner = collection.isOwner,
+                        isDragging = isDragging,
+                        onOpen = { onOpenMedia(item.media) },
+                        onRemove = { viewModel.askRemove(item) },
+                        onDragStarted = {
+                            haptics.longPress()
+                            viewModel.startDrag(item.dbMediaId)
+                        },
+                        onDragStopped = {
+                            haptics.drop()
+                            viewModel.endDrag(item.dbMediaId)
+                        },
+                    )
+                }
             }
         }
     }
 }
 
+/** The card above the grid: the collection's icon, size, visibility and creation date, and its sync marker. */
 @Composable
-private fun CollectionInfo(collection: MediaCollection, showReorderHint: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        AppCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (collection.isDefault) {
-                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = AppTheme.extendedColors.favourite, modifier = Modifier.size(18.dp))
-                } else {
-                    Icon(collection.visibility.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.width(8.dp))
+private fun CollectionSummary(collection: MediaCollection, showReorderHint: Boolean) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val (icon, container, content) = if (collection.isDefault) {
+                Triple(Icons.Filled.Favorite, AppTheme.extendedColors.errorContainer, AppTheme.extendedColors.favourite)
+            } else {
+                Triple(collection.visibility.icon, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+            Box(Modifier.size(48.dp).background(container, MaterialTheme.shapes.medium), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = content)
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    listOfNotNull(
-                        collection.visibility.label,
-                        formatDate(collection.createdAt)?.let { "Created $it" },
-                        pluralize(collection.mediaCount, "media", "media"),
-                    ).joinToString(" • "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
+                    pluralize(collection.mediaCount, "title", "titles"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                SyncBadge(collection.syncState, compact = true)
+                Text(
+                    listOfNotNull(collection.visibility.label, formatDate(collection.createdAt)?.let { "Created $it" }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SyncBadge(collection.syncState, Modifier.padding(top = 2.dp))
             }
         }
         if (showReorderHint) {
-            Text(
-                "Long-press and drag a media to reorder.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Outlined.DragIndicator,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "Long-press and drag a title to reorder.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
+/**
+ * One title: the poster with the owner's remove button, the title and its facts. While dragged it lifts (larger,
+ * a deeper shadow, the primary outline); a tap opens the title, a long press starts the drag.
+ */
 @Composable
 private fun ReorderableCollectionItemScope.CollectionMediaTile(
     item: CollectionItem,
@@ -227,48 +291,64 @@ private fun ReorderableCollectionItemScope.CollectionMediaTile(
 ) {
     val media = item.media
     val interactionSource = remember { MutableInteractionSource() }
-    val elevation by animateDpAsState(if (isDragging) 8.dp else 1.dp, label = "dragElevation")
-    Card(
+    val elevation by animateDpAsState(if (isDragging) 12.dp else 0.dp, label = "dragElevation")
+    val scale by animateFloatAsState(if (isDragging) LIFTED_SCALE else 1f, label = "dragScale")
+    AppCard(
         onClick = onOpen,
         interactionSource = interactionSource,
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation),
-        // A tap opens the media, a long press starts dragging
-        modifier = if (isOwner) {
-            Modifier.longPressDraggableHandle(
-                onDragStarted = { onDragStarted() },
-                onDragStopped = onDragStopped,
-                interactionSource = interactionSource,
-            )
-        } else {
-            Modifier
-        },
+        elevation = elevation,
+        border = BorderStroke(
+            if (isDragging) 2.dp else 1.dp,
+            if (isDragging) MaterialTheme.colorScheme.primary else AppTheme.extendedColors.border,
+        ),
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .then(
+                if (isOwner) {
+                    Modifier.longPressDraggableHandle(
+                        onDragStarted = { onDragStarted() },
+                        onDragStopped = onDragStopped,
+                        interactionSource = interactionSource,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Box {
             Poster(
                 media.posterUrl,
                 media.mediaType,
-                Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+                Modifier.fillMaxWidth().aspectRatio(posterAspect(media.mediaType)),
                 shape = RectangleShape,
             )
             if (isOwner) {
                 FilledTonalIconButton(
                     onClick = onRemove,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(32.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
+                    ),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(32.dp),
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = "Remove from collection", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Close, contentDescription = "Remove ${media.title} from collection", modifier = Modifier.size(18.dp))
                 }
             }
         }
-        Column(Modifier.padding(8.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 media.title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
+                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                listOfNotNull(media.mediaType.label, formatDate(media.releaseDate)).joinToString(" · "),
+                if (media.mediaType == MediaType.Music) media.creator.ifBlank { "Unknown artist" }
+                else media.releaseDate?.take(4)?.ifBlank { null } ?: "Unknown year",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -279,6 +359,7 @@ private fun ReorderableCollectionItemScope.CollectionMediaTile(
     }
 }
 
+/** The edit form, the delete confirmation and the remove-title confirmation. */
 @Composable
 private fun CollectionDialogs(state: CollectionUiState, viewModel: CollectionViewModel) {
     val collection = state.collection ?: return
@@ -298,7 +379,7 @@ private fun CollectionDialogs(state: CollectionUiState, viewModel: CollectionVie
         AlertDialog(
             onDismissRequest = { if (!state.isDeleting) viewModel.askDelete(false) },
             title = { Text("Delete collection?") },
-            text = { Text("\"${collection.name}\" will be deleted. The media in it aren't affected. This can't be undone.") },
+            text = { Text("\"${collection.name}\" will be deleted. The titles in it aren't affected. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = viewModel::delete, enabled = !state.isDeleting) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)

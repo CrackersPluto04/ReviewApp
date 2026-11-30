@@ -1,7 +1,6 @@
 package com.reviewapp.android.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,20 +13,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -85,39 +79,8 @@ fun LimitedTextField(
     )
 }
 
-/** Read-only field that opens a menu of the three review [Visibility] levels. */
-@Composable
-fun VisibilityField(selected: Visibility, onSelect: (Visibility) -> Unit, modifier: Modifier = Modifier) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier) {
-        OutlinedTextField(
-            value = selected.label,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("Visibility") },
-            leadingIcon = { Icon(selected.icon, null) },
-            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // A read-only text field still takes the touch, so a transparent layer opens the menu
-        Box(Modifier.matchParentSize().clickable { expanded = true })
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Visibility.entries.forEach { visibility ->
-                DropdownMenuItem(
-                    text = { Text(visibility.label) },
-                    leadingIcon = { Icon(visibility.icon, null) },
-                    onClick = {
-                        expanded = false
-                        onSelect(visibility)
-                    },
-                )
-            }
-        }
-    }
-}
-
 /**
- * The visibility levels as a vertical single choice (the web's phone layout of the review form): each row has
+ * The visibility levels as a vertical single choice (the web's phone layout of the review and collection forms): each row has
  * a radio button, the level's icon and label and [hint] (what the level means for the reader).
  */
 @Composable
@@ -162,6 +125,13 @@ fun reviewVisibilityHint(visibility: Visibility): String = when (visibility) {
     Visibility.Public -> "Anyone can read it, and it counts toward the title's score."
     Visibility.FollowersOnly -> "Only the people who follow you can read it."
     Visibility.Private -> "Only you can read it. Private reviews can't be replied to."
+}
+
+/** What each visibility level means for a collection (the web collection dialog's hints). */
+fun collectionVisibilityHint(visibility: Visibility): String = when (visibility) {
+    Visibility.Public -> "Anyone can see it on your profile."
+    Visibility.FollowersOnly -> "Only the people who follow you can see it."
+    Visibility.Private -> "Only you can see it."
 }
 
 /** Same icons as the web app's visibility chips. */

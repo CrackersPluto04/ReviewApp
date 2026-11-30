@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -101,6 +102,21 @@ fun ReviewCardSkeleton(modifier: Modifier = Modifier) {
             SkeletonLine(null)
             SkeletonLine(null)
             SkeletonLine(180.dp)
+        }
+    }
+}
+
+/** A card with a square icon and two lines (a collection, an achievement). */
+@Composable
+fun ListCardSkeleton(modifier: Modifier = Modifier) {
+    AppCard(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).shimmer(MaterialTheme.shapes.medium))
+            Spacer(Modifier.width(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SkeletonLine(160.dp)
+                SkeletonLine(100.dp, height = 12.dp)
+            }
         }
     }
 }

@@ -34,6 +34,9 @@ data class AchievementFilter(
     /** Whether nothing is filtered and the sort is the default, i.e. there is nothing to reset. */
     val isDefault: Boolean get() = statuses.isEmpty() && categories.isEmpty() && sort == AchievementSort.Default
 
+    /** The "Filters (n)" count, as on the web's Achievements tab: each status and category chip, plus a non-default sort. */
+    val activeCount: Int get() = statuses.size + categories.size + (if (sort == AchievementSort.Default) 0 else 1)
+
     /** Whether the card passes the status and category filters. */
     fun matches(achievement: Achievement): Boolean =
         (statuses.isEmpty() || statuses.any { it.matches(achievement) }) &&

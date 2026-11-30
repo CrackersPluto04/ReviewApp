@@ -97,4 +97,18 @@ class AchievementsTest {
         assertEquals((1 + 0.3) / 3, completionRatio(bronze), 1e-9)
         assertEquals(0.0, completionRatio(locked), 1e-9)
     }
+
+    @Test
+    fun activeCount_countsEachChipAndANonDefaultSort() {
+        assertEquals(0, AchievementFilter().activeCount)
+        assertEquals(1, AchievementFilter(sort = AchievementSort.Progress).activeCount)
+        assertEquals(
+            4,
+            AchievementFilter(
+                statuses = setOf(AchievementStatus.Unlocked, AchievementStatus.InProgress),
+                categories = setOf(AchievementCategory.Music),
+                sort = AchievementSort.Title,
+            ).activeCount,
+        )
+    }
 }

@@ -234,6 +234,15 @@ fun ChoiceChips(options: List<Option>, selected: String?, onSelect: (String?) ->
     }
 }
 
+/** Any number of [options] as wrapping chips that each toggle; [selected] holds the chosen ones. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> MultiChoiceChips(options: List<T>, selected: Set<T>, label: (T) -> String, onToggle: (T) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option -> ChoiceChip(label(option), option in selected) { onToggle(option) } }
+    }
+}
+
 @Composable
 private fun ChoiceChip(label: String, isSelected: Boolean, onClick: () -> Unit) {
     FilterChip(

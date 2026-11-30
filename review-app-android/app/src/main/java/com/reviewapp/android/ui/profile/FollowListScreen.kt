@@ -1,7 +1,24 @@
 package com.reviewapp.android.ui.profile
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.PersonRemove
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import com.reviewapp.android.ui.components.ListRowSkeleton
+import com.reviewapp.android.ui.components.RefreshableBox
+import com.reviewapp.android.ui.components.loadingSemantics
+import com.reviewapp.android.ui.theme.rememberAppHaptics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,8 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +66,6 @@ import com.reviewapp.android.domain.model.UserSummary
 import com.reviewapp.android.ui.components.DetailTopBar
 import com.reviewapp.android.ui.components.EmptyState
 import com.reviewapp.android.ui.components.ErrorState
-import com.reviewapp.android.ui.components.LoadingState
 import com.reviewapp.android.ui.components.UserAvatar
 import com.reviewapp.android.ui.navigation.FollowListRoute
 import kotlinx.coroutines.async
@@ -79,16 +94,22 @@ data class FollowListUiState(
     val busyUserIds: Set<Int> = emptySet(),
     /** The follower whose removal awaits confirmation. */
     val followerToRemove: UserSummary? = null,
+    /** Pull to refresh is reloading both lists while they stay on screen. */
+    val isRefreshing: Boolean = false,
 ) {
     /** The list of the selected tab. */
     val users: List<UserSummary> get() = if (showFollowing) following else followers
 }
 
-/** The web's `FollowerListDialog` as a screen: both lists, follow/unfollow, and removing own followers. */
+/**
+ * The web's `FollowerListDialog` as a screen: both lists, follow/unfollow, and removing own followers.
+ * [requestSync] asks the offline sync to run (a no-op while the offline mode is off), used by the owner's refresh.
+ */
 class FollowListViewModel(
     route: FollowListRoute,
     private val userRepository: UserRepository,
     sessionManager: SessionManager,
+    private val requestSync: () -> Unit,
 ) : ViewModel() {
 
     val username = route.username
@@ -134,6 +155,31 @@ class FollowListViewModel(
                     it.copy(isLoading = false, error = (f1 as? ApiResult.Error ?: f2 as ApiResult.Error).message)
                 }
             }
+        }
+    }
+
+    /**
+     * Pull to refresh: both lists again while the old ones stay; a failure keeps them (and says so unless there
+     * was no connection). The owner's refresh also asks the offline sync to run.
+     */
+    fun refresh() {
+        if (_state.value.isRefreshing) return
+        if (_state.value.isOwner) requestSync()
+        _state.update { it.copy(isRefreshing = true) }
+        viewModelScope.launch {
+            val followers = async { userRepository.followers(username) }
+            val following = async { userRepository.following(username) }
+            val f1 = followers.await()
+            val f2 = following.await()
+            _state.update {
+                if (f1 is ApiResult.Success && f2 is ApiResult.Success) {
+                    it.copy(followers = f1.data, following = f2.data, error = null, isRefreshing = false)
+                } else {
+                    it.copy(isRefreshing = false)
+                }
+            }
+            val error = f1 as? ApiResult.Error ?: f2 as? ApiResult.Error
+            if (error != null && !error.isNetwork) _messages.send(error.message)
         }
     }
 
@@ -189,7 +235,9 @@ class FollowListViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val c = appContainer()
-                FollowListViewModel(createSavedStateHandle().toRoute<FollowListRoute>(), c.userRepository, c.sessionManager)
+                FollowListViewModel(
+                    createSavedStateHandle().toRoute<FollowListRoute>(), c.userRepository, c.sessionManager, c.syncEngine::requestSync,
+                )
             }
         }
     }
@@ -218,35 +266,49 @@ fun FollowListScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            PrimaryTabRow(selectedTabIndex = if (state.showFollowing) 1 else 0) {
+            PrimaryTabRow(selectedTabIndex = if (state.showFollowing) 1 else 0, containerColor = MaterialTheme.colorScheme.background) {
                 Tab(
                     selected = !state.showFollowing,
                     onClick = { viewModel.selectTab(false) },
-                    text = { Text("Followers (${state.followers.size})") },
+                    text = { Text(if (state.isLoading) "Followers" else "Followers (${state.followers.size})", maxLines = 1) },
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Tab(
                     selected = state.showFollowing,
                     onClick = { viewModel.selectTab(true) },
-                    text = { Text("Following (${state.following.size})") },
+                    text = { Text(if (state.isLoading) "Following" else "Following (${state.following.size})", maxLines = 1) },
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            when {
-                state.isLoading -> LoadingState()
-                state.error != null -> ErrorState(state.error!!, viewModel::load, Modifier.fillMaxWidth())
-                state.users.isEmpty() -> EmptyState(if (state.showFollowing) "Not following anyone yet." else "No followers yet.")
-                else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(state.users, key = { it.id }) { user ->
-                        UserRow(
-                            user = user,
-                            isSelf = user.id == state.currentUserId,
-                            canRemove = state.isOwner && !state.showFollowing,
-                            isBusy = user.id in state.busyUserIds,
-                            onOpen = { onOpenProfile(user.username) },
-                            onToggleFollow = { viewModel.toggleFollow(user) },
-                            onRemove = { viewModel.askRemoveFollower(user) },
-                        )
+            RefreshableBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                enabled = !state.isLoading,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    when {
+                        state.isLoading -> items(6, key = { "skeleton-$it" }) { ListRowSkeleton(Modifier.loadingSemantics()) }
+                        state.error != null -> item(key = "error") {
+                            ErrorState(state.error!!, viewModel::load, Modifier.fillMaxWidth())
+                        }
+                        state.users.isEmpty() -> item(key = "empty") {
+                            EmptyState(
+                                if (state.showFollowing) "Not following anyone yet." else "No followers yet.",
+                                icon = Icons.Outlined.Group,
+                            )
+                        }
+                        else -> items(state.users, key = { it.id }) { user ->
+                            UserRow(
+                                user = user,
+                                isSelf = user.id == state.currentUserId,
+                                canRemove = state.isOwner && !state.showFollowing,
+                                isBusy = user.id in state.busyUserIds,
+                                onOpen = { onOpenProfile(user.username) },
+                                onToggleFollow = { viewModel.toggleFollow(user) },
+                                onRemove = { viewModel.askRemoveFollower(user) },
+                            )
+                        }
                     }
                 }
             }
@@ -266,7 +328,11 @@ fun FollowListScreen(
     }
 }
 
-/** A user with their follow state; the logged-in user's own row has no buttons. */
+/**
+ * A user with their follow state: one Follow / Unfollow pill and, on the owner's followers, a menu with
+ * "Remove follower" (two buttons side by side wouldn't fit a phone at large font sizes). The logged-in user's own
+ * row has no actions.
+ */
 @Composable
 private fun UserRow(
     user: UserSummary,
@@ -277,27 +343,50 @@ private fun UserRow(
     onToggleFollow: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val haptics = rememberAppHaptics()
     ListItem(
-        headlineContent = { Text(user.username, fontWeight = FontWeight.SemiBold) },
+        headlineContent = {
+            Text(user.username, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         leadingContent = { UserAvatar(user.username, user.profilePictureUrl) },
         trailingContent = if (isSelf) null else {
             {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (canRemove) {
-                        OutlinedButton(
-                            onClick = onRemove,
-                            enabled = !isBusy,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        ) { Text("Remove") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val toggle = {
+                        haptics.toggle(!user.isFollowed)
+                        onToggleFollow()
                     }
                     if (user.isFollowed) {
-                        OutlinedButton(onClick = onToggleFollow, enabled = !isBusy) { Text("Unfollow") }
+                        OutlinedButton(onClick = toggle, enabled = !isBusy) { Text("Unfollow") }
                     } else {
-                        Button(onClick = onToggleFollow, enabled = !isBusy) { Text("Follow") }
+                        FilledTonalButton(onClick = toggle, enabled = !isBusy) { Text("Follow") }
                     }
+                    if (canRemove) RemoveFollowerMenu(user.username, enabled = !isBusy, onRemove = onRemove)
                 }
             }
         },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onOpen),
     )
+}
+
+/** The owner's overflow menu on a follower's row, with the one destructive action. */
+@Composable
+private fun RemoveFollowerMenu(username: String, enabled: Boolean, onRemove: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, enabled = enabled) {
+            Icon(Icons.Filled.MoreVert, contentDescription = "More actions for $username")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Remove follower", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(Icons.Outlined.PersonRemove, null, tint = MaterialTheme.colorScheme.error) },
+                onClick = {
+                    expanded = false
+                    onRemove()
+                },
+            )
+        }
+    }
 }
