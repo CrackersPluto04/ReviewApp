@@ -30,6 +30,7 @@ import com.reviewapp.android.data.remote.dto.UserCompactDto
 import com.reviewapp.android.data.remote.dto.PlanDto
 import com.reviewapp.android.data.remote.dto.SubscriptionStatusDto
 import com.reviewapp.android.data.remote.dto.UserProfileDto
+import com.reviewapp.android.data.remote.dto.UserStatsDto
 import com.reviewapp.android.data.remote.dto.UserUpdateRequest
 import com.reviewapp.android.data.remote.dto.toDto
 import com.reviewapp.android.data.repository.AchievementRepository
@@ -199,6 +200,24 @@ class ApiParsingTest {
         assertEquals(4, profile.followersCount)
         assertTrue(profile.isFollowed)
         assertTrue(profile.isPremium)
+    }
+
+    @Test
+    fun userStats_parsesTheSummaryAndAlwaysHasTenBuckets() {
+        val stats = json.decodeFromString<UserStatsDto>(
+            """{"reviewCount":3,"writtenReviewCount":2,"averageScore":7.3,"movieReviewCount":2,"seriesReviewCount":0,
+               "musicReviewCount":1,"scoreDistribution":[0,0,0,0,1,0,1,0,1,0],"collectionCount":4,
+               "unlockedTierCount":5,"tierCount":48}""",
+        ).toDomain()
+
+        assertEquals(3, stats.reviewCount)
+        assertEquals(7.3, stats.averageScore!!, 0.0)
+        assertEquals(listOf(0, 0, 0, 0, 1, 0, 1, 0, 1, 0), stats.scoreDistribution)
+        assertEquals(48, stats.tierCount)
+
+        val empty = json.decodeFromString<UserStatsDto>("""{"reviewCount":0,"averageScore":null,"scoreDistribution":[]}""").toDomain()
+        assertNull(empty.averageScore)
+        assertEquals(List(10) { 0 }, empty.scoreDistribution)
     }
 
     @Test

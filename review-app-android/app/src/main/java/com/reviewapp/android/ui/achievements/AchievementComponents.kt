@@ -265,7 +265,7 @@ fun AchievementIcon(iconKey: String, locked: Boolean, modifier: Modifier = Modif
 
 /** One medal per tier, coloured when earned. */
 @Composable
-private fun TierMedals(achievement: Achievement) {
+fun TierMedals(achievement: Achievement) {
     Row {
         achievement.tiers.forEach { tier ->
             Icon(

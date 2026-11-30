@@ -48,6 +48,7 @@ import com.reviewapp.android.data.remote.dto.UpdateCollectionRequest
 import com.reviewapp.android.data.remote.dto.UserCompactDto
 import com.reviewapp.android.data.remote.dto.UserDto
 import com.reviewapp.android.data.remote.dto.UserProfileDto
+import com.reviewapp.android.data.remote.dto.UserStatsDto
 import com.reviewapp.android.data.remote.dto.UserUpdateRequest
 import okhttp3.MultipartBody
 import retrofit2.http.Body
@@ -199,6 +200,10 @@ interface UserApi {
 
     @GET("User/{username}")
     suspend fun getProfile(@Path("username") username: String): UserProfileDto
+
+    /** The Overview tab's summary, counted with the same visibility rules as [getReviews] and [getCollections]. */
+    @GET("User/{username}/stats")
+    suspend fun getStats(@Path("username") username: String): UserStatsDto
 
     @PATCH("User/me")
     suspend fun updateMe(@Body body: UserUpdateRequest): MessageResponse

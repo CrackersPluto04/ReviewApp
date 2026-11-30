@@ -36,6 +36,7 @@ import com.reviewapp.android.domain.model.SubscriptionStatus
 import com.reviewapp.android.domain.model.SubscriptionSummary
 import com.reviewapp.android.domain.model.UnlockedAchievement
 import com.reviewapp.android.domain.model.UserProfile
+import com.reviewapp.android.domain.model.UserStats
 import com.reviewapp.android.domain.model.UserSummary
 import com.reviewapp.android.domain.model.Visibility
 import com.reviewapp.android.domain.model.mediaKey
@@ -233,6 +234,35 @@ data class ReviewMediaRequest(val mediaDto: MediaDto, val reviewDto: ReviewDto)
 data class ReviewCheckResponse(val hasReviewed: Boolean = false, val reviewData: ReviewDto? = null)
 
 // Users and followers
+
+/** `GET User/{username}/stats`: the Overview tab's summary; see [UserStats]. */
+@Serializable
+data class UserStatsDto(
+    val reviewCount: Int = 0,
+    val writtenReviewCount: Int = 0,
+    val averageScore: Double? = null,
+    val movieReviewCount: Int = 0,
+    val seriesReviewCount: Int = 0,
+    val musicReviewCount: Int = 0,
+    val scoreDistribution: List<Int> = emptyList(),
+    val collectionCount: Int = 0,
+    val unlockedTierCount: Int = 0,
+    val tierCount: Int = 0,
+) {
+    // Always ten buckets, so the chart never indexes past a shorter list
+    fun toDomain() = UserStats(
+        reviewCount = reviewCount,
+        writtenReviewCount = writtenReviewCount,
+        averageScore = averageScore,
+        movieReviewCount = movieReviewCount,
+        seriesReviewCount = seriesReviewCount,
+        musicReviewCount = musicReviewCount,
+        scoreDistribution = List(10) { scoreDistribution.getOrElse(it) { 0 } },
+        collectionCount = collectionCount,
+        unlockedTierCount = unlockedTierCount,
+        tierCount = tierCount,
+    )
+}
 
 /** A user's public profile. */
 @Serializable

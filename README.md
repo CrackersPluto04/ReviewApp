@@ -40,7 +40,7 @@ Movie and series data comes from [TMDb](https://www.themoviedb.org/), music data
 ### Social
 
 - Public profiles with bio, avatar and tabs for the user's reviews, collections and achievements.
-- On the web, the profile opens on an **Overview** tab: review, collection and achievement counts, the average score and score distribution, the media type mix, the top achievements, the highest-scored titles, the newest reviews and the first Favourites.
+- Profiles open on an **Overview** tab: review, collection and achievement counts, the average score and score distribution, the media type mix, the top achievements, the highest-scored titles, the newest reviews and the first Favourites. Each number leads to its tab.
 - Follow and unfollow users, see follower and following lists, remove followers, and search for users.
 
 ### Achievements
@@ -343,7 +343,7 @@ Every part has its own suite and its own GitHub Actions workflow (`.github/workf
 
   In CI (`frontend-tests.yml`): type check, tests with coverage and a production build.
 
-- **Android** (`review-app-android/app/src/test/`, JUnit): JVM unit tests for validation, formatting, API JSON parsing, achievement filtering/sorting, reply-thread and notification-list state, collection membership caching, the account-settings forms, the subscription card rules, the offline mode rules (grace period, connectivity, the changes feed, combining and ordering queued changes, retries, conflict resolution, the texts) and the theme (the palette matches the web's value for value and meets WCAG AA in both themes). Instrumented tests (`app/src/androidTest/`) run on an emulator or device: the encrypted offline database and the sync's failure scenarios (lost answers, drops between batches, 401, 429, conflicts, the app killed mid-sync, every conflict resolution) against a scripted backend.
+- **Android** (`review-app-android/app/src/test/`, JUnit): JVM unit tests for validation, formatting, API JSON parsing, achievement filtering/sorting, the profile overview's numbers, reply-thread and notification-list state, collection membership caching, the account-settings forms, the subscription card rules, the offline mode rules (grace period, connectivity, the changes feed, combining and ordering queued changes, retries, conflict resolution, the texts) and the theme (the palette matches the web's value for value and meets WCAG AA in both themes). Instrumented tests (`app/src/androidTest/`) run on an emulator or device: the encrypted offline database and the sync's failure scenarios (lost answers, drops between batches, 401, 429, conflicts, the app killed mid-sync, every conflict resolution) against a scripted backend.
 
   ```bash
   cd review-app-android
@@ -387,7 +387,6 @@ The frontend and the Android app currently have the API address hardcoded to `ht
 
 ## Known limitations and roadmap
 
-- The profile **Overview** tab exists only on the web. The Android profile has the Reviews, Collections and Achievements tabs.
 - 2FA uses emailed codes only. **TOTP** (authenticator apps) and **recovery codes** are planned.
 - Notifications are in-app only. There are no browser push or Android system notifications yet.
 - Email links (verification, email change) open the web frontend, and the Android app doesn't handle them.

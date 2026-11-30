@@ -18,16 +18,21 @@ import com.reviewapp.android.data.repository.ReviewFilter
 import com.reviewapp.android.data.repository.ReviewRepository
 import com.reviewapp.android.data.repository.UserRepository
 import com.reviewapp.android.di.appContainer
+import com.reviewapp.android.data.remote.map
 import com.reviewapp.android.domain.model.Achievement
+import com.reviewapp.android.domain.model.Media
 import com.reviewapp.android.domain.model.MediaCollection
 import com.reviewapp.android.domain.model.ProfileReview
+import com.reviewapp.android.domain.model.ScoreStats
 import com.reviewapp.android.domain.model.UserProfile
+import com.reviewapp.android.domain.model.UserStats
 import com.reviewapp.android.domain.model.Visibility
 import com.reviewapp.android.ui.PagedList
 import com.reviewapp.android.ui.PagedLoader
 import com.reviewapp.android.ui.navigation.ProfileRoute
 import com.reviewapp.android.util.AchievementFilter
 import com.reviewapp.android.util.DiscoverOptions
+import com.reviewapp.android.util.ProfileOverview
 import com.reviewapp.android.util.Validation
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -44,15 +49,50 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The tabs of a profile; the name is what a route or notification passes to open on one. */
+/** The tabs of a profile; the name is what a route or notification passes to open on one. Overview is the default. */
 enum class ProfileTab(val label: String) {
-    Reviews("Reviews"), Collections("Collections"), Achievements("Achievements");
+    Overview("Overview"), Reviews("Reviews"), Collections("Collections"), Achievements("Achievements");
 
     companion object {
         /** The tab with this enum name, or `null` for an unknown or missing name. */
         fun fromName(name: String?): ProfileTab? = entries.firstOrNull { it.name == name }
     }
 }
+
+/**
+ * One block of the Overview tab, which loads, fails and retries on its own (like the web's `useLoad`). A refresh
+ * keeps [data] while it runs; [error] is only set when there is nothing to show.
+ */
+data class OverviewBlock<T>(val data: T? = null, val isLoading: Boolean = false, val error: String? = null) {
+    /** Loading with nothing to show yet: the block shows its skeleton. */
+    val isInitialLoading: Boolean get() = data == null && isLoading
+}
+
+/** The first titles of the user's Favourites; [collectionId] is null when the viewer can't see it. */
+data class FavouritesPreview(val collectionId: Int?, val items: List<Media>)
+
+/** The Overview tab's blocks (the top achievements come from [AchievementsState]). */
+data class OverviewState(
+    val stats: OverviewBlock<UserStats> = OverviewBlock(),
+    /** The user's highest-scored reviews, at most [ProfileOverview.ROW_SIZE]. */
+    val topRated: OverviewBlock<List<ProfileReview>> = OverviewBlock(),
+    /** The user's newest reviews, at most [ProfileOverview.RECENT_COUNT]. */
+    val recent: OverviewBlock<List<ProfileReview>> = OverviewBlock(),
+    val favourites: OverviewBlock<FavouritesPreview> = OverviewBlock(),
+    /** The first load started, so the tab is not loaded again on every visit (the profile's changes reload it). */
+    val loaded: Boolean = false,
+) {
+    /** This state with [section]'s block emptied and loading (its skeleton shows). */
+    fun loading(section: OverviewSection): OverviewState = when (section) {
+        OverviewSection.Stats -> copy(stats = OverviewBlock(isLoading = true))
+        OverviewSection.TopRated -> copy(topRated = OverviewBlock(isLoading = true))
+        OverviewSection.Recent -> copy(recent = OverviewBlock(isLoading = true))
+        OverviewSection.Favourites -> copy(favourites = OverviewBlock(isLoading = true))
+    }
+}
+
+/** A block of the Overview tab that has its own request (and retry). */
+enum class OverviewSection { Stats, TopRated, Recent, Favourites }
 
 /** Loaded the first time the tab is opened; filtered and sorted locally like on the web. */
 data class AchievementsState(
@@ -101,7 +141,8 @@ data class ProfileUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
     val notFound: Boolean = false,
-    val tab: ProfileTab = ProfileTab.Reviews,
+    val tab: ProfileTab = ProfileTab.Overview,
+    val overview: OverviewState = OverviewState(),
     val reviewFilter: ReviewFilter = ReviewFilter(),
     val collections: CollectionsState = CollectionsState(),
     val achievements: AchievementsState = AchievementsState(),
@@ -125,7 +166,7 @@ sealed interface ProfileEvent {
 }
 
 /**
- * A user's profile with the Reviews, Collections and Achievements tabs. [fixedUsername] is the route's
+ * A user's profile with the Overview, Reviews, Collections and Achievements tabs. [fixedUsername] is the route's
  * user; when it's null (the Profile tab) it follows the logged-in user and shows a login prompt when
  * logged out. [initialTab] opens the profile on that tab (e.g. from an achievement notification).
  * [requestSync] asks the offline sync to run (a no-op while the offline mode is off); the owner's pull to refresh
@@ -144,8 +185,11 @@ class ProfileViewModel(
     private val requestSync: () -> Unit,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(ProfileUiState(tab = initialTab ?: ProfileTab.Reviews))
+    private val _state = MutableStateFlow(ProfileUiState(tab = initialTab ?: ProfileTab.Overview))
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
+
+    /** The community scores of the Favourites row's titles, filled by [requestStats]. */
+    val scoreStats: StateFlow<Map<String, ScoreStats>> = reviewRepository.scoreStats
 
     /** The theme setting, shown in the top bar's menu. */
     val themeMode: StateFlow<ThemeMode> = settingsStore.themeMode
@@ -166,6 +210,7 @@ class ProfileViewModel(
     private var profileJob: Job? = null
     private var collectionsJob: Job? = null
     private var achievementsJob: Job? = null
+    private val overviewJobs = mutableMapOf<OverviewSection, Job>()
 
     init {
         // What the profile shows depends on who is looking (follow state, private/followers-only
@@ -207,10 +252,16 @@ class ProfileViewModel(
                     change.deleted -> change.reviewId?.let { reviewsLoader.remove(it) }
                     _state.value.isOwner -> reviewsLoader.reload()
                 }
+                if (_state.value.isOwner) reloadOverview(OverviewSection.Stats, OverviewSection.TopRated, OverviewSection.Recent)
             }
         }
         viewModelScope.launch {
-            collectionRepository.changes.collect { if (_state.value.isOwner) loadCollections() }
+            collectionRepository.changes.collect {
+                if (_state.value.isOwner) {
+                    loadCollections()
+                    reloadOverview(OverviewSection.Stats, OverviewSection.Favourites)
+                }
+            }
         }
         viewModelScope.launch {
             // Replies written on the review page update the counts without a reload
@@ -222,6 +273,7 @@ class ProfileViewModel(
             // The owner just earned a tier (the unlock banner shows it), refresh the progress
             achievementRepository.unlocks.collect {
                 if (_state.value.isOwner && _state.value.achievements.loaded) loadAchievements()
+                if (_state.value.isOwner) reloadOverview(OverviewSection.Stats)
             }
         }
     }
@@ -242,6 +294,7 @@ class ProfileViewModel(
                 profileJob?.cancel()
                 collectionsJob?.cancel()
                 achievementsJob?.cancel()
+                cancelOverview()
                 reviewsLoader.reset()
                 _state.value = ProfileUiState(showLoginPrompt = true, isLoading = false)
             }
@@ -253,21 +306,33 @@ class ProfileViewModel(
         }
     }
 
-    /** Reloads the profile, the reviews and the collections; the achievements reload when their tab is open. */
+    /**
+     * Reloads the profile, the reviews and the collections; the Overview and the achievements (which the Overview
+     * shows too) reload when their tab is open.
+     */
     fun reloadAll() {
         loadProfile(quiet = false)
         reviewsLoader.reload()
         loadCollections()
-        // Achievements load on demand, only when their tab is open (or opens later)
+        // The Overview and the achievements load on demand, only when a tab showing them is open (or opens later)
         achievementsJob?.cancel()
         updateAchievements { AchievementsState(filter = it.filter) }
-        if (_state.value.tab == ProfileTab.Achievements) loadAchievements()
+        cancelOverview()
+        _state.update { it.copy(overview = OverviewState()) }
+        when (_state.value.tab) {
+            ProfileTab.Overview -> {
+                loadOverview()
+                loadAchievements()
+            }
+            ProfileTab.Achievements -> loadAchievements()
+            else -> Unit
+        }
     }
 
     /**
-     * Pull to refresh: the profile, the first page of reviews, the collections and (once loaded) the achievements
-     * again, each keeping what is shown until it answers; a failure keeps the old content. The owner's refresh
-     * also asks the offline sync to run.
+     * Pull to refresh: the profile, the first page of reviews, the collections and (once loaded) the Overview and
+     * the achievements again, each keeping what is shown until it answers; a failure keeps the old content. The
+     * owner's refresh also asks the offline sync to run.
      */
     fun refresh() {
         val user = username ?: return
@@ -275,6 +340,7 @@ class ProfileViewModel(
         _state.update { it.copy(isRefreshing = true) }
         if (_state.value.isOwner) requestSync()
         reviewsLoader.refresh()
+        reloadOverview(*OverviewSection.entries.toTypedArray())
         val loadAchievements = _state.value.achievements.loaded
         viewModelScope.launch {
             val profile = async { userRepository.profile(user) }
@@ -330,12 +396,90 @@ class ProfileViewModel(
         }
     }
 
-    /** Opens a tab; the achievements load the first time. */
+    /** Opens a tab; the Overview and the achievements (which the Overview shows too) load the first time. */
     fun selectTab(tab: ProfileTab) {
         _state.update { it.copy(tab = tab) }
         val achievements = _state.value.achievements
-        if (tab == ProfileTab.Achievements && !achievements.loaded && !achievements.isLoading) loadAchievements()
+        val needsAchievements = tab == ProfileTab.Achievements || tab == ProfileTab.Overview
+        if (needsAchievements && !achievements.loaded && !achievements.isLoading) loadAchievements()
+        if (tab == ProfileTab.Overview && !_state.value.overview.loaded) loadOverview()
     }
+
+    /**
+     * Opens the Reviews tab from the Overview's "See all" with [filter] (the web's links reset the review list's
+     * filters too, e.g. "Top rated" opens it sorted by the highest score).
+     */
+    fun openReviews(filter: ReviewFilter) {
+        updateReviewFilter(filter)
+        selectTab(ProfileTab.Reviews)
+    }
+
+    /** Loads every block of the Overview tab, each with its skeleton. */
+    private fun loadOverview() {
+        _state.update { it.copy(overview = it.overview.copy(loaded = true)) }
+        OverviewSection.entries.forEach { loadOverviewSection(it, quiet = false) }
+    }
+
+    /** Reloads [sections] in place (a change elsewhere, pull to refresh); nothing happens before the first load. */
+    private fun reloadOverview(vararg sections: OverviewSection) {
+        if (!_state.value.overview.loaded) return
+        sections.forEach { loadOverviewSection(it, quiet = true) }
+    }
+
+    /** Tries a failed block of the Overview tab again. */
+    fun retryOverview(section: OverviewSection) = loadOverviewSection(section, quiet = false)
+
+    private fun cancelOverview() {
+        overviewJobs.values.forEach { it.cancel() }
+        overviewJobs.clear()
+    }
+
+    /** Loads one block; [quiet] keeps what it shows while loading and after a failure. */
+    private fun loadOverviewSection(section: OverviewSection, quiet: Boolean) {
+        val user = username ?: return
+        overviewJobs[section]?.cancel()
+        if (!quiet) _state.update { it.copy(overview = it.overview.loading(section)) }
+        overviewJobs[section] = viewModelScope.launch {
+            when (section) {
+                OverviewSection.Stats -> {
+                    val result = userRepository.stats(user)
+                    _state.update { it.copy(overview = it.overview.copy(stats = it.overview.stats.settled(result))) }
+                }
+                OverviewSection.TopRated -> {
+                    val result = userRepository.reviews(user, ReviewFilter(sortBy = TOP_RATED_SORT), 1)
+                        .map { it.items.take(ProfileOverview.ROW_SIZE) }
+                    _state.update { it.copy(overview = it.overview.copy(topRated = it.overview.topRated.settled(result))) }
+                }
+                OverviewSection.Recent -> {
+                    val result = userRepository.reviews(user, ReviewFilter(), 1).map { it.items.take(ProfileOverview.RECENT_COUNT) }
+                    _state.update { it.copy(overview = it.overview.copy(recent = it.overview.recent.settled(result))) }
+                }
+                OverviewSection.Favourites -> {
+                    val result = favourites(user)
+                    _state.update { it.copy(overview = it.overview.copy(favourites = it.overview.favourites.settled(result))) }
+                }
+            }
+        }
+    }
+
+    /** The Favourites' first titles: an empty preview when the viewer can't see it or it has nothing in it. */
+    private suspend fun favourites(user: String): ApiResult<FavouritesPreview> {
+        val collections = collectionRepository.userCollections(user, DiscoverOptions.DEFAULT_COLLECTION_SORT)
+        if (collections is ApiResult.Error) return collections
+        val favourites = (collections as ApiResult.Success).data.firstOrNull { it.isDefault }
+        if (favourites == null || favourites.mediaCount == 0) return ApiResult.Success(FavouritesPreview(null, emptyList()))
+        return collectionRepository.details(favourites.id)
+            .map { details -> FavouritesPreview(favourites.id, details.items.take(ProfileOverview.ROW_SIZE).map { it.media }) }
+    }
+
+    /** The block after [result]: its data, or on failure the old data (an error only when there is none). */
+    private fun <T> OverviewBlock<T>.settled(result: ApiResult<T>): OverviewBlock<T> = when (result) {
+        is ApiResult.Success -> OverviewBlock(result.data)
+        is ApiResult.Error -> copy(isLoading = false, error = if (data == null) result.message else null)
+    }
+
+    /** Loads the community score of a Favourites title once its card shows. */
+    fun requestStats(media: Media) = reviewRepository.requestStats(media.mediaType, media.externalApiId)
 
     /** Applies a new filter to the reviews tab and restarts its list. */
     fun updateReviewFilter(filter: ReviewFilter) {
@@ -399,6 +543,7 @@ class ProfileViewModel(
                     // Followers-only reviews and collections appear or disappear
                     reviewsLoader.reload()
                     loadCollections()
+                    reloadOverview(*OverviewSection.entries.toTypedArray())
                 }
                 is ApiResult.Error -> {
                     setFollowed(!follow)
@@ -517,6 +662,9 @@ class ProfileViewModel(
         _state.update { it.copy(edits = transform(it.edits)) }
 
     companion object {
+        /** The review sort of the Overview's "Top rated" row and its "See all". */
+        const val TOP_RATED_SORT = "score_desc"
+
         /** For [ProfileRoute] the username (and maybe a tab) comes from the route, the Profile tab has none. */
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

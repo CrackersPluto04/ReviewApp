@@ -290,6 +290,7 @@ private fun AppNavHost(navController: NavHostController, unseenNotifications: In
         onOpenFollowList = { username, following -> navController.navigate(FollowListRoute(username, following)) },
         onOpenCollection = { id -> navController.navigate(CollectionRoute(id)) },
         onOpenSettings = { navController.navigate(AccountSettingsRoute) { launchSingleTop = true } },
+        onOpenDiscover = { navController.navigateToTab(TopLevelTab.Movies, reselect = false) },
     )
 
     // A pushed screen fades in while sliding a little from the side and the one below fades; going back (also the

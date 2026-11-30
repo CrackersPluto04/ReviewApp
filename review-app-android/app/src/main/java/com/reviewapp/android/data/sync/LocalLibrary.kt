@@ -23,6 +23,8 @@ import com.reviewapp.android.domain.model.ProfileReview
 import com.reviewapp.android.domain.model.ReviewDetail
 import com.reviewapp.android.domain.model.ReviewDraft
 import com.reviewapp.android.domain.model.UserProfile
+import com.reviewapp.android.domain.model.UserStats
+import com.reviewapp.android.util.ProfileOverview
 import com.reviewapp.android.domain.model.UserSummary
 import com.reviewapp.android.domain.model.Visibility
 import com.reviewapp.android.domain.model.mediaKey
@@ -203,6 +205,13 @@ class LocalReads(
         db.reviews().byMedia(mediaType.id, externalApiId)?.let {
             ReviewDraft(it.score, it.reviewText.orEmpty(), it.pros.orEmpty(), it.cons.orEmpty(), Visibility.fromId(it.visibility))
         }
+
+    /**
+     * The Overview tab's stats of the user's own content in the copy (see [ProfileOverview.statsOf]); the tier
+     * counts aren't stored, so they come from the caller (0 = unknown).
+     */
+    suspend fun stats(unlockedTierCount: Int = 0, tierCount: Int = 0): UserStats =
+        ProfileOverview.statsOf(db.reviews().all().map { it.toProfileReview() }, db.collections().all().size, unlockedTierCount, tierCount)
 
     /** The user's collections sorted like the API does. */
     suspend fun collections(sortBy: String): List<MediaCollection> =

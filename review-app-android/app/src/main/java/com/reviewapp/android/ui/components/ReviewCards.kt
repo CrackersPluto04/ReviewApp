@@ -348,7 +348,8 @@ internal fun feedSnippet(reviewText: String?, pros: String?, cons: String?): Str
 
 /**
  * Home feed card: what was reviewed with its score under the title, who reviewed it and when, and a snippet.
- * Tapping it opens the review page, the poster opens the media and the author their profile.
+ * Tapping it opens the review page, the poster opens the media and the author their profile. Without
+ * [showAuthor] (a profile's own Overview) the line under the score is only the date.
  */
 @Composable
 fun FeedReviewCard(
@@ -357,6 +358,7 @@ fun FeedReviewCard(
     onOpenMedia: () -> Unit,
     onOpenProfile: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showAuthor: Boolean = true,
 ) {
     AppCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp)) {
@@ -377,22 +379,28 @@ fun FeedReviewCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 ScoreBadge(review.score)
-                Row(
-                    Modifier
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable { onOpenProfile(review.username) }
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    UserAvatar(review.username, review.profilePictureUrl, size = 20.dp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        listOfNotNull(review.username, formatDate(review.createdAt)).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (showAuthor) {
+                    Row(
+                        Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable { onOpenProfile(review.username) }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        UserAvatar(review.username, review.profilePictureUrl, size = 20.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            listOfNotNull(review.username, formatDate(review.createdAt)).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    formatDate(review.createdAt)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 val snippet = feedSnippet(review.reviewText, review.pros, review.cons)
                 if (snippet.isNotEmpty()) {

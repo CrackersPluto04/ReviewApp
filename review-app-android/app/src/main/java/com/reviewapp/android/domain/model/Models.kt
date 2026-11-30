@@ -123,6 +123,28 @@ data class UserProfile(
     val isPremium: Boolean = false,
 )
 
+/**
+ * The summary behind a profile's Overview tab (`GET User/{username}/stats`). Reviews and collections count only
+ * what the viewer may see, the same as the profile's lists, so the numbers match them.
+ */
+data class UserStats(
+    val reviewCount: Int,
+    /** Reviews with any text, pros or cons (the review filter's "Written reviews only"). */
+    val writtenReviewCount: Int,
+    /** The mean score rounded to one decimal; null without reviews. */
+    val averageScore: Double?,
+    val movieReviewCount: Int,
+    val seriesReviewCount: Int,
+    val musicReviewCount: Int,
+    /** Ten counts, one per whole score: index 0 holds the scores 1 and 1.5, index 9 the 10s. */
+    val scoreDistribution: List<Int>,
+    /** Collections the viewer may see, Favourites included. */
+    val collectionCount: Int,
+    val unlockedTierCount: Int,
+    /** Every achievement tier that exists; 0 when unknown (built from the offline copy without an answer). */
+    val tierCount: Int,
+)
+
 /** A user in search results and follower lists. */
 data class UserSummary(
     val id: Int,

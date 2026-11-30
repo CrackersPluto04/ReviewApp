@@ -15,6 +15,7 @@ import com.reviewapp.android.data.local.offline.EntityType
 import com.reviewapp.android.domain.model.Page
 import com.reviewapp.android.domain.model.ProfileReview
 import com.reviewapp.android.domain.model.UserProfile
+import com.reviewapp.android.domain.model.UserStats
 import com.reviewapp.android.domain.model.UserSummary
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -59,6 +60,27 @@ class UserRepository(
                     followingCount = mine.followingCount,
                 ),
             )
+        }
+        return result
+    }
+
+    /**
+     * The Overview tab's summary. Own page: the API or its snapshot (the tier counts aren't stored anywhere else),
+     * else the offline tables; while review or collection changes wait to sync, the review and collection numbers
+     * are counted from the copy, as the user left them. Other users: snapshots only.
+     */
+    suspend fun stats(username: String): ApiResult<UserStats> {
+        val own = local.isMe(username)
+        val result = local.networkFirst(
+            own = own,
+            snapshotFirst = true,
+            remote = { useSnapshot -> apiCall(useSnapshot) { userApi.getStats(username) }.map { it.toDomain() } },
+            local = { stats() },
+        )
+        if (own && result is ApiResult.Success && STATS_TYPES.any { local.hasPending(it) }) {
+            val reads = local.reads() ?: return result
+            val mine = runCatching { reads.stats(result.data.unlockedTierCount, result.data.tierCount) }.getOrNull() ?: return result
+            return result.copy(data = mine)
         }
         return result
     }
@@ -146,6 +168,7 @@ class UserRepository(
     private companion object {
         val FOLLOW_TYPES = listOf(EntityType.FOLLOW, EntityType.FOLLOWER)
         val PROFILE_TYPES = listOf(EntityType.PROFILE, EntityType.FOLLOW, EntityType.FOLLOWER)
+        val STATS_TYPES = listOf(EntityType.REVIEW, EntityType.COLLECTION)
     }
 
     private fun notifyOnSuccess(result: ApiResult<Unit>): ApiResult<Unit> {

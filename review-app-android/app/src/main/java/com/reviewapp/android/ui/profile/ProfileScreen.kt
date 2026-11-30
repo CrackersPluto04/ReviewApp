@@ -67,6 +67,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -128,13 +129,15 @@ import com.reviewapp.android.util.DiscoverOptions
 import com.reviewapp.android.util.Validation
 import com.reviewapp.android.util.formatDate
 import com.reviewapp.android.util.pluralize
+import kotlinx.coroutines.launch
 
 /**
- * A user's profile (the web's `ProfileLayout` with the Reviews, Collections and Achievements tabs): a centred
- * header (the avatar with a gold ring for Premium, the name in the display font, the follower counts as pills,
- * Follow), the bio, then the tabs with their filters as one sticky header. Pull to refresh reloads everything in
- * place. The top bar shows the name once the header has scrolled away. Also the Profile tab, where it shows the
- * logged-in user or a login prompt.
+ * A user's profile (the web's `ProfileLayout` with the Overview, Reviews, Collections and Achievements tabs): a
+ * centred header (the avatar with a gold ring for Premium, the name in the display font, the follower counts as
+ * pills, Follow), the bio, then the tabs with their filters as one sticky header. It opens on the Overview unless
+ * the route names a tab. Pull to refresh reloads everything in place. The top bar shows the name once the header
+ * has scrolled away. Also the Profile tab, where it shows the logged-in user or a login prompt. [onOpenDiscover]
+ * is the owner's way out of an empty Overview.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,13 +150,16 @@ fun ProfileScreen(
     onOpenFollowList: (username: String, following: Boolean) -> Unit,
     onOpenCollection: (Int) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDiscover: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
     bannerViewModel: VerificationBannerViewModel = viewModel(factory = VerificationBannerViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by bannerViewModel.state.collectAsStateWithLifecycle()
     val reviews by viewModel.reviews.collectAsStateWithLifecycle()
+    val scoreStats by viewModel.scoreStats.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     var showReviewFilters by rememberSaveable { mutableStateOf(false) }
@@ -177,6 +183,28 @@ fun ProfileScreen(
     // The header carries the name; the bar takes it over once the header has scrolled away
     val headerIndex by rememberUpdatedState(if (state.isOwner && banner.visible) 1 else 0)
     val headerGone by remember { derivedStateOf { listState.firstVisibleItemIndex > headerIndex } }
+    // A link of the Overview opens another tab; when the tabs are pinned, its list starts right below them
+    val tabsIndex = headerIndex + 2
+    val revealTab = {
+        if (listState.firstVisibleItemIndex >= tabsIndex) scope.launch { listState.scrollToItem(tabsIndex) }
+    }
+    val overviewActions = OverviewActions(
+        onSelectTab = { tab ->
+            viewModel.selectTab(tab)
+            revealTab()
+        },
+        onOpenReviews = { filter ->
+            viewModel.openReviews(filter)
+            revealTab()
+        },
+        onOpenMedia = onOpenMedia,
+        onOpenReview = onOpenReview,
+        onOpenCollection = onOpenCollection,
+        onOpenDiscover = onOpenDiscover,
+        onNeedStats = viewModel::requestStats,
+        onRetry = viewModel::retryOverview,
+        onRetryAchievements = viewModel::retryAchievements,
+    )
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -262,6 +290,7 @@ fun ProfileScreen(
                         )
                     }
                     when (state.tab) {
+                        ProfileTab.Overview -> overviewItems(state, scoreStats, overviewActions)
                         ProfileTab.Reviews -> reviewItems(
                             reviews = reviews,
                             filterIsDefault = state.reviewFilter.isDefault,
@@ -602,6 +631,8 @@ private fun TabsHeader(
                 }
             }
             when (state.tab) {
+                // The Overview's blocks have their own headings, nothing to filter or sort
+                ProfileTab.Overview -> Unit
                 ProfileTab.Reviews -> ReviewsBar(
                     totalCount = totalReviews,
                     filter = state.reviewFilter,
