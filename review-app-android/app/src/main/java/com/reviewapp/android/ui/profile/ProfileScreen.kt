@@ -93,9 +93,10 @@ import com.reviewapp.android.ui.components.ListFooter
 import com.reviewapp.android.ui.components.LoadingState
 import com.reviewapp.android.ui.components.PremiumBadge
 import com.reviewapp.android.ui.components.ProfileReviewCard
-import com.reviewapp.android.ui.components.ReviewFilterChips
-import com.reviewapp.android.ui.components.ReviewsTitle
-import com.reviewapp.android.ui.components.ScoreRangeSheet
+import com.reviewapp.android.ui.components.ReviewCardSkeleton
+import com.reviewapp.android.ui.components.ReviewsBar
+import com.reviewapp.android.ui.components.ReviewFilterSheet
+import com.reviewapp.android.ui.components.loadingSemantics
 import com.reviewapp.android.ui.components.UserAvatar
 import com.reviewapp.android.ui.components.icon
 import com.reviewapp.android.ui.settings.EmailVerificationBanner
@@ -132,7 +133,7 @@ fun ProfileScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
-    var showScoreSheet by rememberSaveable { mutableStateOf(false) }
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     val currentOnLogin by rememberUpdatedState(onLogin)
 
     LaunchedEffect(viewModel) {
@@ -236,7 +237,7 @@ fun ProfileScreen(
                         totalReviews = reviews.totalCount,
                         onSelectTab = viewModel::selectTab,
                         onFilterChange = viewModel::updateReviewFilter,
-                        onOpenScoreFilter = { showScoreSheet = true },
+                        onOpenReviewFilters = { showFilterSheet = true },
                         onSortCollections = viewModel::updateCollectionSort,
                         onCreateCollection = { viewModel.showCreateCollection(true) },
                         onAchievementFilterChange = viewModel::updateAchievementFilter,
@@ -262,14 +263,14 @@ fun ProfileScreen(
         }
     }
 
-    if (showScoreSheet) {
-        ScoreRangeSheet(
+    if (showFilterSheet) {
+        ReviewFilterSheet(
             filter = state.reviewFilter,
             onApply = {
                 viewModel.updateReviewFilter(it)
-                showScoreSheet = false
+                showFilterSheet = false
             },
-            onDismiss = { showScoreSheet = false },
+            onDismiss = { showFilterSheet = false },
         )
     }
     ProfileDialogs(state, viewModel)
@@ -285,7 +286,9 @@ private fun LazyListScope.reviewItems(
     viewModel: ProfileViewModel,
 ) {
     when {
-        reviews.isInitialLoading -> item { LoadingState() }
+        reviews.isInitialLoading -> items(3, key = { "review-skeleton-$it" }) {
+            ReviewCardSkeleton(Modifier.padding(horizontal = 16.dp).loadingSemantics())
+        }
         reviews.items.isEmpty() && reviews.error != null -> item { ErrorState(reviews.error, viewModel::retryReviews) }
         reviews.isEmpty -> item {
             EmptyState(if (filterIsDefault) "No reviews yet." else "No reviews match these filters.")
@@ -481,7 +484,7 @@ private fun TabsHeader(
     totalReviews: Int,
     onSelectTab: (ProfileTab) -> Unit,
     onFilterChange: (ReviewFilter) -> Unit,
-    onOpenScoreFilter: () -> Unit,
+    onOpenReviewFilters: () -> Unit,
     onSortCollections: (String) -> Unit,
     onCreateCollection: () -> Unit,
     onAchievementFilterChange: (AchievementFilter) -> Unit,
@@ -500,8 +503,12 @@ private fun TabsHeader(
             }
             when (state.tab) {
                 ProfileTab.Reviews -> {
-                    ReviewsTitle(totalReviews)
-                    ReviewFilterChips(state.reviewFilter, onFilterChange, onOpenScoreFilter)
+                    ReviewsBar(
+                        totalCount = totalReviews,
+                        filter = state.reviewFilter,
+                        onOpenFilters = onOpenReviewFilters,
+                        onClear = { onFilterChange(ReviewFilter()) },
+                    )
                 }
                 ProfileTab.Collections -> Row(
                     Modifier.fillMaxWidth().padding(end = 16.dp),

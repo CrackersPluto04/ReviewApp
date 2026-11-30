@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
@@ -236,9 +237,13 @@ fun ListFooter(
     }
 }
 
-/** A short note that something works differently, or not at all, without a connection (the info tint). */
+/** A short note that something works differently, or not at all, without a connection (an [InfoNotice]). */
 @Composable
-fun OfflineNotice(text: String, modifier: Modifier = Modifier) {
+fun OfflineNotice(text: String, modifier: Modifier = Modifier) = InfoNotice(text, modifier, Icons.Outlined.CloudOff)
+
+/** A short neutral note in the info tint with an [icon] in front (the web's info Alert). */
+@Composable
+fun InfoNotice(text: String, modifier: Modifier = Modifier, icon: ImageVector = Icons.Outlined.Info) {
     val x = AppTheme.extendedColors
     Row(
         verticalAlignment = Alignment.Top,
@@ -249,7 +254,7 @@ fun OfflineNotice(text: String, modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Icon(
-            Icons.Outlined.CloudOff,
+            icon,
             contentDescription = null,
             tint = x.onInfoContainer,
             modifier = Modifier.padding(end = 12.dp).size(20.dp),

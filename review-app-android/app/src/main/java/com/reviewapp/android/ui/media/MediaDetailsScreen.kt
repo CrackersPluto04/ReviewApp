@@ -85,7 +85,8 @@ import com.reviewapp.android.ui.components.ReviewCard
 import com.reviewapp.android.ui.components.ReviewCardSkeleton
 import com.reviewapp.android.ui.components.ReviewsHeader
 import com.reviewapp.android.ui.components.ScoreBadge
-import com.reviewapp.android.ui.components.ScoreRangeSheet
+import com.reviewapp.android.ui.components.ReviewFilterSheet
+import com.reviewapp.android.data.repository.ReviewFilter
 import com.reviewapp.android.ui.components.loadingSemantics
 import com.reviewapp.android.ui.components.posterAspect
 import com.reviewapp.android.util.formatDate
@@ -116,7 +117,7 @@ fun MediaDetailsScreen(
     val reviews by viewModel.reviews.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
-    var showScoreSheet by rememberSaveable { mutableStateOf(false) }
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     var heroHeight by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(viewModel) {
@@ -190,8 +191,8 @@ fun MediaDetailsScreen(
                         ReviewsHeader(
                             totalCount = reviews.totalCount,
                             filter = state.filter,
-                            onFilterChange = viewModel::updateFilter,
-                            onOpenScoreFilter = { showScoreSheet = true },
+                            onOpenFilters = { showFilterSheet = true },
+                            onClear = { viewModel.updateFilter(ReviewFilter()) },
                         )
                     }
 
@@ -233,14 +234,14 @@ fun MediaDetailsScreen(
         }
     }
 
-    if (showScoreSheet) {
-        ScoreRangeSheet(
+    if (showFilterSheet) {
+        ReviewFilterSheet(
             filter = state.filter,
             onApply = {
                 viewModel.updateFilter(it)
-                showScoreSheet = false
+                showFilterSheet = false
             },
-            onDismiss = { showScoreSheet = false },
+            onDismiss = { showFilterSheet = false },
         )
     }
 }

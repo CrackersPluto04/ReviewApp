@@ -68,20 +68,20 @@ object DiscoverOptions {
     const val DEFAULT_REVIEW_SORT = "created_desc"
 
     val reviewSortOptions: List<Option> = listOf(
-        Option("created_desc", "Newest First"),
-        Option("created_asc", "Oldest First"),
-        Option("updated_desc", "Recently Updated"),
-        Option("updated_asc", "Least Recently Updated"),
-        Option("score_desc", "Highest Score"),
-        Option("score_asc", "Lowest Score"),
+        Option("created_desc", "Newest first"),
+        Option("created_asc", "Oldest first"),
+        Option("updated_desc", "Recently updated"),
+        Option("updated_asc", "Least recently updated"),
+        Option("score_desc", "Highest score"),
+        Option("score_asc", "Lowest score"),
     )
 
     /** Same default as the web's collections tab, so Favourites (the first one made) comes first. */
     const val DEFAULT_COLLECTION_SORT = "createdAt_asc"
 
     val collectionSortOptions: List<Option> = listOf(
-        Option("createdAt_asc", "Oldest First"),
-        Option("createdAt_desc", "Newest First"),
+        Option("createdAt_asc", "Oldest first"),
+        Option("createdAt_desc", "Newest first"),
         Option("name_asc", "Name A-Z"),
         Option("name_desc", "Name Z-A"),
     )

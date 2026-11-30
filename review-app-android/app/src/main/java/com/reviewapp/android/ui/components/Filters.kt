@@ -155,17 +155,23 @@ fun SearchField(
 @Composable
 fun FilterBar(activeCount: Int, onOpen: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier, summary: String? = null) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalButton(
-            onClick = onOpen,
-            modifier = Modifier.semantics { contentDescription = if (activeCount > 0) "Filters, $activeCount active" else "Filters" },
-        ) {
-            Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(if (activeCount > 0) "Filters ($activeCount)" else "Filters", modifier = Modifier.padding(start = 8.dp))
-        }
+        FilterButton(activeCount, onOpen)
         if (activeCount > 0) TextButton(onClick = onClear) { Text("Clear") }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             summary?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
         }
+    }
+}
+
+/** The tonal "Filters" pill that opens a [FilterSheet], with the number of active filters ("Filters (2)"). */
+@Composable
+fun FilterButton(activeCount: Int, onOpen: () -> Unit, modifier: Modifier = Modifier, label: String = "Filters") {
+    FilledTonalButton(
+        onClick = onOpen,
+        modifier = modifier.semantics { contentDescription = if (activeCount > 0) "$label, $activeCount active" else label },
+    ) {
+        Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(if (activeCount > 0) "$label ($activeCount)" else label, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
