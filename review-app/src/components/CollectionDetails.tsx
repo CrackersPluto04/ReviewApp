@@ -21,8 +21,11 @@ const VISIBILITY = [
     { label: 'Followers only', icon: <GroupIcon /> },
 ];
 
-/** The same columns as the search and discover grids. */
-const COLUMNS = 'repeat(auto-fill, minmax(min(100%, 164px), 1fr))';
+/**
+ * Poster tiles of at least 164 px, as many as fit (a collection has no API page size to divide); two on phones,
+ * where 164 px would leave a single column inside the card.
+ */
+const COLUMNS = { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(min(100%, 164px), 1fr))' };
 
 type CollectionDetailsProps = {
     collectionId: number;

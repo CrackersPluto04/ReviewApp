@@ -5,6 +5,7 @@ import { server } from '../support/server';
 import { apiError, capture, deferred, ok } from '../support/api';
 import { achievement } from '../support/builders';
 import { currentLocation, renderWithApp } from '../support/render';
+import { stubScreen } from '../support/browser';
 
 const PATH = '/profile/:username/achievements';
 
@@ -134,5 +135,22 @@ describe('AchievementsTab', () => {
         await user.click(chip('Review'));
 
         expect(screen.getByRole('button', { name: /^Apple/ })).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('on phones, filters from a sheet that shows how many filters are set', async () => {
+        stubScreen('small');
+        serveAchievements();
+        const { user } = renderTab('?status=unlocked');
+        await screen.findByText('4 of 9 tiers earned');
+        expect(screen.queryByRole('button', { name: 'Music' })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Filters, 1 active' }));
+        await user.click(chip('Music'));
+
+        expect(currentLocation()).toBe('/profile/bob/achievements?status=unlocked&category=Music');
+        await user.click(screen.getByRole('button', { name: 'Done' }));
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument());
+        expect(screen.getByRole('button', { name: 'Filters, 2 active' })).toBeInTheDocument();
+        expect(titles()).toEqual(['Mango']);
     });
 });

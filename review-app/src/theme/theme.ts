@@ -65,7 +65,6 @@ const MIN_TOUCH_TARGET = 44;
  */
 const expandedHitArea = {
     [COARSE_POINTER]: {
-        position: 'relative',
         '&::after': {
             content: '""', position: 'absolute', left: '50%', top: '50%', width: '100%', height: '100%',
             minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, transform: 'translate(-50%, -50%)',
@@ -206,7 +205,7 @@ export function createAppTheme(mode: 'light' | 'dark', tones: ModePalette = mode
                     // Small ones keep their size (they sit in tight rows) and get the larger hit area invisibly
                     sizeSmall: {
                         [COARSE_POINTER]: {
-                            minWidth: 0, minHeight: 0, position: 'relative',
+                            minWidth: 0, minHeight: 0,
                             '&::after': expandedHitArea[COARSE_POINTER]['&::after'],
                         },
                     },

@@ -24,6 +24,7 @@ import { FeedReviewCard } from './FeedReviewCard';
 import { MediaGrid } from './MediaGrid';
 import { Poster } from './Poster';
 import { ScoreBadge } from './ScoreBadge';
+import { useScreenClass } from '../theme/layout';
 import { EmptyState, LoadError } from './StatusStates';
 import { TierMedals } from './TierMedals';
 
@@ -99,12 +100,15 @@ type StatsStripProps = { stats: UserStatsDto; base: string };
 
 /** Reviews, average score, collections and achievements, each leading to its tab. */
 function StatsStrip({ stats, base }: StatsStripProps) {
+    // Phones show two tiles per row, too narrow for the large badge
+    const badgeSize = useScreenClass() === 'small' ? 'medium' : 'large';
+
     return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 2 }}>
         <StatTile icon={RateReviewOutlinedIcon} label="Reviews" value={stats.reviewCount} detail={`${stats.writtenReviewCount} with written text`} to={`${base}/reviews`} />
         <StatTile
             icon={StarOutlineIcon}
             label="Average score"
-            value={stats.averageScore !== null ? <ScoreBadge score={stats.averageScore} size="large" /> : '–'}
+            value={stats.averageScore !== null ? <ScoreBadge score={stats.averageScore} size={badgeSize} /> : '–'}
             detail={stats.averageScore !== null ? `Across ${plural(stats.reviewCount, 'review')}` : 'No reviews yet'}
         />
         <StatTile icon={CollectionsBookmarkOutlinedIcon} label="Collections" value={stats.collectionCount} to={`${base}/collections`} />
