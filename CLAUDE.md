@@ -109,6 +109,7 @@ adb reverse tcp:5062 tcp:5062 # same, for the checkout return page in the browse
 - **Dev certificate**: debug builds trust the ASP.NET dev cert through `app/src/debug/res/xml/network_security_config.xml` (`<debug-overrides>`), which points to `app/src/debug/res/raw/aspnet_dev_cert.pem`. That file is per developer and gitignored, so export it once. The PEM export also writes the **private key**, so export outside the project and copy only the `.pem` (anything in `res/raw` is packaged into the APK):
   ```
   dotnet dev-certs https --export-path %TEMP%\aspnet_dev_cert.pem --format Pem --no-password
+  mkdir app\src\debug\res\raw
   copy %TEMP%\aspnet_dev_cert.pem app\src\debug\res\raw\
   del %TEMP%\aspnet_dev_cert.pem %TEMP%\aspnet_dev_cert.key
   ```

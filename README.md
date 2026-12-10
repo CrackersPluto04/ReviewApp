@@ -276,6 +276,7 @@ The app calls `https://localhost:7140/api/` and reaches the API on your machine 
 
    ```bat
    dotnet dev-certs https --export-path %TEMP%\aspnet_dev_cert.pem --format Pem --no-password
+   mkdir app\src\debug\res\raw
    copy %TEMP%\aspnet_dev_cert.pem app\src\debug\res\raw\
    del %TEMP%\aspnet_dev_cert.pem %TEMP%\aspnet_dev_cert.key
    ```
