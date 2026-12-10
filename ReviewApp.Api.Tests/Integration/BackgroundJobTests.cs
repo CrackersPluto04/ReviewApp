@@ -34,7 +34,7 @@ public class BackgroundJobTests : IntegrationTest
         left.ShouldNotContain(oldSeen.ID);
     }
 
-    // F1: media stored from a failed lookup (before the fix) are deleted when unused, fetched again when used
+    // Media stored from a failed lookup by older versions are deleted when unused, fetched again when used
     [Fact]
     public async Task Cleanup_DeletesUnusedIncompleteMediaAndRepairsUsedOnes()
     {

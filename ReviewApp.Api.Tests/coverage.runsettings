@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Code coverage settings of the backend suite, the command is in CLAUDE.md -->
+<!-- Code coverage settings of the backend suite, the command is in README.md -->
 <RunSettings>
   <DataCollectionRunSettings>
     <DataCollectors>

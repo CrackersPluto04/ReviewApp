@@ -10,7 +10,7 @@ namespace ReviewApp.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // F5 (FINDINGS.md): remove the duplicates parallel requests could store before the unique indexes existed.
+            // Remove the duplicates parallel requests could store before the unique indexes existed.
             // One batch, so the temp table lives for all of it. Counts are PRINTed (visible with `dotnet ef migrations script` + sqlcmd).
             migrationBuilder.Sql(@"
 IF EXISTS (SELECT 1 FROM Media WHERE LEN(ExternalApiID) > 64)

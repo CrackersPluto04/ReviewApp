@@ -8,7 +8,7 @@ describe('validation', () => {
     it('keeps the limits in sync with the backend DTOs', () => {
         expect(MAX_EMAIL_LENGTH).toBe(254);
         expect(MIN_PASSWORD_LENGTH).toBe(8);
-        // Above 24 a multi-byte password could pass BCrypt's 72 byte limit (see CLAUDE.md)
+        // Above 24 a multi-byte password could pass BCrypt's 72 byte limit
         expect(MAX_PASSWORD_LENGTH).toBe(20);
         expect(MAX_REPLY_LENGTH).toBe(500);
         expect(MIN_USERNAME_LENGTH).toBe(3);

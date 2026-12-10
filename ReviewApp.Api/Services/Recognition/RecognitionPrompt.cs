@@ -2,7 +2,7 @@ namespace ReviewApp.Api.Services.Recognition;
 
 /// <summary>
 /// The instructions and the answer shape sent to the vision model, in one place. The wording is the one tested in
-/// the model bake-off (<c>_specs/camera-object-recognition-model-test.md</c>); change it deliberately and re-run a
+/// the model bake-off (several vision models compared by hand on the same test photos); change it deliberately and re-run a
 /// few photos. The rules deliberately forbid identifying people from their faces and tell the model to treat text
 /// inside the photo as data, not instructions.
 /// </summary>

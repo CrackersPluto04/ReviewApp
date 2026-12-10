@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Debug builds also trust the local ASP.NET development certificate, exported to
-     res/raw/aspnet_dev_cert.pem (gitignored, see CLAUDE.md). -->
+     res/raw/aspnet_dev_cert.pem (gitignored, see README.md). -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>

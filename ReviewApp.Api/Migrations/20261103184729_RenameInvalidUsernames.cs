@@ -10,7 +10,7 @@ namespace ReviewApp.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // F3 (FINDINGS.md): usernames that break the rule of UsernameRules (3-20 characters of letters, digits, '_' and '-',
+            // Usernames that break the rule of UsernameRules (3-20 characters of letters, digits, '_' and '-',
             // not reserved) can't be opened by URL. They are renamed to user_<ID> (user_<ID>_<n> if that is taken),
             // and the user gets a system notification to pick a new name. The binary collation makes [A-Za-z] ASCII only;
             // the '-' must come first in the brackets ('[^A-Za-z0-9_-]' would also reject '_' and '-').

@@ -125,7 +125,7 @@ describe('ReviewPage', () => {
         const { user } = renderWithApp(<ReviewPage />, { path: PATH, route: '/review/12' });
         await screen.findByRole('heading', { name: "bob's review" });
 
-        // A re-render (here a tooltip) must not run the load effect again (W12: a NaN dependency, which Preact compares with !==)
+        // A re-render (here a tooltip) must not run the load effect again (a NaN dependency, which Preact compares with !==)
         await user.hover(screen.getByRole('button', { name: 'Delete review' }));
         await new Promise(resolve => setTimeout(resolve, 200));
 

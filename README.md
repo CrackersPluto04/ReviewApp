@@ -155,9 +155,7 @@ ReviewApp/
         └── androidTest/        # Instrumented tests (encrypted database, sync scenarios)
 ```
 
-Other folders: `.github/workflows/` (the three test workflows plus `claude.yml`) and `_specs/` (the feature specs the work was planned from).
-
-For a deeper look at the architecture and the conventions to follow (including the required doc comments: XML docs, JSDoc and KDoc), see [CLAUDE.md](CLAUDE.md).
+The CI workflows of the three test suites are in `.github/workflows/`.
 
 ## Prerequisites
 
@@ -165,6 +163,7 @@ For a deeper look at the architecture and the conventions to follow (including t
 - [Node.js](https://nodejs.org/) 22.22+ or 24.15+ and npm (Node 24 is pinned in `review-app/.nvmrc`; Vite 7, Vitest 5 and MSW need a recent Node)
 - SQL Server (e.g. LocalDB, which ships with Visual Studio). It is also all the backend tests need: no Docker, no settings file, no network
 - API credentials for [TMDb](https://www.themoviedb.org/settings/api) and [Spotify](https://developer.spotify.com/dashboard) (client ID and secret)
+- A [Google AI Studio](https://aistudio.google.com/apikey) API key for camera recognition (Gemini). Optional: without one, switch recognition to the Fake provider (see [Camera recognition in development](#camera-recognition-in-development))
 - A local SMTP catcher for development emails, e.g. [Mailpit](https://mailpit.axllent.org/) (optional, but you need it to complete verification, email-change and 2FA flows)
 - Optional, only to try real payments: a [Stripe](https://stripe.com/) account in test mode and the [Stripe CLI](https://docs.stripe.com/stripe-cli). Development works without it through the Fake provider
 - For the Android app: [Android Studio](https://developer.android.com/studio) with Android SDK 37, JDK 17+ (Android Studio's bundled JBR works) and an emulator or device running Android 8.0 (API 26) or newer
@@ -192,9 +191,14 @@ Create `ReviewApp.Api/appsettings.Development.json`. It is gitignored, so each d
   "Spotify": {
     "ClientId": "<your Spotify client ID>",
     "ClientSecret": "<your Spotify client secret>"
+  },
+  "Gemini": {
+    "ApiKey": "<your Google AI Studio API key>"
   }
 }
 ```
+
+The API refuses to start without `Gemini:ApiKey` while camera recognition is enabled with the Gemini provider; to run without a key, see [Camera recognition in development](#camera-recognition-in-development).
 
 Then, from `ReviewApp.Api/`:
 
@@ -238,6 +242,20 @@ stripe listen --all-snapshot --forward-to https://localhost:7140/api/Subscriptio
 ```
 
 The displayed price (`Subscription:PriceAmount` / `Currency`) must match the Stripe price. Without the CLI the checkout return page still picks the subscription up through `sync`.
+
+#### Camera recognition in development
+
+The committed `Recognition` settings use Google Gemini (model `gemini-3.8-flash`, falling back to `gemini-3.5-flash` and then `gemini-3.5-flash-lite` when a model is overloaded or times out) and need `Gemini:ApiKey`. The free tier of Google AI Studio may use the submitted photos to improve Google's products, so only send your own test photos with it; a real deployment needs a key of a billing-enabled project.
+
+Without a key, use the Fake provider (Development only). It answers every photo with a canned "Iron Man statue" instead of calling the AI, and still looks the results up on TMDb and Spotify:
+
+```json
+{
+  "Recognition": { "Provider": "Fake" }
+}
+```
+
+Setting `Recognition:Enabled` to `false` switches the feature off instead (the endpoints answer 503).
 
 ### 2. Web frontend (`review-app/`)
 
@@ -311,6 +329,10 @@ All backend settings live in `ReviewApp.Api/appsettings*.json` or environment va
 | `Subscription:PriceAmount`, `Currency`, `Interval` | No | The price shown on the Premium page. Must match the Stripe price (default 4.99 EUR / month). |
 | `Subscription:MobileReturnBaseUrl` | No | Where the checkout return page for the Android app lives (default `http://localhost:5062`). Deployed, set it to the public HTTPS API URL. |
 | `Stripe:SecretKey`, `Stripe:WebhookSecret`, `Stripe:PriceId` | With `Stripe` | Stripe test-mode keys and the monthly price ID. The API won't start without them when the provider is `Stripe`. |
+| `Recognition:Enabled` | No | Camera recognition on or off (default on). Off, its endpoints answer 503. |
+| `Recognition:Provider` | No | `Gemini` (committed) or `Fake` (Development only, a canned answer without an AI call). |
+| `Recognition:Model`, `FallbackModels`, `DailyLimitPerUser` | No | The Gemini model, the models tried next when it is overloaded, and the recognitions a user gets per day (default 20). |
+| `Gemini:ApiKey` | With `Gemini` | Google AI Studio API key. The API won't start without it while recognition is enabled with the Gemini provider. |
 | `RateLimiting:PermitMultiplier` | No | Multiplies every rate limit (default 1). The backend tests raise it so they don't hit the limits. |
 
 For a real deployment, generate the JWT key randomly (e.g. `openssl rand -base64 64`) and pass it and the other secrets through environment variables or a secret store, not a committed file.
@@ -354,8 +376,6 @@ Every part has its own suite and its own GitHub Actions workflow (`.github/workf
   Without that property Gradle uninstalls the app after the instrumented run, which also logs it out and deletes its offline data.
 
   In CI (`android-tests.yml`): JDK 25, then the unit tests and a debug build (no emulator, so the instrumented tests run locally). The workflow creates a throwaway self-signed `aspnet_dev_cert.pem`, because the real one is gitignored and the debug resources need the file.
-
-**Findings.** Bugs found by the suites are tracked in [ReviewApp.Api.Tests/FINDINGS.md](ReviewApp.Api.Tests/FINDINGS.md) (F1–F6) and [review-app/tests/FINDINGS.md](review-app/tests/FINDINGS.md) (W1–W19). All of them are fixed, and their tests remain as regression tests. A new open finding gets a skipped test that describes the correct behaviour, to be un-skipped with the fix.
 
 ## Building for production
 

@@ -45,7 +45,7 @@ describe('FollowerService', () => {
 
         const result = await followerService.follow(12);
 
-        // Was "Network error while reaching trying to follow.", two phrasings mixed (W3)
+        // Was "Network error while reaching trying to follow.", two phrasings mixed
         expect(result.message).toBe('Network error while trying to follow.');
     });
 

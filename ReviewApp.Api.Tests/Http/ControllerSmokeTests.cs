@@ -66,7 +66,7 @@ public class ControllerSmokeTests : HttpTest
         (await ErrorAsync(await Anonymous().GetAsync($"api/User/{name}/following"), HttpStatusCode.NotFound)).ShouldBe("User profile not found.");
     }
 
-    // F3: route words like "search" can't be usernames (GET api/User/search is the user search), nor characters that break URLs
+    // Route words like "search" can't be usernames (GET api/User/search is the user search), nor characters that break URLs
     [Theory]
     [InlineData("search", "This username is reserved, please choose another one.")]
     [InlineData("ADMIN", "This username is reserved, please choose another one.")]
@@ -237,7 +237,7 @@ public class ControllerSmokeTests : HttpTest
         (await Anonymous().GetAsync("api/Media/media/Book/1")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    // F1: a title the source doesn't know is 404 media_not_found, an outage 503 source_unavailable, and nothing is stored
+    // A title the source doesn't know is 404 media_not_found, an outage 503 source_unavailable, and nothing is stored
     [Fact]
     public async Task Media_UnknownOrUnavailableTitles_AreReportedNotStored()
     {

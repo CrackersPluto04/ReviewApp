@@ -139,7 +139,7 @@ describe('App', () => {
             })).handler,
         );
         const { user } = renderApp('/discover', { user: authUser() });
-        // MediaCard logs the favourite it adds (W9)
+        // MediaCard logs the favourite it adds
         vi.spyOn(console, 'log').mockImplementation(() => {});
 
         await user.click(await screen.findByRole('button', { name: 'Add to Favorites' }));

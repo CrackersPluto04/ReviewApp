@@ -2,7 +2,7 @@ using ReviewApp.Api.Services;
 
 namespace ReviewApp.Api.Tests.Unit;
 
-// F3: usernames are part of URLs, so only characters that never need escaping, and no route words
+// Usernames are part of URLs, so only characters that never need escaping, and no route words
 public class UsernameRulesTests
 {
     [Theory]

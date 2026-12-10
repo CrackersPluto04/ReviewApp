@@ -1,6 +1,6 @@
 namespace ReviewApp.Api.Tests.Unit;
 
-// F4: the Retry-After of a sliding window rejection is one segment of the longer window that applies
+// The Retry-After of a sliding window rejection is one segment of the longer window that applies
 public class RateLimitRetryTests
 {
     [Theory]

@@ -34,8 +34,7 @@ public enum RecognitionStatus
 public record RecognitionResult(RecognitionStatus Status, string? Error = null, RecognitionResponseDto? Response = null, DateTime? ResetsAt = null);
 
 /// <summary>
-/// Camera recognition: a photo in, a ranked list of related media out
-/// (see <c>_specs/camera-object-recognition.md</c>).
+/// Camera recognition: a photo in, a ranked list of related media out.
 /// </summary>
 public interface IRecognitionService
 {

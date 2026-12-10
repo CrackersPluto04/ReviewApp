@@ -72,7 +72,7 @@ export function ReviewPage() {
 
         load();
         // The raw URL strings, not the parsed ids: a missing id parses to NaN, and Preact compares dependencies
-        // with !==, so a NaN dependency would rerun the load on every render (W12)
+        // with !==, so a NaN dependency would rerun the load on every render
     }, [reviewId, replyParam]);
 
     const handleDelete = async (deletedId: number) => {
